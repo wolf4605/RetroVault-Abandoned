@@ -1,0 +1,417 @@
+/**
+ * RetroVault Theme Manager
+ * Handles dynamic theme loading, switching, and management
+ */
+
+class ThemeManager {
+    constructor() {
+        this.themes = new Map();
+        this.currentTheme = 'dark';
+        this.themeDropdown = null;
+        this.themeContainer = null;
+        this.init();
+    }
+
+    async init() {
+        await this.loadThemes();
+        this.setupThemeSelector();
+        this.loadSavedTheme();
+    }
+
+    /**
+     * Load all theme files from the themes directory
+     */
+    async loadThemes() {
+        try {
+            // Get all CSS files in the themes directory
+            const themeFiles = await this.getThemeFiles();
+            
+            for (const file of themeFiles) {
+                await this.loadThemeFile(file);
+            }
+
+            console.log(`Loaded ${this.themes.size} themes:`, Array.from(this.themes.keys()));
+        } catch (error) {
+            console.error('Error loading themes:', error);
+        }
+    }
+
+    /**
+     * Get list of theme files from the themes directory
+     */
+    async getThemeFiles() {
+        // In a real implementation, this would scan the themes directory
+        // For now, we'll return the known theme files
+        return [
+            'css/themes/dark-theme.css',
+            'css/themes/light-theme.css',
+            'css/themes/blue-dark-theme.css',
+            'css/themes/mint-light-theme.css'
+        ];
+    }
+
+    /**
+     * Load a single theme file and extract theme information
+     */
+    async loadThemeFile(filePath) {
+        try {
+            const response = await fetch(filePath);
+            const cssContent = await response.text();
+            
+            // Extract theme information from CSS content
+            const themeInfo = this.parseThemeCSS(cssContent);
+            
+            if (themeInfo) {
+                this.themes.set(themeInfo.id, themeInfo);
+                
+                // Add CSS to document if not already present
+                if (!document.querySelector(`link[href="${filePath}"]`)) {
+                    const link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = filePath;
+                    document.head.appendChild(link);
+                }
+            }
+        } catch (error) {
+            console.warn(`Failed to load theme file ${filePath}:`, error);
+        }
+    }
+
+    /**
+     * Parse CSS content to extract theme information
+     */
+    parseThemeCSS(cssContent) {
+        // Find theme selector and metadata
+        const themeMatch = cssContent.match(/\[data-theme="([^"]+)"\]\s*\{([^}]+)\}/);
+        
+        if (!themeMatch) {
+            return null;
+        }
+
+        const themeId = themeMatch[1];
+        const themeContent = themeMatch[2];
+
+        // Extract metadata using regex
+        const themeTypeMatch = themeContent.match(/--themeType:\s*"([^"]+)"/);
+        const themeNameMatch = themeContent.match(/--themeName:\s*"([^"]+)"/);
+        const themeDescMatch = themeContent.match(/--themeDescription:\s*"([^"]+)"/);
+
+        if (!themeTypeMatch || !themeNameMatch) {
+            console.warn(`Invalid theme metadata for ${themeId}`);
+            return null;
+        }
+
+        return {
+            id: themeId,
+            type: themeTypeMatch[1],
+            name: themeNameMatch[1],
+            description: themeDescMatch ? themeDescMatch[1] : '',
+            cssContent: cssContent
+        };
+    }
+
+    /**
+     * Setup the theme selector dropdown
+     */
+    setupThemeSelector() {
+        // Create theme selector container
+        this.themeContainer = document.createElement('div');
+        this.themeContainer.className = 'theme-selector-container';
+        this.themeContainer.style.cssText = `
+            position: relative;
+            display: inline-block;
+            margin-left: 1rem;
+        `;
+
+        // Create theme button
+        const themeButton = document.createElement('button');
+        themeButton.className = 'theme-selector-btn';
+        themeButton.innerHTML = '<i class="fas fa-palette"></i>';
+        themeButton.style.cssText = `
+            width: 36px;
+            height: 36px;
+            background: transparent;
+            border: none;
+            border-radius: 50%;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 0.875rem;
+        `;
+
+        // Create dropdown
+        this.themeDropdown = document.createElement('div');
+        this.themeDropdown.className = 'theme-dropdown';
+        this.themeDropdown.style.cssText = `
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+            min-width: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        `;
+
+        // Add event listeners
+        themeButton.addEventListener('click', () => this.toggleDropdown());
+        themeButton.addEventListener('mouseenter', () => {
+            themeButton.style.background = 'var(--hover-bg)';
+            themeButton.style.color = 'var(--text-primary)';
+        });
+        themeButton.addEventListener('mouseleave', () => {
+            themeButton.style.background = 'transparent';
+            themeButton.style.color = 'var(--text-secondary)';
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!this.themeContainer.contains(e.target)) {
+                this.hideDropdown();
+            }
+        });
+
+        // Assemble and add to header
+        this.themeContainer.appendChild(themeButton);
+        this.themeContainer.appendChild(this.themeDropdown);
+
+        // Add to header right section
+        const headerRight = document.querySelector('.header-right');
+        if (headerRight) {
+            headerRight.appendChild(this.themeContainer);
+        }
+
+        this.populateDropdown();
+    }
+
+    /**
+     * Populate the theme dropdown with available themes
+     */
+    populateDropdown() {
+        if (!this.themeDropdown) return;
+
+        this.themeDropdown.innerHTML = '';
+
+        // Group themes by type
+        const darkThemes = [];
+        const lightThemes = [];
+
+        for (const theme of this.themes.values()) {
+            if (theme.type === 'dark') {
+                darkThemes.push(theme);
+            } else {
+                lightThemes.push(theme);
+            }
+        }
+
+        // Create sections
+        if (darkThemes.length > 0) {
+            this.createThemeSection('Dark Themes', darkThemes);
+        }
+
+        if (lightThemes.length > 0) {
+            this.createThemeSection('Light Themes', lightThemes);
+        }
+    }
+
+    /**
+     * Create a section in the dropdown for a theme type
+     */
+    createThemeSection(title, themes) {
+        const section = document.createElement('div');
+        section.className = 'theme-section';
+
+        const sectionTitle = document.createElement('div');
+        sectionTitle.className = 'theme-section-title';
+        sectionTitle.textContent = title;
+        sectionTitle.style.cssText = `
+            padding: 0.5rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border-color);
+        `;
+
+        section.appendChild(sectionTitle);
+
+        // Add theme options
+        themes.forEach(theme => {
+            const themeOption = this.createThemeOption(theme);
+            section.appendChild(themeOption);
+        });
+
+        this.themeDropdown.appendChild(section);
+    }
+
+    /**
+     * Create a theme option in the dropdown
+     */
+    createThemeOption(theme) {
+        const option = document.createElement('div');
+        option.className = 'theme-option';
+        option.style.cssText = `
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        `;
+
+        const themeInfo = document.createElement('div');
+        themeInfo.style.cssText = `
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        `;
+
+        const themeName = document.createElement('div');
+        themeName.textContent = theme.name;
+        themeName.style.cssText = `
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        `;
+
+        const themeDesc = document.createElement('div');
+        themeDesc.textContent = theme.description;
+        themeDesc.style.cssText = `
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        `;
+
+        const currentIndicator = document.createElement('div');
+        currentIndicator.innerHTML = '<i class="fas fa-check"></i>';
+        currentIndicator.style.cssText = `
+            color: var(--accent-color);
+            font-size: 0.75rem;
+            opacity: ${theme.id === this.currentTheme ? '1' : '0'};
+        `;
+
+        themeInfo.appendChild(themeName);
+        themeInfo.appendChild(themeDesc);
+        option.appendChild(themeInfo);
+        option.appendChild(currentIndicator);
+
+        // Add hover effect
+        option.addEventListener('mouseenter', () => {
+            option.style.background = 'var(--hover-bg)';
+        });
+        option.addEventListener('mouseleave', () => {
+            option.style.background = 'transparent';
+        });
+
+        // Add click handler
+        option.addEventListener('click', () => {
+            this.setTheme(theme.id);
+            this.hideDropdown();
+        });
+
+        return option;
+    }
+
+    /**
+     * Toggle the theme dropdown visibility
+     */
+    toggleDropdown() {
+        if (this.themeDropdown.style.display === 'none' || !this.themeDropdown.style.display) {
+            this.showDropdown();
+        } else {
+            this.hideDropdown();
+        }
+    }
+
+    /**
+     * Show the theme dropdown
+     */
+    showDropdown() {
+        if (this.themeDropdown) {
+            this.themeDropdown.style.display = 'block';
+        }
+    }
+
+    /**
+     * Hide the theme dropdown
+     */
+    hideDropdown() {
+        if (this.themeDropdown) {
+            this.themeDropdown.style.display = 'none';
+        }
+    }
+
+    /**
+     * Set the current theme
+     */
+    setTheme(themeId) {
+        if (!this.themes.has(themeId)) {
+            console.warn(`Theme ${themeId} not found`);
+            return;
+        }
+
+        this.currentTheme = themeId;
+        document.documentElement.setAttribute('data-theme', themeId);
+        
+        // Save to localStorage
+        localStorage.setItem('retrovault-theme', themeId);
+        
+        // Update dropdown
+        this.populateDropdown();
+        
+        console.log(`Theme switched to: ${themeId}`);
+    }
+
+    /**
+     * Load the saved theme from localStorage
+     */
+    loadSavedTheme() {
+        const savedTheme = localStorage.getItem('retrovault-theme');
+        if (savedTheme && this.themes.has(savedTheme)) {
+            this.setTheme(savedTheme);
+        } else {
+            // Default to dark theme
+            this.setTheme('dark');
+        }
+    }
+
+    /**
+     * Get all available themes
+     */
+    getThemes() {
+        return Array.from(this.themes.values());
+    }
+
+    /**
+     * Get current theme
+     */
+    getCurrentTheme() {
+        return this.themes.get(this.currentTheme);
+    }
+
+    /**
+     * Get themes by type
+     */
+    getThemesByType(type) {
+        return Array.from(this.themes.values()).filter(theme => theme.type === type);
+    }
+}
+
+// Initialize theme manager when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    window.themeManager = new ThemeManager();
+});
+
+// Export for use in other modules
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = ThemeManager;
+}

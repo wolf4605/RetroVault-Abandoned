@@ -87,6 +87,17 @@
   - **Improved list view layout**: Fixed platform badge width constraints and title visibility, moved size/year info to bottom-left in grid view
   - **Modularized CSS structure**: Split all CSS files into functional modules organized in `src/renderer/css/` directory
   - **Enhanced theme system**: Comprehensive light and dark theme support with proper color variables for all UI elements
+  - **Modular theming system**: Complete overhaul with user-customizable themes, theme manager, and dynamic theme loading
+    - **Theme Manager**: JavaScript-based theme management system with dynamic loading and switching
+    - **Theme Directory**: `src/renderer/css/themes/` folder for user-created themes
+    - **Theme Template**: `theme-template.css` with comprehensive documentation and examples
+    - **Theme Selector**: Dropdown menu in top bar with categorized theme selection (Dark/Light)
+    - **Sample Themes**: Included blue-dark and mint-light themes as examples
+    - **Theme Metadata**: Each theme includes type, name, and description for categorization
+    - **Automatic Loading**: All `.css` files in themes folder are automatically loaded
+    - **Theme Validation**: Invalid themes are skipped with console warnings
+    - **Persistent Storage**: Theme selection saved to localStorage
+    - **Comprehensive Documentation**: Detailed README with color reference and best practices
 
 #### Backend Cleanup
 

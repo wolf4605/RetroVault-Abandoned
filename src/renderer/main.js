@@ -86,8 +86,7 @@ class MainPage {
         // Sidebar toggle functionality
         this.setupSidebarToggle();
         
-        // Theme toggle functionality
-        this.setupThemeToggle();
+        // Theme functionality is now handled by theme-manager.js
         
         // Add manual test for infinite scroll (temporary)
         document.addEventListener('keydown', (e) => {
@@ -150,45 +149,7 @@ class MainPage {
         });
     }
     
-    setupThemeToggle() {
-        const themeToggle = document.getElementById('theme-toggle');
-        const themeIcon = themeToggle?.querySelector('i');
-        
-        if (!themeToggle || !themeIcon) {
-            console.warn('Theme toggle elements not found');
-            return;
-        }
-        
-        // Load saved theme from localStorage
-        const savedTheme = localStorage.getItem('theme') || 'dark';
-        this.setTheme(savedTheme);
-        
-        themeToggle.addEventListener('click', () => {
-            const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            this.setTheme(newTheme);
-        });
-        
-        // Add keyboard shortcut (Ctrl+T) for toggling theme
-        document.addEventListener('keydown', (e) => {
-            if (e.ctrlKey && e.key === 't') {
-                e.preventDefault();
-                themeToggle.click();
-            }
-        });
-    }
-    
-    setTheme(theme) {
-        document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('theme', theme);
-        
-        const themeIcon = document.querySelector('#theme-toggle i');
-        if (themeIcon) {
-            themeIcon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
-        }
-        
-        console.log('Theme changed to:', theme);
-    }
+    // Theme functionality is now handled by theme-manager.js
     
     async loadInitialData() {
         try {

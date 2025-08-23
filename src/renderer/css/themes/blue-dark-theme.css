@@ -1,0 +1,49 @@
+/* Blue Dark Theme for RetroVault */
+
+[data-theme="blue-dark"] {
+    /* Theme Metadata */
+    --themeType: "dark";
+    --themeName: "Blue Dark";
+    --themeDescription: "Dark theme with blue accents and oceanic feel";
+    
+    /* Core Colors */
+    --bg-primary: #0a0e1a;
+    --bg-secondary: #1a1f2e;
+    --bg-tertiary: #2a2f3e;
+    --text-primary: #e8eaed;
+    --text-secondary: #9aa0a6;
+    --text-muted: #6e7681;
+    --border-color: #30363d;
+    --accent-color: #4285f4;
+    --accent-secondary: #34a853;
+    --hover-bg: rgba(66, 133, 244, 0.1);
+    --card-bg: transparent;
+    --sidebar-bg: #1a1f2e;
+    --header-bg: #1a1f2e;
+    
+    /* Component Colors */
+    --button-bg: #2a2f3e;
+    --button-hover-bg: #3a3f4e;
+    --button-text: #e8eaed;
+    --input-bg: #2a2f3e;
+    --input-border: #3a3f4e;
+    --input-focus-border: #4285f4;
+    --shadow-color: rgba(0, 0, 0, 0.4);
+    --overlay-bg: rgba(0, 0, 0, 0.8);
+    --tooltip-bg: #2a2f3e;
+    --tooltip-border: #3a3f4e;
+    
+    /* Semantic Colors */
+    --success-color: #34a853;
+    --error-color: #ea4335;
+    --warning-color: #fbbc04;
+    --info-color: #4285f4;
+    
+    /* Gradient Colors */
+    --gradient-start: #4285f4;
+    --gradient-end: #34a853;
+    
+    /* Glass Morphism */
+    --glass-bg: rgba(42, 47, 62, 0.6);
+    --glass-border: rgba(58, 63, 78, 0.2);
+}

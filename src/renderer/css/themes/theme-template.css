@@ -1,0 +1,103 @@
+/*
+Theme Template for RetroVault
+=============================
+
+This is a template file for creating custom themes.
+Copy this file, rename it to your-theme-name.css, and modify the colors below.
+
+Theme Structure:
+- [data-theme="your-theme-name"] - Replace "your-theme-name" with your theme identifier
+- themeType: "dark" or "light" - Used for categorization
+- themeName: "Your Theme Name" - Display name in the theme selector
+- themeDescription: "Brief description of your theme" - Optional description
+
+Usage:
+1. Copy this file and rename it to your-theme-name.css
+2. Replace "your-theme-name" with your theme identifier
+3. Set themeType to "dark" or "light"
+4. Set themeName to your desired display name
+5. Modify the color values to create your theme
+6. Place the file in the themes folder
+7. Restart the application to load your theme
+
+Color Variables Explained:
+- --bg-primary: Main background color (body, main containers)
+- --bg-secondary: Secondary background (sidebar, header)
+- --bg-tertiary: Tertiary background (cards, inputs, buttons)
+- --text-primary: Primary text color (headings, main text)
+- --text-secondary: Secondary text color (subtitles, descriptions)
+- --text-muted: Muted text color (placeholders, disabled text)
+- --border-color: Border color for all elements
+- --accent-color: Primary accent color (buttons, links, highlights)
+- --accent-secondary: Secondary accent color (gradients, secondary highlights)
+- --hover-bg: Background color for hover states
+- --card-bg: Background color for cards (transparent for glass effect)
+- --sidebar-bg: Sidebar background color
+- --header-bg: Header/top bar background color
+- --button-bg: Button background color
+- --button-hover-bg: Button hover background color
+- --button-text: Button text color
+- --input-bg: Input field background color
+- --input-border: Input field border color
+- --input-focus-border: Input field focus border color
+- --shadow-color: Shadow color for all shadows
+- --overlay-bg: Overlay background color (modals, overlays)
+- --tooltip-bg: Tooltip background color
+- --tooltip-border: Tooltip border color
+- --success-color: Success state color (green)
+- --error-color: Error state color (red)
+- --warning-color: Warning state color (orange)
+- --info-color: Info state color (blue)
+- --gradient-start: Start color for gradients
+- --gradient-end: End color for gradients
+- --glass-bg: Glass morphism background color
+- --glass-border: Glass morphism border color
+*/
+
+[data-theme="your-theme-name"] {
+    /* Theme Metadata - Required for theme system */
+    --themeType: "dark"; /* "dark" or "light" */
+    --themeName: "Your Theme Name";
+    --themeDescription: "Brief description of your theme";
+    
+    /* Core Colors */
+    --bg-primary: #0d1117;
+    --bg-secondary: #161b22;
+    --bg-tertiary: #21262d;
+    --text-primary: #f0f6fc;
+    --text-secondary: #8b949e;
+    --text-muted: #6e7681;
+    --border-color: #30363d;
+    --accent-color: #7c3aed;
+    --accent-secondary: #3b82f6;
+    --hover-bg: rgba(48, 54, 61, 0.3);
+    --card-bg: transparent;
+    --sidebar-bg: #161b22;
+    --header-bg: #161b22;
+    
+    /* Component Colors */
+    --button-bg: #21262d;
+    --button-hover-bg: #30363d;
+    --button-text: #f0f6fc;
+    --input-bg: #21262d;
+    --input-border: #30363d;
+    --input-focus-border: #7c3aed;
+    --shadow-color: rgba(0, 0, 0, 0.3);
+    --overlay-bg: rgba(0, 0, 0, 0.8);
+    --tooltip-bg: #21262d;
+    --tooltip-border: #30363d;
+    
+    /* Semantic Colors */
+    --success-color: #238636;
+    --error-color: #f85149;
+    --warning-color: #d29922;
+    --info-color: #58a6ff;
+    
+    /* Gradient Colors */
+    --gradient-start: #7c3aed;
+    --gradient-end: #3b82f6;
+    
+    /* Glass Morphism */
+    --glass-bg: rgba(33, 38, 45, 0.6);
+    --glass-border: rgba(48, 54, 61, 0.2);
+}

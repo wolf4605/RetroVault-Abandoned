@@ -1,0 +1,49 @@
+/* Default Light Theme for RetroVault */
+
+[data-theme="light"] {
+    /* Theme Metadata */
+    --themeType: "light";
+    --themeName: "Light Theme";
+    --themeDescription: "Default light theme with purple accents";
+    
+    /* Core Colors */
+    --bg-primary: #ffffff;
+    --bg-secondary: #f6f8fa;
+    --bg-tertiary: #f1f3f4;
+    --text-primary: #24292f;
+    --text-secondary: #656d76;
+    --text-muted: #8c959f;
+    --border-color: #d0d7de;
+    --accent-color: #7c3aed;
+    --accent-secondary: #3b82f6;
+    --hover-bg: rgba(1, 4, 9, 0.08);
+    --card-bg: #ffffff;
+    --sidebar-bg: #f6f8fa;
+    --header-bg: #f6f8fa;
+    
+    /* Component Colors */
+    --button-bg: #f1f3f4;
+    --button-hover-bg: #e1e4e8;
+    --button-text: #24292f;
+    --input-bg: #ffffff;
+    --input-border: #d0d7de;
+    --input-focus-border: #7c3aed;
+    --shadow-color: rgba(0, 0, 0, 0.1);
+    --overlay-bg: rgba(0, 0, 0, 0.6);
+    --tooltip-bg: #ffffff;
+    --tooltip-border: #d0d7de;
+    
+    /* Semantic Colors */
+    --success-color: #238636;
+    --error-color: #cf222e;
+    --warning-color: #9a6700;
+    --info-color: #0969da;
+    
+    /* Gradient Colors */
+    --gradient-start: #7c3aed;
+    --gradient-end: #3b82f6;
+    
+    /* Glass Morphism */
+    --glass-bg: rgba(255, 255, 255, 0.8);
+    --glass-border: rgba(208, 215, 222, 0.3);
+}
