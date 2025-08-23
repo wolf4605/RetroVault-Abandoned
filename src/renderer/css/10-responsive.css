@@ -28,7 +28,7 @@
         width: 100%;
         height: auto;
         border-right: none;
-        border-bottom: 1px solid #30363d;
+        border-bottom: 1px solid var(--border-color);
     }
     
     .sidebar-header {

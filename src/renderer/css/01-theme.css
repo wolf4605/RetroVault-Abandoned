@@ -14,6 +14,26 @@
     --card-bg: transparent;
     --sidebar-bg: #161b22;
     --header-bg: #161b22;
+    
+    /* Additional dark theme colors */
+    --button-bg: #21262d;
+    --button-hover-bg: #30363d;
+    --button-text: #f0f6fc;
+    --input-bg: #21262d;
+    --input-border: #30363d;
+    --input-focus-border: #7c3aed;
+    --shadow-color: rgba(0, 0, 0, 0.3);
+    --overlay-bg: rgba(0, 0, 0, 0.8);
+    --tooltip-bg: #21262d;
+    --tooltip-border: #30363d;
+    --success-color: #238636;
+    --error-color: #f85149;
+    --warning-color: #d29922;
+    --info-color: #58a6ff;
+    --gradient-start: #7c3aed;
+    --gradient-end: #3b82f6;
+    --glass-bg: rgba(33, 38, 45, 0.6);
+    --glass-border: rgba(48, 54, 61, 0.2);
 }
 
 [data-theme="light"] {
@@ -31,6 +51,26 @@
     --card-bg: #ffffff;
     --sidebar-bg: #f6f8fa;
     --header-bg: #f6f8fa;
+    
+    /* Additional light theme colors */
+    --button-bg: #f1f3f4;
+    --button-hover-bg: #e1e4e8;
+    --button-text: #24292f;
+    --input-bg: #ffffff;
+    --input-border: #d0d7de;
+    --input-focus-border: #7c3aed;
+    --shadow-color: rgba(0, 0, 0, 0.1);
+    --overlay-bg: rgba(0, 0, 0, 0.6);
+    --tooltip-bg: #ffffff;
+    --tooltip-border: #d0d7de;
+    --success-color: #238636;
+    --error-color: #cf222e;
+    --warning-color: #9a6700;
+    --info-color: #0969da;
+    --gradient-start: #7c3aed;
+    --gradient-end: #3b82f6;
+    --glass-bg: rgba(255, 255, 255, 0.8);
+    --glass-border: rgba(208, 215, 222, 0.3);
 }
 
 * {

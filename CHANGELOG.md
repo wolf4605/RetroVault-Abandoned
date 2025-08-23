@@ -86,6 +86,7 @@
   - **Fixed list view**: Resolved ROM title visibility issues, moved platform badge to top-left, added icons and labels for size and year
   - **Improved list view layout**: Fixed platform badge width constraints and title visibility, moved size/year info to bottom-left in grid view
   - **Modularized CSS structure**: Split all CSS files into functional modules organized in `src/renderer/css/` directory
+  - **Enhanced theme system**: Comprehensive light and dark theme support with proper color variables for all UI elements
 
 #### Backend Cleanup
 

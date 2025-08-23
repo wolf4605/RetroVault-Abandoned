@@ -34,7 +34,7 @@
     font-size: 1.125rem;
     font-weight: 600;
     margin: 0;
-    color: #f0f6fc;
+    color: var(--text-primary);
 }
 
 .header-left p {
@@ -65,7 +65,7 @@
     background: transparent;
     border: none;
     border-radius: 50%;
-    color: #8b949e;
+    color: var(--text-secondary);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -76,8 +76,8 @@
 }
 
 .sidebar-toggle:hover {
-    background: rgba(48, 54, 61, 0.3);
-    color: #f0f6fc;
+    background: var(--hover-bg);
+    color: var(--text-primary);
     transform: scale(1.1);
 }
 
@@ -92,7 +92,7 @@
     background: transparent;
     border: none;
     border-radius: 50%;
-    color: #8b949e;
+    color: var(--text-secondary);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -102,7 +102,7 @@
 }
 
 .theme-toggle:hover {
-    background: rgba(48, 54, 61, 0.3);
-    color: #f0f6fc;
+    background: var(--hover-bg);
+    color: var(--text-primary);
     transform: scale(1.1);
 }

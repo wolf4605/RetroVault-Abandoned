@@ -23,6 +23,32 @@
     --spacing: clamp(0.5rem, 2vw, 1rem);
 }
 
+[data-theme="light"] {
+    /* Light theme notification colors */
+    --notification-bg: rgba(255, 255, 255, 0.95);
+    --notification-border: rgba(0, 0, 0, 0.1);
+    --notification-shadow: rgba(0, 0, 0, 0.08);
+    --notification-success: var(--apple-green);
+    --notification-error: var(--apple-red);
+    --notification-warning: var(--apple-orange);
+    --notification-info: var(--apple-blue);
+    --text-primary: #1D1D1F;
+    --text-secondary: #86868B;
+}
+
+[data-theme="dark"] {
+    /* Dark theme notification colors */
+    --notification-bg: rgba(22, 27, 34, 0.95);
+    --notification-border: rgba(255, 255, 255, 0.1);
+    --notification-shadow: rgba(0, 0, 0, 0.3);
+    --notification-success: var(--apple-green);
+    --notification-error: var(--apple-red);
+    --notification-warning: var(--apple-orange);
+    --notification-info: var(--apple-blue);
+    --text-primary: #f0f6fc;
+    --text-secondary: #8b949e;
+}
+
 .notification-container {
     position: fixed;
     top: var(--spacing);
@@ -44,7 +70,7 @@
     background: var(--notification-bg);
     border-radius: var(--border-radius);
     box-shadow: 
-        0 8px 30px rgba(0, 0, 0, 0.12),
+        0 8px 30px var(--notification-shadow),
         0 0 0 1px var(--notification-border);
     border-left: clamp(3px, 0.5vw, 4px) solid var(--notification-border);
     transform: translateX(100%) translateZ(0);

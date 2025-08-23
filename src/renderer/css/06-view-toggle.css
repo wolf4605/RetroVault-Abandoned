@@ -5,11 +5,11 @@
     top: 70px; /* below top bar */
     right: 1.5rem;
     display: flex;
-    background: #21262d;
-    border: 1px solid #30363d;
+    background: var(--button-bg);
+    border: 1px solid var(--border-color);
     border-radius: 20px;
     padding: 0.25rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 12px var(--shadow-color);
     z-index: 99;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
@@ -21,7 +21,7 @@
     background: transparent;
     border: none;
     border-radius: 16px;
-    color: #8b949e;
+    color: var(--text-secondary);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -31,12 +31,12 @@
 }
 
 .view-btn:hover {
-    background: rgba(48, 54, 61, 0.5);
-    color: #f0f6fc;
+    background: var(--button-hover-bg);
+    color: var(--text-primary);
 }
 
 .view-btn.active {
-    background: #7c3aed;
+    background: var(--accent-color);
     color: white;
     box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
 }

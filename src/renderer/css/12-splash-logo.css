@@ -26,7 +26,7 @@
     width: 100px;
     height: 100px;
     border-radius: 16px;
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+    filter: drop-shadow(0 4px 8px var(--shadow-color));
     transition: transform 0.3s ease;
 }
 
@@ -37,14 +37,14 @@
 .logo-text {
     font-size: 2.5rem;
     font-weight: 700;
-    color: #f0f6fc;
+    color: var(--text-primary);
     margin-bottom: 0.5rem;
     letter-spacing: -0.02em;
 }
 
 .tagline {
     font-size: 1.1rem;
-    color: #8b949e;
+    color: var(--text-secondary);
     margin-bottom: 3rem;
     font-weight: 400;
     line-height: 1.5;

@@ -37,14 +37,14 @@
     position: absolute;
     top: 1rem;
     right: 1rem;
-    background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-secondary) 100%);
+    background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
     color: white;
     padding: 0.5rem 0.75rem;
     border-radius: 8px;
     font-size: 0.8rem;
     font-weight: 600;
     z-index: 2;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 12px var(--shadow-color);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -75,10 +75,10 @@
 .favorite-btn {
     width: 28px;
     height: 28px;
-    background: rgba(0, 0, 0, 0.8);
+    background: var(--overlay-bg);
     border: none;
     border-radius: 4px;
-    color: #8b949e;
+    color: var(--text-secondary);
     cursor: pointer;
     transition: all 0.2s ease;
     display: flex;
@@ -93,17 +93,17 @@
 }
 
 .favorite-btn.favorited {
-    background: #dc2627;
+    background: var(--error-color);
     color: white;
 }
 
 .download-btn {
     width: 28px;
     height: 28px;
-    background: rgba(0, 0, 0, 0.8);
+    background: var(--overlay-bg);
     border: none;
     border-radius: 4px;
-    color: #8b949e;
+    color: var(--text-secondary);
     cursor: pointer;
     transition: all 0.2s ease;
     display: flex;
@@ -113,7 +113,7 @@
 }
 
 .download-btn:hover {
-    background: #7c3aed;
+    background: var(--accent-color);
     color: white;
 }
 
@@ -191,19 +191,19 @@
 }
 
 .rom-regions .region-tag, .rom-languages .language-tag {
-    background: #30363d;
-    color: #8b949e;
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
     padding: 0.125rem 0.375rem;
     border-radius: 3px;
     font-weight: 500;
 }
 
 .rom-regions .region-tag {
-    background: #1f6feb;
-    color: #f0f6fc;
+    background: var(--info-color);
+    color: white;
 }
 
 .rom-languages .language-tag {
-    background: #238636;
-    color: #f0f6fc;
+    background: var(--success-color);
+    color: white;
 }

@@ -28,14 +28,14 @@
     position: absolute;
     top: 0.75rem;
     left: 0.75rem;
-    background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-secondary) 100%);
+    background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
     color: white;
     padding: 0.25rem 0.5rem;
     border-radius: 4px;
     font-size: 0.7rem;
     font-weight: 600;
     z-index: 2;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 2px 4px var(--shadow-color);
     width: fit-content;
     max-width: calc(100% - 1.5rem);
     white-space: nowrap;

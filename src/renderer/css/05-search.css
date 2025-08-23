@@ -8,8 +8,8 @@
 .search-input {
     width: 100%;
     padding: 0.5rem 1rem 0.5rem 2.5rem;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border-color);
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
     border-radius: 20px;
     color: var(--text-primary);
     font-size: 0.875rem;
@@ -18,8 +18,8 @@
 
 .search-input:focus {
     outline: none;
-    border-color: var(--accent-color);
-    background: var(--bg-tertiary);
+    border-color: var(--input-focus-border);
+    background: var(--input-bg);
 }
 
 .search-input::placeholder {
