@@ -1,0 +1,29 @@
+/* Layout and Container Styles */
+.app-container {
+    display: flex;
+    height: 100vh;
+    background: var(--bg-primary);
+    flex-direction: row;
+    transition: background-color 0.3s ease;
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-primary);
+    margin-top: 56px; /* push below top bar */
+    transition: background-color 0.3s ease;
+}
+
+/* Content Body */
+.content-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+    background: var(--bg-primary);
+    position: relative;
+    transition: background-color 0.3s ease;
+}

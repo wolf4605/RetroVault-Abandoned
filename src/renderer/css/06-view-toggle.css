@@ -1,0 +1,42 @@
+/* View Toggle Styles */
+/* Floating View Toggle */
+.view-toggle {
+    position: fixed;
+    top: 70px; /* below top bar */
+    right: 1.5rem;
+    display: flex;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 20px;
+    padding: 0.25rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    z-index: 99;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.view-btn {
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border: none;
+    border-radius: 16px;
+    color: #8b949e;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    font-size: 0.875rem;
+}
+
+.view-btn:hover {
+    background: rgba(48, 54, 61, 0.5);
+    color: #f0f6fc;
+}
+
+.view-btn.active {
+    background: #7c3aed;
+    color: white;
+    box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
+}

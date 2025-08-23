@@ -1,0 +1,108 @@
+/* Header and Top Bar Styles */
+/* Content Header - now full width like YouTube */
+.content-header {
+    padding: 0.75rem 1.5rem;
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    position: fixed;       /* fixed to top */
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    min-height: 56px;
+    z-index: 100;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 0rem;
+}
+
+.header-left .app-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+}
+
+.header-left h2 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+    color: #f0f6fc;
+}
+
+.header-left p {
+    display: none;
+}
+
+.header-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 200px; /* Same width as header-left for balance */
+}
+
+/* Sidebar Toggle Button (moved into top bar) */
+.sidebar-toggle {
+    position: relative;  
+    top: auto;
+    right: auto;
+    width: 0px;
+    height: 36px;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: #8b949e;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    margin-right: 2rem; /* small gap between toggle and logo */
+    z-index: 10;
+}
+
+.sidebar-toggle:hover {
+    background: rgba(48, 54, 61, 0.3);
+    color: #f0f6fc;
+    transform: scale(1.1);
+}
+
+.sidebar-toggle i {
+    font-size: 0.875rem;
+}
+
+/* Theme Toggle Button */
+.theme-toggle {
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: #8b949e;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    font-size: 0.875rem;
+}
+
+.theme-toggle:hover {
+    background: rgba(48, 54, 61, 0.3);
+    color: #f0f6fc;
+    transform: scale(1.1);
+}

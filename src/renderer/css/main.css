@@ -1,0 +1,34 @@
+/* Main CSS - Imports all modular CSS files */
+
+/* Base and Theme */
+@import url('./01-theme.css');
+
+/* Layout */
+@import url('./02-layout.css');
+
+/* Sidebar */
+@import url('./03-sidebar.css');
+
+/* Header */
+@import url('./04-header.css');
+
+/* Search */
+@import url('./05-search.css');
+
+/* View Toggle */
+@import url('./06-view-toggle.css');
+
+/* ROM Grid and Cards */
+@import url('./07-rom-grid.css');
+
+/* List View */
+@import url('./08-list-view.css');
+
+/* Utilities */
+@import url('./09-utilities.css');
+
+/* Responsive Design */
+@import url('./10-responsive.css');
+
+/* Notifications */
+@import url('./14-notifications.css');

@@ -1,0 +1,39 @@
+/* Splash Screen Base Styles */
+/* GitHub-Inspired Splash Screen */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0d1117;
+    color: #f0f6fc;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Subtle background pattern */
+.bg-pattern {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: radial-gradient(circle at 25% 25%, #21262d 0%, transparent 50%),
+                      radial-gradient(circle at 75% 75%, #161b22 0%, transparent 50%);
+    opacity: 0.4;
+}
+
+.splash-container {
+    text-align: center;
+    z-index: 10;
+    position: relative;
+    max-width: 480px;
+    padding: 2rem;
+}
