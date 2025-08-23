@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetroVault - Loading</title>
+    <link rel="stylesheet" href="splash.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    
+    <div class="floating-element"></div>
+    <div class="floating-element"></div>
+    <div class="floating-element"></div>
+    
+    <div class="splash-container">
+        <div class="logo-container">
+            <div class="logo-icon"></div>
+            <h1 class="logo-text" id="app-name">RetroVault</h1>
+        </div>
+        
+        <p class="tagline" id="app-slogan">Your gateway to classic gaming experiences</p>
+        
+        <div class="platforms-grid">
+            <div class="platform-card">
+                <div class="platform-name">PlayStation</div>
+                <div class="platform-desc">PSP, PS1</div>
+            </div>
+            <div class="platform-card">
+                <div class="platform-name">Nintendo</div>
+                <div class="platform-desc">GBA, NDS, 3DS</div>
+            </div>
+            <div class="platform-card">
+                <div class="platform-name">Retro</div>
+                <div class="platform-desc">N64, SNES</div>
+            </div>
+        </div>
+        
+        <div class="loading-section">
+            <div class="loading-bar-wrapper" id="loadingBarWrapper">
+                <div class="loading-bar" id="loadingBar"></div>
+            </div>
+            
+            <div class="stats-container" id="statsContainer">
+                <div class="stat-item current" data-index="0">Checking Internet Connection...</div>
+                <div class="stat-item next" data-index="1">Starting Backend Server...</div>
+                <div class="stat-item future" data-index="2">Authenticating with Server...</div>
+                <div class="stat-item hidden" data-index="3">Checking Database Connection...</div>
+                <div class="stat-item hidden" data-index="4">Initializing Data...</div>
+                <div class="stat-item hidden" data-index="5">Processing Data...</div>
+                <div class="stat-item hidden" data-index="6">Performing Final Checks...</div>
+                <div class="stat-item hidden" data-index="7">Ready to Go!</div>
+            </div>
+            
+            <div class="error-container" id="errorContainer" style="display: none;">
+                <div class="error-message" id="errorMessage"></div>
+                <button class="retry-btn" id="retryBtn">Retry</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="version-info" id="app-version">RetroVault v2.1.0</div>
+
+    <script type="module" src="splash.js"></script>
+</body>
+</html>
+

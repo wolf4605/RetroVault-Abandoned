@@ -1,0 +1,10 @@
+node_modules
+.venv
+.vscode
+__pycache__
+pyrightconfig.json
+dist
+
+*test*
+
+data/

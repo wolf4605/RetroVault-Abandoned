@@ -1,0 +1,51 @@
+{
+  "user_settings": {
+    "download_path": "",
+    "theme": "system",
+    "language": "en",
+    "notification_duration": 5000,
+    "auto_check_updates": true,
+    "enable_logging": true,
+    "log_level": "INFO",
+    "last_used": null
+  },
+  "system_settings": {
+    "database_path": "../data/roms.db",
+    "backend_port": 8000,
+    "backend_host": "localhost",
+    "app_name": "ROMs Downloader",
+    "app_version": "1.0.0",
+    "supported_platforms": [
+      "GBA", "NDS", "3DS", "N64", "SNES", "GBC", "GB", 
+      "NES", "WII", "WIIU", "SWITCH", "PSP"
+    ],
+    "supported_regions": [
+      "USA", "Europe", "Germany", "Japan", "Korea", "Australia", "World"
+    ],
+    "supported_languages": [
+      "En", "Fr", "De", "Es", "It", "Nl", "Sv", "Da", "Ja", "Ko", "Zh", "Pt", "Ru", "Pl", "Tr", "Ar"
+    ],
+    "language_names": {
+      "En": "English",
+      "Fr": "French", 
+      "De": "German",
+      "Es": "Spanish",
+      "It": "Italian",
+      "Nl": "Dutch",
+      "Sv": "Swedish",
+      "Da": "Danish",
+      "Ja": "Japanese",
+      "Ko": "Korean",
+      "Zh": "Chinese",
+      "Pt": "Portuguese",
+      "Ru": "Russian",
+      "Pl": "Polish",
+      "Tr": "Turkish",
+      "Ar": "Arabic"
+    },
+    "rom_extensions": [
+      ".gba", ".nds", ".3ds", ".n64", ".smc", ".sfc", 
+      ".gb", ".gbc", ".nes", ".wbfs", ".iso", ".cia", ".nsp", ".iso", ".zip"
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetroVault - Main</title>
+    <link rel="stylesheet" href="main.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <img src="../assets/icon.svg" alt="ROM Downloader Logo" class="app-logo">
+                    <div class="app-info">
+                        <h1 class="app-title" id="app-title">ROM Downloader</h1>
+                        <p class="app-slogan" id="app-slogan">Unlock the Classics</p>
+                        <span class="app-version" id="app-version">v1.0.0</span>
+                    </div>
+        </div>
+    </div>
+
+            <nav class="sidebar-nav">
+                <ul class="nav-list">
+                    <li class="nav-item active">
+                        <a href="#" class="nav-link" data-tab="browse-all">
+                            <i class="fas fa-th-large"></i>
+                            <span>Browse All</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-tab="favorites">
+                            <i class="fas fa-heart"></i>
+                            <span>Favorites</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-tab="platforms">
+                            <i class="fas fa-layer-group"></i>
+                            <span>Platforms</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-tab="settings">
+                            <i class="fas fa-cog"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Total ROMs</span>
+                        <span class="stat-value" id="total-roms">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Platforms</span>
+                        <span class="stat-value" id="total-platforms">0</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="content-header">
+                <div class="header-left">
+                    <h2 class="page-title" id="page-title">Browse All ROMs</h2>
+                    <p class="page-subtitle" id="page-subtitle">Discover and download your favorite games</p>
+                </div>
+                <div class="header-right">
+                    <div class="search-container">
+                        <input type="text" id="search-input" class="search-input" placeholder="Search ROMs...">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                    <div class="view-toggle">
+                        <button class="view-btn active" data-view="grid" title="Grid View">
+                            <i class="fas fa-th-large"></i>
+                        </button>
+                        <button class="view-btn" data-view="list" title="List View">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+
+
+            <!-- ROM Grid -->
+            <div class="content-body">
+                <div class="rom-grid" id="rom-grid">
+                    <!-- ROM cards will be dynamically inserted here -->
+                </div>
+                
+                <!-- Loading indicator -->
+                <div class="loading-indicator" id="loading-indicator">
+                    <div class="spinner"></div>
+                    <span>Loading more ROMs...</span>
+                </div>
+                
+                <!-- No results message -->
+                <div class="no-results" id="no-results" style="display: none;">
+                    <i class="fas fa-search"></i>
+                    <h3>No ROMs found</h3>
+                    <p>Try adjusting your search or filters</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ROM Card Template -->
+    <template id="rom-card-template">
+        <div class="rom-card">
+            <div class="rom-image">
+                <img src="" alt="" class="rom-img">
+                <div class="rom-overlay">
+                    <button class="favorite-btn" data-rom-id="">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                    <button class="download-btn" data-rom-id="">
+                        <i class="fas fa-download"></i>
+                        Download
+                    </button>
+                </div>
+            </div>
+            <div class="rom-info">
+                <h3 class="rom-title"></h3>
+                <div class="rom-meta">
+                    <span class="rom-platform"></span>
+                    <span class="rom-year"></span>
+                </div>
+                <div class="rom-details">
+                    <span class="rom-size"></span>
+                    <span class="rom-region"></span>
+                </div>
+                <div class="rom-regions-languages">
+                    <div class="rom-regions" id="rom-regions"></div>
+                    <div class="rom-languages" id="rom-languages"></div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>

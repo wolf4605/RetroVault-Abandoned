@@ -1,0 +1,323 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+    --radius: 0.5rem;
+    --tooltip: 222.2 84% 4.9%;
+    --tooltip-foreground: 210 40% 98%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    --tooltip: 210 40% 98%;
+    --tooltip-foreground: 222.2 84% 4.9%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Custom scrollbar styles */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground));
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary));
+}
+
+/* Theme-specific styles */
+[data-theme="dracula-light"] {
+  --background: 60 30% 96%;
+  --foreground: 225 27% 31%;
+  --primary: 265 89% 78%;
+  --primary-foreground: 60 30% 96%;
+  --secondary: 191 97% 77%;
+  --secondary-foreground: 225 27% 31%;
+  --muted: 60 30% 96%;
+  --muted-foreground: 225 27% 51%;
+  --accent: 326 100% 74%;
+  --accent-foreground: 225 27% 31%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 60 30% 96%;
+  --border: 225 27% 90%;
+  --input: 225 27% 90%;
+  --ring: 265 89% 78%;
+  --card: 60 30% 96%;
+  --card-foreground: 225 27% 31%;
+  --popover: 60 30% 96%;
+  --popover-foreground: 225 27% 31%;
+  --tooltip: 225 27% 31%;
+  --tooltip-foreground: 60 30% 96%;
+}
+
+[data-theme="dracula-dark"] {
+  --background: 231 15% 18%;
+  --foreground: 60 30% 96%;
+  --primary: 265 89% 78%;
+  --primary-foreground: 231 15% 18%;
+  --secondary: 191 97% 77%;
+  --secondary-foreground: 231 15% 18%;
+  --muted: 231 15% 25%;
+  --muted-foreground: 60 30% 70%;
+  --accent: 326 100% 74%;
+  --accent-foreground: 231 15% 18%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 60 30% 96%;
+  --border: 231 15% 25%;
+  --input: 231 15% 25%;
+  --ring: 265 89% 78%;
+  --card: 231 15% 18%;
+  --card-foreground: 60 30% 96%;
+  --popover: 231 15% 18%;
+  --popover-foreground: 60 30% 96%;
+  --tooltip: 60 30% 96%;
+  --tooltip-foreground: 231 15% 18%;
+}
+
+[data-theme="blue-light"] {
+  --background: 210 40% 98%;
+  --foreground: 222.2 84% 4.9%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 217.2 91.2% 59.8%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 221.2 83.2% 53.3%;
+  --card: 210 40% 98%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 210 40% 98%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --tooltip: 222.2 84% 4.9%;
+  --tooltip-foreground: 210 40% 98%;
+}
+
+[data-theme="blue-dark"] {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 91.2% 59.8%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 221.2 83.2% 53.3%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --tooltip: 210 40% 98%;
+  --tooltip-foreground: 222.2 84% 4.9%;
+}
+
+[data-theme="green-light"] {
+  --background: 120 40% 98%;
+  --foreground: 222.2 84% 4.9%;
+  --primary: 142.1 76.2% 36.3%;
+  --primary-foreground: 120 40% 98%;
+  --secondary: 120 40% 96%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 120 40% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 158 64% 52%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 120 40% 98%;
+  --border: 120 40% 90%;
+  --input: 120 40% 90%;
+  --ring: 142.1 76.2% 36.3%;
+  --card: 120 40% 98%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 120 40% 98%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --tooltip: 222.2 84% 4.9%;
+  --tooltip-foreground: 120 40% 98%;
+}
+
+[data-theme="green-dark"] {
+  --background: 120 15% 8%;
+  --foreground: 120 40% 98%;
+  --primary: 142.1 76.2% 36.3%;
+  --primary-foreground: 120 40% 98%;
+  --secondary: 120 15% 15%;
+  --secondary-foreground: 120 40% 98%;
+  --muted: 120 15% 15%;
+  --muted-foreground: 120 40% 70%;
+  --accent: 158 64% 52%;
+  --accent-foreground: 120 15% 8%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 120 40% 98%;
+  --border: 120 15% 15%;
+  --input: 120 15% 15%;
+  --ring: 142.1 76.2% 36.3%;
+  --card: 120 15% 8%;
+  --card-foreground: 120 40% 98%;
+  --popover: 120 15% 8%;
+  --popover-foreground: 120 40% 98%;
+  --tooltip: 120 40% 98%;
+  --tooltip-foreground: 120 15% 8%;
+}
+
+[data-theme="purple-light"] {
+  --background: 270 40% 98%;
+  --foreground: 222.2 84% 4.9%;
+  --primary: 262.1 83.3% 57.8%;
+  --primary-foreground: 270 40% 98%;
+  --secondary: 270 40% 96%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 270 40% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 280 65% 81%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 270 40% 98%;
+  --border: 270 40% 90%;
+  --input: 270 40% 90%;
+  --ring: 262.1 83.3% 57.8%;
+  --card: 270 40% 98%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 270 40% 98%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --tooltip: 222.2 84% 4.9%;
+  --tooltip-foreground: 270 40% 98%;
+}
+
+[data-theme="purple-dark"] {
+  --background: 270 15% 8%;
+  --foreground: 270 40% 98%;
+  --primary: 262.1 83.3% 57.8%;
+  --primary-foreground: 270 40% 98%;
+  --secondary: 270 15% 15%;
+  --secondary-foreground: 270 40% 98%;
+  --muted: 270 15% 15%;
+  --muted-foreground: 270 40% 70%;
+  --accent: 280 65% 81%;
+  --accent-foreground: 270 15% 8%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 270 40% 98%;
+  --border: 270 15% 15%;
+  --input: 270 15% 15%;
+  --ring: 262.1 83.3% 57.8%;
+  --card: 270 15% 8%;
+  --card-foreground: 270 40% 98%;
+  --popover: 270 15% 8%;
+  --popover-foreground: 270 40% 98%;
+  --tooltip: 270 40% 98%;
+  --tooltip-foreground: 270 15% 8%;
+}
+
+[data-theme="orange-light"] {
+  --background: 30 40% 98%;
+  --foreground: 222.2 84% 4.9%;
+  --primary: 24.6 95% 53.1%;
+  --primary-foreground: 30 40% 98%;
+  --secondary: 30 40% 96%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 30 40% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 48 96% 89%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 30 40% 98%;
+  --border: 30 40% 90%;
+  --input: 30 40% 90%;
+  --ring: 24.6 95% 53.1%;
+  --card: 30 40% 98%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 30 40% 98%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --tooltip: 222.2 84% 4.9%;
+  --tooltip-foreground: 30 40% 98%;
+}
+
+[data-theme="orange-dark"] {
+  --background: 30 15% 8%;
+  --foreground: 30 40% 98%;
+  --primary: 24.6 95% 53.1%;
+  --primary-foreground: 30 40% 98%;
+  --secondary: 30 15% 15%;
+  --secondary-foreground: 30 40% 98%;
+  --muted: 30 15% 15%;
+  --muted-foreground: 30 40% 70%;
+  --accent: 48 96% 89%;
+  --accent-foreground: 30 15% 8%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 30 40% 98%;
+  --border: 30 15% 15%;
+  --input: 30 15% 15%;
+  --ring: 24.6 95% 53.1%;
+  --card: 30 15% 8%;
+  --card-foreground: 30 40% 98%;
+  --popover: 30 15% 8%;
+  --popover-foreground: 30 40% 98%;
+  --tooltip: 30 40% 98%;
+  --tooltip-foreground: 30 15% 8%;
+}

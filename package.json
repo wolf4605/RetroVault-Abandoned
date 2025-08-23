@@ -1,0 +1,54 @@
+{
+  "name": "RetroVault",
+  "version": "1.0.0",
+  "slogan": "Unlock the Classics",
+  "description": "A ROM downloader for multiple platforms using Electron and FastAPI",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "concurrently \"npm run start-backend\" \"npm run start-frontend\"",
+    "start-backend": "cd backend &&python -m uvicorn main:app --reload --port 8000",
+    "start-frontend": "electron .",
+    "build": "electron-builder",
+    "install-deps": "npm install;cd backend;pip install -r requirements.txt",
+    "setup": "npm run install-deps",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "keywords": [
+    "rom",
+    "downloader",
+    "electron",
+    "fastapi",
+    "gaming"
+  ],
+  "author": "Wolf4605",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "9.2.0",
+    "electron": "37.3.1",
+    "electron-builder": "26.0.12"
+  },
+  "dependencies": {
+    "axios": "1.11.0",
+    "bootstrap": "5.3.7",
+    "bootstrap-icons": "^1.13.1"
+  },
+  "build": {
+    "appId": "com.romdownloader.app",
+    "productName": "ROM Downloader",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "backend",
+        "to": "backend"
+      }
+    ]
+  }
+}
