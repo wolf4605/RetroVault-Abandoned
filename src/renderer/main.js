@@ -20,8 +20,7 @@ class MainPage {
             noResults: document.getElementById('no-results'),
             searchInput: document.getElementById('search-input'),
             viewToggleBtns: document.querySelectorAll('.view-btn'),
-            totalRoms: document.getElementById('total-roms'),
-            totalPlatforms: document.getElementById('total-platforms')
+            totalRoms: document.getElementById('total-roms')
         };
         
         this.cardTemplate = document.getElementById('rom-card-template');
@@ -54,37 +53,8 @@ class MainPage {
                     const { name, version, slogan } = metadata.data;
                     console.log('Extracted metadata:', { name, version, slogan });
                     
-                    // Update the app title, slogan, and version in the sidebar
-                    const titleElement = document.getElementById('app-title');
-                    const sloganElement = document.getElementById('app-slogan');
-                    const versionElement = document.getElementById('app-version');
-                    
-                    console.log('Found elements:', {
-                        titleElement: !!titleElement,
-                        sloganElement: !!sloganElement,
-                        versionElement: !!versionElement
-                    });
-                    
-                    if (titleElement) {
-                        titleElement.textContent = name;
-                        console.log('Updated title element to:', name);
-                    } else {
-                        console.error('Title element not found!');
-                    }
-                    
-                    if (sloganElement) {
-                        sloganElement.textContent = slogan;
-                        console.log('Updated slogan element to:', slogan);
-                    } else {
-                        console.error('Slogan element not found!');
-                    }
-                    
-                    if (versionElement) {
-                        versionElement.textContent = `v${version}`;
-                        console.log('Updated version element to:', `v${version}`);
-                    } else {
-                        console.error('Version element not found!');
-                    }
+                    // Update the page title only (logo and name are now in top bar)
+                    console.log('App metadata loaded:', { name, version, slogan });
                     
                     // Also update the page title
                     document.title = `${name} - Main`;
@@ -113,6 +83,12 @@ class MainPage {
         
         this.elements.romGrid.addEventListener('click', (e) => this.handleCardClick(e));
         
+        // Sidebar toggle functionality
+        this.setupSidebarToggle();
+        
+        // Theme toggle functionality
+        this.setupThemeToggle();
+        
         // Add manual test for infinite scroll (temporary)
         document.addEventListener('keydown', (e) => {
             if (e.key === 'L' && e.ctrlKey) {
@@ -134,6 +110,84 @@ class MainPage {
                 }
             }
         });
+    }
+    
+    setupSidebarToggle() {
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        
+        if (!sidebar || !sidebarToggle) {
+            console.warn('Sidebar elements not found');
+            return;
+        }
+        
+        // Load saved state from localStorage
+        const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        if (isCollapsed) {
+            sidebar.classList.add('collapsed');
+        }
+        
+        // Icon is now static hamburger menu (no direction changes needed)
+        
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            
+            // Save state to localStorage
+            const isNowCollapsed = sidebar.classList.contains('collapsed');
+            localStorage.setItem('sidebarCollapsed', isNowCollapsed);
+            
+            // Icon remains static hamburger menu
+            
+            console.log('Sidebar toggled:', isNowCollapsed ? 'collapsed' : 'expanded');
+        });
+        
+        // Add keyboard shortcut (Ctrl+B) for toggling sidebar
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'b') {
+                e.preventDefault();
+                sidebarToggle.click();
+            }
+        });
+    }
+    
+    setupThemeToggle() {
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = themeToggle?.querySelector('i');
+        
+        if (!themeToggle || !themeIcon) {
+            console.warn('Theme toggle elements not found');
+            return;
+        }
+        
+        // Load saved theme from localStorage
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        this.setTheme(savedTheme);
+        
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            this.setTheme(newTheme);
+        });
+        
+        // Add keyboard shortcut (Ctrl+T) for toggling theme
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 't') {
+                e.preventDefault();
+                themeToggle.click();
+            }
+        });
+    }
+    
+    setTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+        
+        const themeIcon = document.querySelector('#theme-toggle i');
+        if (themeIcon) {
+            themeIcon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+        
+        console.log('Theme changed to:', theme);
     }
     
     async loadInitialData() {
@@ -158,31 +212,12 @@ class MainPage {
                 // Continue anyway, the actual API might still work
             }
             
-            // Load platform statistics for the sidebar
-            const platformStats = await this.apiService.request('/api/roms/statistics/platforms');
-            
-            console.log('Platform stats response:', platformStats);
-            
-            if (platformStats && platformStats.success && platformStats.data) {
-                console.log('Platform stats data:', platformStats.data);
-                const platforms = Array.isArray(platformStats.data) ? platformStats.data : [];
-                this.elements.totalPlatforms.textContent = platforms.length;
-            } else {
-                console.log('No platform stats available, using empty array');
-                this.elements.totalPlatforms.textContent = '0';
-                
-                if (platformStats && platformStats.error) {
-                    console.warn('Platform stats error:', platformStats.error);
-                    this.showNotification(`Backend error: ${platformStats.error}`, 'error');
-                }
-            }
+            // Platform statistics are no longer displayed in the sidebar
+            console.log('Platform statistics loading skipped - no longer displayed in UI');
         } catch (error) {
             console.error('Failed to load initial data:', error);
             // Show error notification
             this.showNotification('Backend server is not running. Please start the backend first.', 'error');
-            
-            // Set default values
-            this.elements.totalPlatforms.textContent = '0';
         }
     }
     
@@ -329,30 +364,29 @@ class MainPage {
         
         const img = card.querySelector('.rom-img');
         const title = card.querySelector('.rom-title');
-        const platform = card.querySelector('.rom-platform');
-        const year = card.querySelector('.rom-year');
-        const size = card.querySelector('.rom-size');
-        const region = card.querySelector('.rom-region');
+        const platformBadge = card.querySelector('.rom-platform-badge');
+        const year = card.querySelector('.rom-year .year-text');
+        const size = card.querySelector('.rom-size .size-text');
         const regionsContainer = card.querySelector('.rom-regions');
         const languagesContainer = card.querySelector('.rom-languages');
         const favoriteBtn = card.querySelector('.favorite-btn');
         const downloadBtn = card.querySelector('.download-btn');
         
-        if (rom.image_url) {
+        // Handle image with placeholder fallback
+        if (rom.image_url && rom.image_url.trim() !== '') {
             img.src = rom.image_url;
             img.alt = rom.name;
         } else {
-            img.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjMjEyNjJEIi8+Cjx0ZXh0IHg9IjEwMCIgeT0iMTAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM4Qjk0OEUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD4KPC9zdmc+';
+            img.src = '../assets/placeholder.png';
             img.alt = 'No Image';
         }
         
         // Display clean name without .zip extension and region/language info
         const cleanName = this.getCleanRomName(rom.name, rom.regions, rom.languages);
         title.textContent = cleanName;
-        platform.textContent = rom.platform || 'Unknown';
-        year.textContent = rom.year || 'Unknown';
-        size.textContent = rom.size || 'Unknown';
-        region.textContent = rom.regions && rom.regions.length > 0 ? rom.regions[0] : 'Unknown';
+        platformBadge.textContent = rom.platform || 'Unknown';
+        year.textContent = `Year: ${rom.year || 'Unknown'}`;
+        size.textContent = `Size: ${rom.size || 'Unknown'}`;
         
         // Populate regions
         if (rom.regions && rom.regions.length > 0) {

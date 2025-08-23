@@ -82,22 +82,42 @@ class SplashScreen {
         this.onComplete = onComplete;
         this.progress = 0;
         this.currentStatIndex = 0;
+        this.hasCriticalError = false; // Track if we have a critical error
+        this.globalTimeoutId = null; // Store timeout ID for cancellation
         
         // Load app metadata first
         await this.loadAppMetadata();
         
         this.updateUI();
         
-        // Add a global timeout as fallback
-        setTimeout(() => {
-            console.log('Global timeout reached, forcing navigation to main...');
-            this.forceNavigateToMain();
+        // Add a global timeout as fallback (only if no critical errors)
+        this.globalTimeoutId = setTimeout(() => {
+            if (!this.hasCriticalError) {
+                console.log('Global timeout reached, forcing navigation to main...');
+                this.forceNavigateToMain();
+            } else {
+                console.log('Global timeout reached but critical error exists, staying on splash screen');
+            }
         }, 45000); // 45 seconds total timeout
         
         try {
             await this.runProgressStages();
         } catch (error) {
             console.error('Splash screen error:', error);
+            this.hasCriticalError = true;
+            
+            // Cancel all timeouts when critical error occurs
+            if (this.globalTimeoutId) {
+                clearTimeout(this.globalTimeoutId);
+                this.globalTimeoutId = null;
+                console.log('Global timeout cancelled due to critical error');
+            }
+            if (this.stageTimeoutId) {
+                clearTimeout(this.stageTimeoutId);
+                this.stageTimeoutId = null;
+                console.log('Stage timeout cancelled due to critical error');
+            }
+            
             this.showError('Unexpected error occurred', error.message);
         }
     }
@@ -114,10 +134,14 @@ class SplashScreen {
             { id: 'ready', description: 'Ready to Go!', progress: 100 }
         ];
         
-        // Add a timeout to prevent hanging
-        const timeout = setTimeout(() => {
-            console.log('Splash screen timeout reached, forcing completion...');
-            this.completeSplash();
+        // Add a timeout to prevent hanging (only if no critical errors)
+        this.stageTimeoutId = setTimeout(() => {
+            if (!this.hasCriticalError) {
+                console.log('Splash screen timeout reached, forcing completion...');
+                this.completeSplash();
+            } else {
+                console.log('Splash screen timeout reached but critical error exists, staying on splash screen');
+            }
         }, 30000); // 30 seconds timeout
         
         for (let i = 0; i < stages.length; i++) {
@@ -146,7 +170,7 @@ class SplashScreen {
         
         // All stages completed successfully
         console.log('All stages completed, calling completeSplash...');
-        clearTimeout(timeout); // Clear the timeout
+        clearTimeout(this.stageTimeoutId); // Clear the timeout
         await this.completeSplash();
     }
 
@@ -232,7 +256,29 @@ class SplashScreen {
             
             return await this.startScrapingProcess();
         } catch (error) {
-            throw new Error('Failed to initialize data');
+            // Only re-throw the specific errors we want to show to the user
+            if (error.message.includes('Failed to initialize data') || 
+                error.message.includes('Network error:')) {
+                // These are the only errors we want to show to the user
+                throw error;
+            } else {
+                // For any other error, check if we have ROMs and proceed normally
+                try {
+                    const countResponse = await this.apiService.getRomsCount();
+                    if (countResponse.success && countResponse.data.count > 0) {
+                        // We have ROMs, so initialization succeeded despite the error
+                        this.updateStatText('ROMs Data Loaded');
+                        await this.delay(2000);
+                        return true;
+                    }
+                } catch (countError) {
+                    // Count check failed, continue with error handling
+                }
+                
+                // If we get here, we have no ROMs and it's not a network error
+                // Show the generic "Failed to initialize data" error
+                throw new Error('Failed to initialize data');
+            }
         }
     }
 
@@ -249,8 +295,8 @@ class SplashScreen {
                 const { total_roms, new_roms, platforms } = scrapingResponse.data;
                 const sourcesCount = platforms ? platforms.length : 0;
                 
-                // Check if at least one source was successful and entries were found
-                if (sourcesCount > 0 && total_roms > 0) {
+                // Check if we have any ROMs (either total or new)
+                if (total_roms > 0 || new_roms > 0) {
                     // Success case - show "ROMs Data Loaded"
                     this.updateStatText('ROMs Data Loaded');
                     await this.delay(2000);
@@ -263,8 +309,8 @@ class SplashScreen {
                     
                     return true;
                 } else {
-                    // No sources successful or 0 entries found - show error
-                    throw new Error('No ROM data found. Please check your internet connection and try again.');
+                    // No ROMs found from any source - this is the "Failed to initialize data" case
+                    throw new Error('Failed to initialize data');
                 }
             } else {
                 // Fallback to old method if response format is different
@@ -291,16 +337,59 @@ class SplashScreen {
                     
                     return true;
                 } else {
-                    // No entries found - show error
-                    throw new Error('No ROM data found. Please check your internet connection and try again.');
+                    // No entries found - this is the "Failed to initialize data" case
+                    throw new Error('Failed to initialize data');
                 }
             }
         } catch (error) {
-            // Only throw error if it's our custom error or if scraping completely failed
-            if (error.message.includes('No ROM data found')) {
-                throw error;
+            // ONLY show error if ALL sources fail or zero ROMs uploaded
+            // For ANY other error, check if we have ROMs and proceed normally
+            
+            // First, check if we have any ROMs in the database
+            try {
+                const countResponse = await this.apiService.getRomsCount();
+                if (countResponse.success && countResponse.data.count > 0) {
+                    // We have ROMs, so scraping succeeded (even if some sources failed)
+                    this.updateStatText('ROMs Data Loaded');
+                    await this.delay(2000);
+                    return true;
+                }
+            } catch (countError) {
+                // If we can't even check the count, it might be a network issue
+            }
+            
+            // If we get here, we have no ROMs in the database
+            // Now determine if it's a network error or no data error
+            
+            if (error.message.includes('Backend not accessible') || 
+                error.message.includes('No internet connection') ||
+                error.message.includes('fetch') ||
+                error.message.includes('Network error:')) {
+                // Genuine network connectivity issue - ALL sources failed to connect
+                throw new Error('Network error: Unable to connect to ROM sources');
+            } else if (error.message.includes('Request timeout') || 
+                      error.message.includes('AbortError')) {
+                // Timeout during scraping - this could be normal for long operations
+                // Check if we have any ROMs despite the timeout
+                try {
+                    const countResponse = await this.apiService.getRomsCount();
+                    if (countResponse.success && countResponse.data.count > 0) {
+                        // We have ROMs, so scraping succeeded despite the timeout
+                        this.updateStatText('ROMs Data Loaded');
+                        await this.delay(2000);
+                        return true;
+                    }
+                } catch (countError) {
+                    // If we can't even check the count, it might be a network issue
+                }
+                
+                // If we get here, we have no ROMs and it's a timeout
+                // This could be because the scraping is still in progress or failed
+                throw new Error('Failed to initialize data');
             } else {
-                throw new Error('Failed to download ROM data. Please check your internet connection and try again.');
+                // Any other error (HTTP 500, scraping errors, etc.) - check if it's because no ROMs were found
+                // This could be due to sources being down, but we should only show error if ALL sources failed
+                throw new Error('Failed to initialize data');
             }
         }
     }
@@ -369,12 +458,39 @@ class SplashScreen {
     async handleStageError(stage, error) {
         console.error(`Stage ${stage.id} failed:`, error);
         this.isPaused = true;
+        this.hasCriticalError = true; // Mark as critical error
+        
+        // Cancel all timeouts when critical error occurs
+        if (this.globalTimeoutId) {
+            clearTimeout(this.globalTimeoutId);
+            this.globalTimeoutId = null;
+            console.log('Global timeout cancelled due to critical error');
+        }
+        if (this.stageTimeoutId) {
+            clearTimeout(this.stageTimeoutId);
+            this.stageTimeoutId = null;
+            console.log('Stage timeout cancelled due to critical error');
+        }
+        
         this.showError(stage.description, error.message);
     }
 
     async retryCurrentStage() {
         this.isPaused = false;
+        this.hasCriticalError = false; // Clear critical error on retry
         this.hideError();
+        
+        // Restore timeouts when retrying
+        if (!this.globalTimeoutId) {
+            this.globalTimeoutId = setTimeout(() => {
+                if (!this.hasCriticalError) {
+                    console.log('Global timeout reached, forcing navigation to main...');
+                    this.forceNavigateToMain();
+                } else {
+                    console.log('Global timeout reached but critical error exists, staying on splash screen');
+                }
+            }, 45000);
+        }
         
         if (this.currentStage) {
             try {
@@ -441,12 +557,45 @@ class SplashScreen {
         if (this.elements.errorContainer && this.elements.errorMessage) {
             this.elements.errorMessage.textContent = `${title}: ${message}`;
             this.elements.errorContainer.style.display = 'block';
+            
+            // Add visual indicator for critical errors
+            if (this.hasCriticalError) {
+                this.elements.errorContainer.style.borderColor = '#ff6b6b';
+                this.elements.errorContainer.style.backgroundColor = 'rgba(255, 107, 107, 0.1)';
+                
+                // Remove any existing warning text first
+                const existingWarning = this.elements.errorContainer.querySelector('.critical-warning');
+                if (existingWarning) {
+                    existingWarning.remove();
+                }
+                
+                // Add a warning icon or text
+                const warningText = document.createElement('div');
+                warningText.className = 'critical-warning';
+                warningText.textContent = '⚠️ Critical Error - Please resolve before continuing';
+                warningText.style.cssText = `
+                    color: #ff6b6b;
+                    font-weight: bold;
+                    margin-top: 8px;
+                    text-align: center;
+                `;
+                this.elements.errorContainer.appendChild(warningText);
+            }
         }
     }
 
     hideError() {
         if (this.elements.errorContainer) {
             this.elements.errorContainer.style.display = 'none';
+            // Reset visual styling
+            this.elements.errorContainer.style.borderColor = '';
+            this.elements.errorContainer.style.backgroundColor = '';
+            
+            // Remove warning text
+            const existingWarning = this.elements.errorContainer.querySelector('.critical-warning');
+            if (existingWarning) {
+                existingWarning.remove();
+            }
         }
     }
 
@@ -502,6 +651,19 @@ class SplashScreen {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
     
+    cancelAllTimeouts() {
+        if (this.globalTimeoutId) {
+            clearTimeout(this.globalTimeoutId);
+            this.globalTimeoutId = null;
+            console.log('Global timeout cancelled');
+        }
+        if (this.stageTimeoutId) {
+            clearTimeout(this.stageTimeoutId);
+            this.stageTimeoutId = null;
+            console.log('Stage timeout cancelled');
+        }
+    }
+    
     forceNavigateToMain() {
         console.log('Force navigating to main page...');
         if (window.electronAPI && window.electronAPI.navigateToMain) {
@@ -519,6 +681,9 @@ class SplashScreen {
 document.addEventListener('DOMContentLoaded', () => {
     console.log('DOM loaded, initializing splash screen...');
     const splashScreen = new SplashScreen();
+    
+    // Make splash screen instance globally accessible for keyboard shortcuts
+    window.splashScreenInstance = splashScreen;
     
     // Start the splash screen with navigation callback
     splashScreen.start(async () => {
@@ -541,7 +706,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Add entrance animations
 document.addEventListener('DOMContentLoaded', () => {
-    const elements = document.querySelectorAll('.logo-container, .tagline, .platforms-grid, .loading-section');
+    const elements = document.querySelectorAll('.logo-container, .tagline, .loading-section');
     
     elements.forEach((element, index) => {
         element.style.opacity = '0';
@@ -554,44 +719,53 @@ document.addEventListener('DOMContentLoaded', () => {
         }, index * 200);
     });
     
-    // Add hover effects to platform cards
-    const platformCards = document.querySelectorAll('.platform-card');
-    platformCards.forEach(card => {
-        card.addEventListener('mouseenter', () => {
-            card.style.transform = 'translateY(-2px)';
-            card.style.transition = 'transform 0.2s ease';
-        });
-        
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = 'translateY(0)';
-        });
-    });
+
 });
 
 // Handle keyboard shortcuts
 document.addEventListener('keydown', (e) => {
+    // Get the splash screen instance
+    const splashScreen = window.splashScreenInstance;
+    
     if (e.key === 'Escape') {
-        console.log('Splash screen skipped');
-        if (window.electronAPI && window.electronAPI.navigateToMain) {
-            window.electronAPI.navigateToMain();
+        // Only allow skipping if there's no critical error
+        if (!splashScreen || !splashScreen.hasCriticalError) {
+            console.log('Splash screen skipped');
+            // Cancel timeouts before skipping
+            if (splashScreen) {
+                splashScreen.cancelAllTimeouts();
+            }
+            if (window.electronAPI && window.electronAPI.navigateToMain) {
+                window.electronAPI.navigateToMain();
+            } else {
+                window.location.href = 'main.html';
+            }
         } else {
-            window.location.href = 'main.html';
+            console.log('Cannot skip splash screen - critical error exists');
         }
     }
     
-    // Test navigation with 'M' key
+    // Test navigation with 'M' key (only if no critical error)
     if (e.key === 'm' || e.key === 'M') {
-        console.log('Manual navigation test triggered');
-        if (window.electronAPI && window.electronAPI.navigateToMain) {
-            console.log('Testing Electron API navigation...');
-            window.electronAPI.navigateToMain().then(() => {
-                console.log('Manual navigation successful');
-            }).catch(error => {
-                console.error('Manual navigation failed:', error);
-            });
+        if (!splashScreen || !splashScreen.hasCriticalError) {
+            console.log('Manual navigation test triggered');
+            // Cancel timeouts before manual navigation
+            if (splashScreen) {
+                splashScreen.cancelAllTimeouts();
+            }
+            if (window.electronAPI && window.electronAPI.navigateToMain) {
+                console.log('Testing Electron API navigation...');
+                window.electronAPI.navigateToMain().then(() => {
+                    console.log('Manual navigation successful');
+                }).catch(error => {
+                    console.error('Manual navigation failed:', error);
+                });
+            } else {
+                console.log('Testing window.location navigation...');
+                window.location.href = 'main.html';
+            }
         } else {
-            console.log('Testing window.location navigation...');
-            window.location.href = 'main.html';
+            console.log('Cannot manually navigate - critical error exists');
         }
     }
     

@@ -2,23 +2,25 @@
 export class ApiService {
     constructor(baseUrl = 'http://localhost:8000') {
         this.baseUrl = baseUrl;
-        this.timeout = 10000; // 10 seconds
+        this.timeout = 10000; // 10 seconds for regular requests
+        this.scrapingTimeout = 300000; // 5 minutes for scraping operations
     }
 
-    async request(endpoint, options = {}) {
+    async request(endpoint, options = {}, customTimeout = null) {
         const url = `${this.baseUrl}${endpoint}`;
+        const timeout = customTimeout || this.timeout;
         const config = {
             headers: {
                 'Content-Type': 'application/json',
                 ...options.headers
             },
-            timeout: this.timeout,
+            timeout: timeout,
             ...options
         };
 
         try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+            const timeoutId = setTimeout(() => controller.abort(), timeout);
             
             const response = await fetch(url, {
                 ...config,
@@ -122,10 +124,16 @@ export class ApiService {
 
     // Start scraping
     async startScraping() {
-        // Call the new endpoint that automatically scrapes all configured sources
-        return this.request('/api/roms/scrape/all', {
-            method: 'POST'
-        });
+        try {
+            // Call the new endpoint that automatically scrapes all configured sources
+            // Use a longer timeout for scraping operations
+            const response = await this.request('/api/roms/scrape/all', {
+                method: 'POST'
+            }, this.scrapingTimeout);
+            return response;
+        } catch (error) {
+            throw error;
+        }
     }
 
     // Get scraping status

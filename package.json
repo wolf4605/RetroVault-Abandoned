@@ -1,6 +1,6 @@
 {
   "name": "RetroVault",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "slogan": "Unlock the Classics",
   "description": "A ROM downloader for multiple platforms using Electron and FastAPI",
   "main": "src/main.js",
