@@ -38,3 +38,71 @@ body {
     max-width: 480px;
     padding: 2rem;
 }
+
+/* Floating elements */
+.floating-element {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: var(--accent-secondary);
+    border-radius: 50%;
+    opacity: 0.6;
+    animation: float 6s ease-in-out infinite;
+}
+
+.floating-element:nth-child(1) {
+    top: 20%;
+    left: 15%;
+    animation-delay: 0s;
+}
+
+.floating-element:nth-child(2) {
+    top: 70%;
+    right: 20%;
+    animation-delay: 2s;
+    background: var(--accent-color);
+}
+
+.floating-element:nth-child(3) {
+    bottom: 30%;
+    left: 10%;
+    animation-delay: 4s;
+    background: var(--info-color);
+}
+
+@keyframes float {
+    0%, 100% { 
+        transform: translateY(0px) scale(1);
+        opacity: 0.6;
+    }
+    50% { 
+        transform: translateY(-20px) scale(1.2);
+        opacity: 0.8;
+    }
+}
+
+/* Version info */
+.version-info {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .splash-container {
+        padding: 1.5rem;
+        max-width: 360px;
+    }
+}
+
+@media (max-width: 480px) {
+    .splash-container {
+        padding: 1rem;
+        max-width: 320px;
+    }
+}

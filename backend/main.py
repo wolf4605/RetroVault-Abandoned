@@ -14,7 +14,7 @@ from database.connection import DatabaseManager
 from database.schema import SchemaManager
 from services.rom_service import ROMService
 from services.scraper_service import ScraperService
-from config.settings_manager import settings_manager, get_system_setting
+from config.settings_manager import get_settings_manager, get_system_setting
 from api.roms import router as roms_router
 from api.settings import router as settings_router
 from models.common import HealthResponse
@@ -41,6 +41,7 @@ async def lifespan(app: FastAPI):
     
     try:
         # Initialize settings
+        settings_manager = await get_settings_manager()
         await settings_manager._load_settings()
         
         # Get database path from settings
@@ -232,7 +233,16 @@ async def restore_database(restore_data: dict):
 async def get_platforms():
     """Get list of supported platforms"""
     try:
-        platforms = await get_system_setting("supported_platforms", [])
+        from config.rom_sources import get_supported_platforms as get_platforms
+        
+        platforms = get_platforms()
+        
+        # Get extensions
+        extensions_str = await get_system_setting("rom_extensions", "")
+        if extensions_str:
+            extensions = [e.strip() for e in extensions_str.split(",") if e.strip()]
+        else:
+            extensions = []
         
         # Create platform objects with additional info
         platform_data = []
@@ -240,7 +250,7 @@ async def get_platforms():
             platform_data.append({
                 "id": platform.lower(),
                 "name": platform,
-                "extensions": await get_system_setting("rom_extensions", [])
+                "extensions": extensions
             })
         
         return {

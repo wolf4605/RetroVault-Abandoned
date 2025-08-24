@@ -1,104 +1,269 @@
-/* List View Specific Styles */
-/* List View */
+/* GitHub-style List View */
 .rom-grid.list-view {
-    grid-template-columns: 1fr;
-    gap: 1rem;
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
 }
 
 .rom-grid.list-view .rom-card {
-    display: flex;
-    height: 120px;
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 0;
-    overflow: hidden;
-    transition: all 0.2s ease;
+    display: block !important;
+    height: auto !important;
+    background: var(--card-bg) !important;
+    border: 1px solid var(--border-color, #30363d) !important;
+    border-radius: 6px !important;
+    padding: 16px !important;
+    margin-bottom: 8px !important;
+    transition: all 0.2s ease !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    position: relative;
 }
 
-.rom-grid.list-view .rom-image {
-    width: 200px;
-    height: 100%;
+.rom-grid.list-view .rom-card:hover {
+    background: var(--card-bg-hover, #21262d) !important;
+    border-color: var(--border-color-hover, #484f58) !important;
+}
+
+/* Card Content Layout */
+.rom-grid.list-view .rom-card-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Icon */
+.rom-grid.list-view .rom-icon {
     flex-shrink: 0;
-    border-radius: 0;
-    position: relative;
-}
-
-.rom-grid.list-view .rom-platform-badge {
-    position: absolute;
-    top: 0.75rem;
-    left: 0.75rem;
-    background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
-    color: white;
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    z-index: 2;
-    box-shadow: 0 2px 4px var(--shadow-color);
-    width: fit-content;
-    max-width: calc(100% - 1.5rem);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.rom-grid.list-view .rom-info {
-    flex: 1;
+    width: 40px;
+    height: 40px;
+    background: var(--accent-color, #0969da);
+    border-radius: 6px;
     display: flex;
-    flex-direction: column;
+    align-items: center;
     justify-content: center;
-    padding: 1rem;
-    position: relative;
-    min-width: 0; /* Allow text to shrink */
+    color: white;
+    font-size: 16px;
+}
+
+.rom-grid.list-view .rom-image::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.2) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+.rom-grid.list-view .rom-image::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, transparent 0%, rgba(255, 255, 255, 0.1) 50%, transparent 100%);
+    transform: translateX(-100%);
+    transition: transform 0.6s ease;
+    pointer-events: none;
+}
+
+.rom-grid.list-view .rom-card:hover .rom-image::after {
+    transform: translateX(100%);
+}
+
+/* Details Section */
+.rom-grid.list-view .rom-details {
+    flex: 1;
+    min-width: 0;
+}
+
+
+/* Header */
+.rom-grid.list-view .rom-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
 }
 
 .rom-grid.list-view .rom-title {
-    font-size: 1.125rem;
-    margin-bottom: 0.75rem;
-    color: var(--text-primary);
-    line-height: 1.3;
+    font-size: 16px;
     font-weight: 600;
-    display: block;
+    color: var(--text-primary, #f0f6fc);
+    margin: 0;
+    line-height: 1.25;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: calc(100% - 80px); /* Leave space for overlay buttons */
 }
 
+.rom-grid.list-view .rom-platform {
+    font-size: 12px;
+    color: var(--text-secondary, #7d8590);
+    background: var(--bg-tertiary, #21262d);
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+/* Meta Information */
 .rom-grid.list-view .rom-meta {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--text-secondary, #7d8590);
 }
 
 .rom-grid.list-view .rom-size,
 .rom-grid.list-view .rom-year {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    font-weight: 500;
+    gap: 4px;
 }
 
 .rom-grid.list-view .rom-size i,
 .rom-grid.list-view .rom-year i {
-    font-size: 0.75rem;
-    width: 14px;
+    font-size: 12px;
+    width: 12px;
     text-align: center;
+    opacity: 0.7;
 }
 
-.rom-grid.list-view .rom-regions-languages {
-    margin-top: 0.5rem;
+/* Tags */
+.rom-grid.list-view .rom-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
 }
 
-.rom-grid.list-view .rom-overlay {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    opacity: 1;
-    z-index: 3;
-    pointer-events: auto;
+/* Actions */
+.rom-grid.list-view .rom-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.rom-grid.list-view .action-btn {
+    width: 32px;
+    height: 32px;
+    background: var(--bg-tertiary, #21262d);
+    border: 1px solid var(--border-color, #30363d);
+    border-radius: 6px;
+    color: var(--text-secondary, #7d8590);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 14px;
+}
+
+.rom-grid.list-view .action-btn:hover {
+    background: var(--bg-secondary, #161b22);
+    border-color: var(--border-color-hover, #484f58);
+    color: var(--text-primary, #f0f6fc);
+}
+
+.rom-grid.list-view .action-btn.favorite-btn.favorited {
+    background: #da3633;
+    border-color: #da3633;
+    color: white;
+}
+
+.rom-grid.list-view .action-btn.favorite-btn.favorited:hover {
+    background: #f85149;
+    border-color: #f85149;
+}
+
+.rom-grid.list-view .region-tag,
+.rom-grid.list-view .language-tag {
+    font-size: 11px;
+    color: var(--text-secondary, #7d8590);
+    background: var(--bg-tertiary, #21262d);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border-color, #30363d);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.rom-grid.list-view .region-tag:hover,
+.rom-grid.list-view .language-tag:hover {
+    background: var(--bg-secondary, #161b22);
+    border-color: var(--border-color-hover, #484f58);
+}
+
+/* Animations */
+@keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-2px); }
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.rom-grid.list-view .rom-card {
+    animation: float 6s ease-in-out infinite;
+}
+
+.rom-grid.list-view .rom-card:nth-child(2) {
+    animation-delay: -2s;
+}
+
+.rom-grid.list-view .rom-card:nth-child(3) {
+    animation-delay: -4s;
+}
+
+/* Responsive adjustments for list view */
+@media (max-width: 768px) {
+    .rom-grid.list-view .rom-card {
+        padding: 12px !important;
+    }
+    
+    .rom-grid.list-view .rom-card-content {
+        gap: 8px;
+    }
+    
+    .rom-grid.list-view .rom-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 14px;
+    }
+    
+    .rom-grid.list-view .rom-title {
+        font-size: 14px;
+    }
+    
+    .rom-grid.list-view .rom-platform {
+        font-size: 11px;
+        padding: 1px 4px;
+    }
+
+    .rom-grid.list-view .rom-meta {
+        gap: 12px;
+        font-size: 11px;
+    }
+
+    .rom-grid.list-view .rom-size i,
+    .rom-grid.list-view .rom-year i {
+        font-size: 11px;
+    }
+
+    .rom-grid.list-view .action-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+    }
+    
+    .rom-grid.list-view .region-tag,
+    .rom-grid.list-view .language-tag {
+        font-size: 10px;
+        padding: 1px 4px;
+    }
 }

@@ -14,6 +14,10 @@ class MainPage {
         this.allRoms = [];
         this.filteredRoms = [];
         
+        // Settings
+        this.currentSettings = {};
+        this.isRebuilding = false;
+        
         this.elements = {
             romGrid: document.getElementById('rom-grid'),
             loadingIndicator: document.getElementById('loading-indicator'),
@@ -53,11 +57,8 @@ class MainPage {
                     const { name, version, slogan } = metadata.data;
                     console.log('Extracted metadata:', { name, version, slogan });
                     
-                    // Update the page title only (logo and name are now in top bar)
-                    console.log('App metadata loaded:', { name, version, slogan });
-                    
-                    // Also update the page title
-                    document.title = `${name} - Main`;
+                    // Update the page title to show only the application name
+                    document.title = name || 'RetroVault';
                     console.log('Updated page title to:', document.title);
                     
                     console.log(`App metadata loaded successfully: ${name} v${version} - ${slogan}`);
@@ -86,6 +87,9 @@ class MainPage {
         // Sidebar toggle functionality
         this.setupSidebarToggle();
         
+        // Sidebar navigation functionality
+        this.setupSidebarNavigation();
+        
         // Theme functionality is now handled by theme-manager.js
         
         // Add manual test for infinite scroll (temporary)
@@ -109,6 +113,9 @@ class MainPage {
                 }
             }
         });
+        
+        // Setup keyboard navigation for scrolling
+        this.setupKeyboardNavigation();
     }
     
     setupSidebarToggle() {
@@ -146,6 +153,154 @@ class MainPage {
                 e.preventDefault();
                 sidebarToggle.click();
             }
+        });
+    }
+    
+
+    
+    setupKeyboardNavigation() {
+        // Handle keyboard navigation for scrolling
+        document.addEventListener('keydown', (e) => {
+            // Only handle if not in an input field
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.contentEditable === 'true') {
+                return;
+            }
+            
+            const scrollableElements = [
+                document.querySelector('.content-body'),
+                document.querySelector('.sidebar'),
+                document.querySelector('.rom-grid'),
+                document.querySelector('.settings-container'),
+                document.querySelector('.modal-content')
+            ].filter(el => el && el.scrollHeight > el.clientHeight);
+            
+            let targetElement = null;
+            
+            // Find the currently focused or most relevant scrollable element
+            if (document.activeElement && document.activeElement.closest('.content-body, .sidebar, .rom-grid, .settings-container, .modal-content')) {
+                targetElement = document.activeElement.closest('.content-body, .sidebar, .rom-grid, .settings-container, .modal-content');
+            } else {
+                // Default to content-body if no specific element is focused
+                targetElement = document.querySelector('.content-body');
+            }
+            
+            if (!targetElement) return;
+            
+            const scrollAmount = 100; // Pixels to scroll per key press
+            const smoothScroll = true;
+            
+            switch (e.key) {
+                case 'ArrowUp':
+                    e.preventDefault();
+                    if (smoothScroll) {
+                        targetElement.scrollBy({
+                            top: -scrollAmount,
+                            behavior: 'smooth'
+                        });
+                    } else {
+                        targetElement.scrollTop -= scrollAmount;
+                    }
+                    break;
+                    
+                case 'ArrowDown':
+                    e.preventDefault();
+                    if (smoothScroll) {
+                        targetElement.scrollBy({
+                            top: scrollAmount,
+                            behavior: 'smooth'
+                        });
+                    } else {
+                        targetElement.scrollTop += scrollAmount;
+                    }
+                    break;
+                    
+                case 'PageUp':
+                    e.preventDefault();
+                    if (smoothScroll) {
+                        targetElement.scrollBy({
+                            top: -targetElement.clientHeight,
+                            behavior: 'smooth'
+                        });
+                    } else {
+                        targetElement.scrollTop -= targetElement.clientHeight;
+                    }
+                    break;
+                    
+                case 'PageDown':
+                    e.preventDefault();
+                    if (smoothScroll) {
+                        targetElement.scrollBy({
+                            top: targetElement.clientHeight,
+                            behavior: 'smooth'
+                        });
+                    } else {
+                        targetElement.scrollTop += targetElement.clientHeight;
+                    }
+                    break;
+                    
+                case 'Home':
+                    e.preventDefault();
+                    if (smoothScroll) {
+                        targetElement.scrollTo({
+                            top: 0,
+                            behavior: 'smooth'
+                        });
+                    } else {
+                        targetElement.scrollTop = 0;
+                    }
+                    break;
+                    
+                case 'End':
+                    e.preventDefault();
+                    if (smoothScroll) {
+                        targetElement.scrollTo({
+                            top: targetElement.scrollHeight,
+                            behavior: 'smooth'
+                        });
+                    } else {
+                        targetElement.scrollTop = targetElement.scrollHeight;
+                    }
+                    break;
+            }
+        });
+    }
+    
+    setupSidebarNavigation() {
+        const navLinks = document.querySelectorAll('.nav-link');
+        
+        navLinks.forEach(link => {
+            link.addEventListener('click', async (e) => {
+                e.preventDefault();
+                
+                // Remove active class from all links
+                navLinks.forEach(l => l.parentElement.classList.remove('active'));
+                
+                // Add active class to clicked link
+                link.parentElement.classList.add('active');
+                
+                const tab = link.getAttribute('data-tab');
+                console.log('Sidebar navigation clicked:', tab);
+                
+                // Handle different tabs
+                switch (tab) {
+                    case 'settings':
+                        this.showSettingsSection();
+                        break;
+                    case 'browse-all':
+                        this.showRomSection();
+                        break;
+                    case 'favorites':
+                        // TODO: Implement favorites functionality
+                        console.log('Favorites tab clicked - not implemented yet');
+                        break;
+                    case 'platforms':
+                        // TODO: Implement platforms functionality
+                        console.log('Platforms tab clicked - not implemented yet');
+                        break;
+                    default:
+                        console.log('Unknown tab:', tab);
+                }
+            });
         });
     }
     
@@ -320,6 +475,17 @@ class MainPage {
     }
     
     createRomCard(rom) {
+        // Check if we're in list view
+        const isListView = this.elements.romGrid.classList.contains('list-view');
+        
+        if (isListView) {
+            return this.createListRomCard(rom);
+        } else {
+            return this.createGridRomCard(rom);
+        }
+    }
+    
+    createGridRomCard(rom) {
         const template = this.cardTemplate.content.cloneNode(true);
         const card = template.querySelector('.rom-card');
         
@@ -345,7 +511,18 @@ class MainPage {
         // Display clean name without .zip extension and region/language info
         const cleanName = this.getCleanRomName(rom.name, rom.regions, rom.languages);
         title.textContent = cleanName;
-        platformBadge.textContent = rom.platform || 'Unknown';
+        
+        // Set platform badge with automatic class assignment
+        const platform = rom.platform || 'Unknown';
+        platformBadge.textContent = platform;
+        
+        // Remove any existing platform badge classes
+        platformBadge.className = platformBadge.className.replace(/platform-badge-\w+/g, '');
+        
+        // Add the appropriate platform badge class
+        const platformClass = this.getPlatformBadgeClass(platform);
+        platformBadge.classList.add(platformClass);
+        
         year.textContent = `Year: ${rom.year || 'Unknown'}`;
         size.textContent = `Size: ${rom.size || 'Unknown'}`;
         
@@ -379,13 +556,143 @@ class MainPage {
         card.style.opacity = '0';
         card.style.transform = 'translateY(20px)';
         
-    setTimeout(() => {
+        setTimeout(() => {
             card.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
             card.style.opacity = '1';
             card.style.transform = 'translateY(0)';
         }, 10);
         
         return card;
+    }
+    
+    createListRomCard(rom) {
+        const card = document.createElement('div');
+        card.className = 'rom-card';
+        
+        // Display clean name without .zip extension and region/language info
+        const cleanName = this.getCleanRomName(rom.name, rom.regions, rom.languages);
+        
+        // Handle image with placeholder fallback
+        const imageSrc = (rom.image_url && rom.image_url.trim() !== '') ? rom.image_url : '../assets/placeholder.png';
+        
+        // Get platform for badge
+        const platform = rom.platform || 'Unknown';
+        const platformClass = this.getPlatformBadgeClass(platform);
+        
+        // Create regions and languages HTML
+        const regionsHTML = rom.regions && rom.regions.length > 0 
+            ? rom.regions.map(region => `<span class="region-tag">${region}</span>`).join('')
+            : '';
+            
+        const languagesHTML = rom.languages && rom.languages.length > 0 
+            ? rom.languages.map(language => `<span class="language-tag">${language}</span>`).join('')
+            : '';
+        
+        // Create the list view HTML structure similar to test.html
+        // card.innerHTML = `
+        //     <div class="rom-image">
+        //         <img src="${imageSrc}" alt="${cleanName}" class="rom-img">
+        //         <div class="rom-platform-badge ${platformClass}">${platform}</div>
+        //     </div>
+        //     <div class="rom-info">
+        //         <div class="rom-info-content">
+        //             <div class="rom-title">${cleanName}</div>
+        //             <div class="rom-meta">
+        //                 <div class="rom-size">
+        //                     <i class="fas fa-hdd"></i>
+        //                     <span>${rom.size || 'Unknown'}</span>
+        //                 </div>
+        //                 <div class="rom-year">
+        //                     <i class="fas fa-calendar"></i>
+        //                     <span>${rom.year || 'Unknown'}</span>
+        //                 </div>
+        //             </div>
+        //             <div class="rom-regions-languages">
+        //                 ${regionsHTML}
+        //                 ${languagesHTML}
+        //             </div>
+        //         </div>
+        //     </div>
+        //     <div class="rom-overlay">
+        //         <button class="overlay-btn download-btn" data-rom-id="${rom.id}" title="Download">
+        //             <i class="fas fa-download"></i>
+        //         </button>
+        //         <button class="overlay-btn favorite-btn ${rom.is_favorited ? 'favorited' : ''}" data-rom-id="${rom.id}" title="Favorite">
+        //             <i class="fas fa-heart"></i>
+        //         </button>
+        //     </div>
+        // `;
+        card.innerHTML = `
+        <div class="rom-card-content">
+            <div class="rom-icon">
+                <i class="fas fa-gamepad"></i>
+            </div>
+            <div class="rom-details">
+                <div class="rom-header">
+                    <h3 class="rom-title">${cleanName}</h3>
+                    <div class="rom-platform">${platform}</div>
+                </div>
+                <div class="rom-meta">
+                    <span class="rom-size">
+                        <i class="fas fa-hdd"></i>
+                        ${rom.size || 'Unknown'}
+                    </span>
+                    <span class="rom-year">
+                        <i class="fas fa-calendar"></i>
+                        ${rom.year || 'Unknown'}
+                    </span>
+                </div>
+                <div class="rom-tags">
+                    ${regionsHTML}
+                    ${languagesHTML}
+                </div>
+            </div>
+            <div class="rom-actions">
+                <button class="action-btn favorite-btn ${rom.is_favorited ? 'favorited' : ''}" data-rom-id="${rom.id}" title="Favorite">
+                    <i class="fas fa-heart"></i>
+                </button>
+                <button class="action-btn download-btn" data-rom-id="${rom.id}" title="Download">
+                    <i class="fas fa-download"></i>
+                </button>
+            </div>
+        </div>
+        `;
+        
+        console.log('List view card HTML:', card.innerHTML);
+        
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+            card.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, 10);
+        
+        return card;
+    }
+    
+    regenerateRomCards() {
+        // Store current scroll position
+        const scrollTop = this.elements.romGrid.scrollTop;
+        
+        // Remove only the ROM cards, not the loading indicator
+        const romCards = this.elements.romGrid.querySelectorAll('.rom-card');
+        romCards.forEach(card => card.remove());
+        
+        // Get the currently displayed ROMs (based on current page and items per page)
+        const startIndex = 0;
+        const endIndex = this.currentPage * this.itemsPerPage;
+        const currentRoms = this.filteredRoms.slice(startIndex, endIndex);
+        
+        // Regenerate cards
+        currentRoms.forEach(rom => {
+            const card = this.createRomCard(rom);
+            this.elements.romGrid.appendChild(card);
+        });
+        
+        // Restore scroll position
+        this.elements.romGrid.scrollTop = scrollTop;
     }
     
     setupInfiniteScroll() {
@@ -475,7 +782,12 @@ class MainPage {
         clickedBtn.classList.add('active');
         
         const view = clickedBtn.getAttribute('data-view');
+        console.log('Switching to view:', view);
         this.elements.romGrid.className = `rom-grid ${view}-view`;
+        console.log('ROM grid classes:', this.elements.romGrid.className);
+        
+        // Regenerate ROM cards when switching views since list view has different structure
+        this.regenerateRomCards();
     }
     
     handleCardClick(e) {
@@ -657,6 +969,371 @@ class MainPage {
         return cleanName.trim();
     }
     
+    getPlatformBadgeClass(platform) {
+        // Convert platform to lowercase for class name
+        const platformKey = platform.toLowerCase();
+        
+        // Platform badge class mapping
+        const platformBadgeMap = {
+            'gba': 'platform-badge-gba',
+            'nds': 'platform-badge-nds',
+            '3ds': 'platform-badge-3ds',
+            'n64': 'platform-badge-n64',
+            'snes': 'platform-badge-snes',
+            'gbc': 'platform-badge-gbc',
+            'gb': 'platform-badge-gb',
+            'nes': 'platform-badge-nes',
+            'psp': 'platform-badge-psp',
+            'genesis': 'platform-badge-genesis',
+            'dreamcast': 'platform-badge-dreamcast',
+            'xbox': 'platform-badge-xbox',
+            'atari2600': 'platform-badge-atari2600',
+            'unknown': 'platform-badge-unknown'
+        };
+        
+        // Return the appropriate badge class or default to unknown
+        return platformBadgeMap[platformKey] || 'platform-badge-unknown';
+    }
+    
+    // Settings Methods
+    showSettingsSection() {
+        const romSection = document.getElementById('rom-section');
+        const settingsSection = document.getElementById('settings-section');
+        const viewToggle = document.querySelector('.view-toggle');
+        
+        if (romSection) romSection.style.display = 'none';
+        if (settingsSection) {
+            settingsSection.style.display = 'block';
+            this.loadSettings();
+        }
+        
+        // Hide view toggle when settings are active
+        if (viewToggle) {
+            viewToggle.style.display = 'none';
+        }
+    }
+    
+    showRomSection() {
+        const romSection = document.getElementById('rom-section');
+        const settingsSection = document.getElementById('settings-section');
+        const viewToggle = document.querySelector('.view-toggle');
+        
+        if (settingsSection) settingsSection.style.display = 'none';
+        if (romSection) romSection.style.display = 'block';
+        
+        // Show view toggle when ROM section is active
+        if (viewToggle) {
+            viewToggle.style.display = 'flex';
+        }
+    }
+    
+    async loadSettings() {
+        try {
+            // First try to get settings from main process (faster)
+            let settingsResponse = null;
+            if (window.electronAPI && window.electronAPI.getUserSettings) {
+                try {
+                    settingsResponse = await window.electronAPI.getUserSettings();
+                    console.log('Settings loaded from main process:', settingsResponse);
+                } catch (error) {
+                    console.warn('Could not load settings from main process:', error);
+                }
+            }
+            
+            // Fallback to backend API if main process failed
+            if (!settingsResponse || !settingsResponse.success) {
+                settingsResponse = await this.apiService.getUserSettings();
+                console.log('Settings loaded from backend:', settingsResponse);
+            }
+            
+            if (settingsResponse && settingsResponse.success && settingsResponse.data) {
+                this.currentSettings = settingsResponse.data;
+                
+                // Update UI with loaded settings
+                const downloadPathElement = document.getElementById('download-path');
+                if (downloadPathElement) {
+                    downloadPathElement.textContent = this.currentSettings.download_path || 'Not set';
+                }
+                
+                const themeSelect = document.getElementById('theme-select');
+                if (themeSelect) {
+                    themeSelect.value = this.currentSettings.theme || 'dark';
+                }
+                
+                console.log('Settings loaded:', this.currentSettings);
+            }
+        } catch (error) {
+            console.error('Error loading settings:', error);
+            this.showNotification('Failed to load settings', 'error');
+        }
+    }
+    
+    async selectDownloadPath() {
+        try {
+            if (window.electronAPI && window.electronAPI.selectDownloadDirectory) {
+                const newPath = await window.electronAPI.selectDownloadDirectory();
+                if (newPath) {
+                    const pathDisplay = document.getElementById('download-path');
+                    if (pathDisplay) pathDisplay.textContent = newPath;
+                    this.currentSettings.download_path = newPath;
+                    
+                    // Save the new path immediately
+                    await this.saveSettings();
+                    this.showNotification('Download path updated', 'success');
+                }
+            } else {
+                this.showNotification('Download directory selection not available', 'error');
+            }
+        } catch (error) {
+            console.error('Error selecting download path:', error);
+            this.showNotification('Failed to select download path', 'error');
+        }
+    }
+    
+    async changeTheme(theme) {
+        try {
+            this.currentSettings.theme = theme;
+            
+            // Apply theme immediately
+            if (window.switchTheme) {
+                window.switchTheme(theme);
+            }
+            
+            // Save theme immediately
+            await this.saveSettings();
+            
+            // Show success message
+            this.showNotification(`Theme changed to ${theme}`, 'success');
+        } catch (error) {
+            console.error('Error changing theme:', error);
+            this.showNotification('Failed to change theme', 'error');
+        }
+    }
+    
+    async saveSettings() {
+        try {
+            const saveBtn = document.getElementById('save-btn');
+            if (saveBtn) {
+                saveBtn.innerHTML = '<div class="loading-spinner"></div> Saving...';
+                saveBtn.disabled = true;
+            }
+            
+            const response = await this.apiService.updateUserSettings(this.currentSettings);
+            
+            if (response && response.success) {
+                // Refresh settings in main process
+                if (window.electronAPI && window.electronAPI.refreshUserSettings) {
+                    try {
+                        await window.electronAPI.refreshUserSettings();
+                        console.log('Settings refreshed in main process');
+                    } catch (error) {
+                        console.warn('Could not refresh settings in main process:', error);
+                    }
+                }
+                
+                this.showNotification('Settings saved successfully', 'success');
+            } else {
+                this.showNotification('Failed to save settings', 'error');
+            }
+        } catch (error) {
+            console.error('Error saving settings:', error);
+            this.showNotification('Failed to save settings', 'error');
+        } finally {
+            const saveBtn = document.getElementById('save-btn');
+            if (saveBtn) {
+                saveBtn.innerHTML = '<i class="fas fa-save"></i> Save Settings';
+                saveBtn.disabled = false;
+            }
+        }
+    }
+    
+    async resetSettings() {
+        if (confirm('Are you sure you want to reset all settings to defaults?')) {
+            try {
+                const response = await this.apiService.resetUserSettings();
+                if (response && response.success) {
+                    await this.loadSettings();
+                    
+                    // Refresh settings in main process
+                    if (window.electronAPI && window.electronAPI.refreshUserSettings) {
+                        try {
+                            await window.electronAPI.refreshUserSettings();
+                            console.log('Settings refreshed in main process after reset');
+                        } catch (error) {
+                            console.warn('Could not refresh settings in main process:', error);
+                        }
+                    }
+                    
+                    this.showNotification('Settings reset to defaults', 'success');
+                } else {
+                    this.showNotification('Failed to reset settings', 'error');
+                }
+            } catch (error) {
+                console.error('Error resetting settings:', error);
+                this.showNotification('Failed to reset settings', 'error');
+            }
+        }
+    }
+    
+    async rebuildDatabase() {
+        if (this.isRebuilding) return;
+        
+        if (confirm('This will rebuild the entire database. The app will become unresponsive during this process. Continue?')) {
+            this.isRebuilding = true;
+            this.showRebuildModal();
+            
+            try {
+                // Start the rebuild process
+                const response = await this.apiService.rebuildDatabase();
+                
+                if (response && response.success) {
+                    this.showRebuildSuccess();
+                } else {
+                    this.showRebuildError('Failed to rebuild database');
+                }
+            } catch (error) {
+                console.error('Error rebuilding database:', error);
+                this.showRebuildError('Failed to rebuild database. Please try again later.');
+            } finally {
+                this.isRebuilding = false;
+            }
+        }
+    }
+    
+    showRebuildModal() {
+        const modal = document.getElementById('rebuild-modal');
+        const title = document.getElementById('modal-title');
+        const message = document.getElementById('modal-message');
+        const status = document.getElementById('modal-status');
+        const buttons = document.getElementById('modal-buttons');
+        const progressBar = document.getElementById('progress-bar');
+        
+        if (title) title.textContent = 'Rebuilding Database';
+        if (message) message.textContent = 'Please wait while we rebuild the database. This may take several minutes.';
+        if (status) status.textContent = 'Initializing...';
+        if (buttons) buttons.style.display = 'none';
+        if (progressBar) progressBar.style.width = '0%';
+        
+        if (modal) modal.style.display = 'block';
+        
+        // Simulate progress
+        let progress = 0;
+        const progressInterval = setInterval(() => {
+            progress += Math.random() * 10;
+            if (progress > 90) progress = 90;
+            
+            if (progressBar) progressBar.style.width = progress + '%';
+            
+            if (status) {
+                if (progress < 30) {
+                    status.textContent = 'Checking sources...';
+                } else if (progress < 60) {
+                    status.textContent = 'Downloading ROM data...';
+                } else if (progress < 90) {
+                    status.textContent = 'Processing data...';
+                }
+            }
+        }, 1000);
+        
+        // Store interval for cleanup
+        if (modal) modal.progressInterval = progressInterval;
+    }
+    
+    showRebuildSuccess() {
+        const modal = document.getElementById('rebuild-modal');
+        const title = document.getElementById('modal-title');
+        const message = document.getElementById('modal-message');
+        const status = document.getElementById('modal-status');
+        const buttons = document.getElementById('modal-buttons');
+        const progressBar = document.getElementById('progress-bar');
+        
+        // Clear progress interval
+        if (modal && modal.progressInterval) {
+            clearInterval(modal.progressInterval);
+        }
+        
+        if (title) title.textContent = 'Process Complete';
+        if (message) message.textContent = 'Database has been successfully rebuilt!';
+        if (status) status.textContent = 'All ROM data has been updated.';
+        if (progressBar) progressBar.style.width = '100%';
+        if (buttons) buttons.style.display = 'flex';
+        
+        // Show close button only
+        const retryBtn = document.getElementById('retry-btn');
+        if (retryBtn) retryBtn.style.display = 'none';
+    }
+    
+    showRebuildError(errorMessage) {
+        const modal = document.getElementById('rebuild-modal');
+        const title = document.getElementById('modal-title');
+        const message = document.getElementById('modal-message');
+        const status = document.getElementById('modal-status');
+        const buttons = document.getElementById('modal-buttons');
+        const progressBar = document.getElementById('progress-bar');
+        
+        // Clear progress interval
+        if (modal && modal.progressInterval) {
+            clearInterval(modal.progressInterval);
+        }
+        
+        if (title) title.textContent = 'Error';
+        if (message) message.textContent = errorMessage;
+        if (status) status.textContent = 'Please try again or contact support if the problem persists.';
+        if (progressBar) progressBar.style.width = '0%';
+        if (buttons) buttons.style.display = 'flex';
+        
+        // Show retry button
+        const retryBtn = document.getElementById('retry-btn');
+        if (retryBtn) retryBtn.style.display = 'block';
+    }
+    
+    closeModal() {
+        const modal = document.getElementById('rebuild-modal');
+        if (modal) {
+            modal.style.display = 'none';
+            
+            // Clear progress interval
+            if (modal.progressInterval) {
+                clearInterval(modal.progressInterval);
+            }
+        }
+    }
+    
+    retryRebuild() {
+        this.closeModal();
+        this.rebuildDatabase();
+    }
+    
+    showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `notification notification-${type}`;
+        notification.innerHTML = `
+            <div class="notification-content">
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            </div>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        // Animate in
+        setTimeout(() => {
+            notification.style.opacity = '1';
+            notification.style.transform = 'translateY(0)';
+        }, 10);
+        
+        // Remove after 3 seconds
+        setTimeout(() => {
+            notification.style.opacity = '0';
+            notification.style.transform = 'translateY(-20px)';
+            setTimeout(() => {
+                if (document.body.contains(notification)) {
+                    document.body.removeChild(notification);
+                }
+            }, 300);
+        }, 3000);
+    }
+    
     debounce(func, wait) {
         let timeout;
         return function executedFunction(...args) {
@@ -670,8 +1347,20 @@ class MainPage {
     }
 }
 
+let mainPage;
+
 document.addEventListener('DOMContentLoaded', () => {
-    new MainPage();
+    mainPage = new MainPage();
+    
+    // Expose showNotification globally for React components
+    window.showNotification = (message, type = 'info') => {
+        if (mainPage && mainPage.showNotification) {
+            mainPage.showNotification(message, type);
+        }
+    };
+    
+    // Expose apiService globally for React components
+    window.apiService = mainPage.apiService;
 });
 
 const notificationStyles = `

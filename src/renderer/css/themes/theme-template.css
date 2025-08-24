@@ -52,6 +52,11 @@ Color Variables Explained:
 - --gradient-end: End color for gradients
 - --glass-bg: Glass morphism background color
 - --glass-border: Glass morphism border color
+- --scrollbar-track: Scrollbar track background color (usually transparent)
+- --scrollbar-thumb: Scrollbar thumb color (main scrollbar color)
+- --scrollbar-thumb-hover: Scrollbar thumb color on hover
+- --scrollbar-thumb-active: Scrollbar thumb color when actively scrolling
+- --scrollbar-border: Scrollbar border color (for bordered scrollbars)
 */
 
 [data-theme="your-theme-name"] {
@@ -100,4 +105,11 @@ Color Variables Explained:
     /* Glass Morphism */
     --glass-bg: rgba(33, 38, 45, 0.6);
     --glass-border: rgba(48, 54, 61, 0.2);
+    
+    /* Scrollbar Colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: #7c3aed;
+    --scrollbar-thumb-hover: #3b82f6;
+    --scrollbar-thumb-active: #6d28d9;
+    --scrollbar-border: #0d1117;
 }

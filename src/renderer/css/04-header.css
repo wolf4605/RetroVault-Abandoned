@@ -106,3 +106,26 @@
     color: var(--text-primary);
     transform: scale(1.1);
 }
+
+/* Header Button (for settings, etc.) */
+.header-btn {
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    font-size: 0.875rem;
+    margin-left: 0.5rem;
+}
+
+.header-btn:hover {
+    background: var(--hover-bg);
+    color: var(--text-primary);
+    transform: scale(1.1);
+}

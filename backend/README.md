@@ -49,10 +49,11 @@ backend/
 
 ## Configuration
 
-Settings are stored in JSON files:
+Settings are stored in encoded INI files with tamper protection:
 
-- `config/default_settings.json` - Default values
-- `config/user_settings.json` - User settings (auto-created)
+- `config/Settings.enc` - Encoded settings file (auto-created, tamper-protected)
+- `config/Settings.ini.backup` - Backup of original settings (if migrated)
+- `config/decoding_scheme.py` - Decoding scheme for file protection
 
 ## Testing
 
@@ -114,33 +115,33 @@ If you get "attempted relative import with no known parent package" errors:
 
 1. **Check logs**: Look at `logs/backend.log` for error details
 2. **Test imports**: Run `python test_server_start.py`
-3. **Verify configuration**: Check `config/default_settings.json` exists
+3. **Verify configuration**: Check `config/Settings.enc` exists
 4. **Database issues**: Ensure `data` directory exists and is writable
 
 ## Adding New Features
 
 ### New Platform
 
-1. Add to `config/default_settings.json`:
+1. Add to `config/rom_sources.py` in `MYRIENT_ALL_URLS`:
 
-   ```json
-   "supported_platforms": ["GBA", "NDS", "NEW_PLATFORM"]
+   ```python
+   ("https://myrient.erista.me/files/No-Intro/NEW_PLATFORM/", "NEW_PLATFORM")
    ```
 
 ### New Region
 
-1. Add to `config/default_settings.json`:
+1. Add to `config/Settings.ini` in the `[System]` section:
 
-   ```json
-   "supported_regions": ["USA", "Europe", "NEW_REGION"]
+   ```ini
+   supported_regions = USA,Europe,NEW_REGION
    ```
 
 ### New Language
 
-1. Add to `config/default_settings.json`:
+1. Add to `config/Settings.ini` in the `[System]` section:
 
-   ```json
-   "supported_languages": ["En", "Fr", "NEW_LANG"]
+   ```ini
+   supported_languages = En,Fr,NEW_LANG
    ```
 
 ## Memory-Efficient Processing

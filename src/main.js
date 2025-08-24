@@ -6,6 +6,28 @@ const fs = require('fs');
 
 let mainWindow;
 let backendProcess = null;
+let userSettings = null;
+
+// Function to load user settings from backend
+async function loadUserSettings() {
+  try {
+    const response = await axios.get('http://localhost:8000/api/settings/user');
+    if (response.data && response.data.success) {
+      userSettings = response.data.data;
+      return userSettings;
+    }
+  } catch (error) {
+    console.warn('Could not load user settings, using defaults:', error.message);
+    // Return default settings if backend is not available
+    userSettings = {
+      theme: 'dark',
+      download_path: path.join(app.getPath('downloads'), 'ROMs'),
+      language: 'en',
+      notification_duration: 5000
+    };
+    return userSettings;
+  }
+}
 
 function createWindow() {
   // Read package.json for dynamic title
@@ -21,12 +43,14 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
+    minWidth: 960,
+    minHeight: 850,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js')
     },
-    icon: path.join(__dirname, 'assets', 'icon.png'),
+    icon: path.join(__dirname, 'assets', 'icon.svg'),
     title: appTitle,
     show: false, // Don't show until ready
     center: true,
@@ -37,6 +61,27 @@ function createWindow() {
 
   // Start with splash screen
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
+
+  // Apply user theme to splash screen once it's loaded
+  mainWindow.webContents.once('dom-ready', async () => {
+    if (userSettings && userSettings.theme) {
+      try {
+        // Wait a bit for the DOM to be fully ready
+        setTimeout(async () => {
+          await mainWindow.webContents.executeJavaScript(`
+            if (window.switchTheme) {
+              window.switchTheme('${userSettings.theme}');
+              console.log('Theme applied to splash screen: ${userSettings.theme}');
+            } else {
+              console.warn('switchTheme function not available');
+            }
+          `);
+        }, 100);
+      } catch (error) {
+        console.warn('Could not apply theme to splash screen:', error);
+      }
+    }
+  });
 
   // Show window when ready
   mainWindow.once('ready-to-show', () => {
@@ -55,9 +100,31 @@ function createWindow() {
   });
 }
 
-// Force reload function - restarts the entire app from scratch
-function forceReloadApp() {
-  console.log('Force reloading application...');
+// Force reload function - only reloads the frontend, keeps backend running
+async function forceReloadApp() {
+  console.log('Force reloading frontend...');
+  
+  // Refetch latest settings from backend
+  try {
+    await loadUserSettings();
+    console.log('Settings refreshed:', userSettings);
+  } catch (error) {
+    console.warn('Could not refresh settings:', error);
+  }
+  
+  // Reload the main window to splash screen
+  if (mainWindow) {
+    console.log('Reloading main window to splash screen...');
+    mainWindow.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
+  }
+  
+  // Note: Backend is kept running for better performance
+  console.log('Backend server kept running for faster reload');
+}
+
+// Full reload function - restarts both frontend and backend (for debugging)
+function forceReloadAppWithBackend() {
+  console.log('Force reloading entire application (frontend + backend)...');
   
   // Kill backend process if running
   if (backendProcess) {
@@ -79,9 +146,23 @@ function forceReloadApp() {
   }, 1000);
 }
 
-app.whenReady().then(() => {
-  createWindow();
+
+app.whenReady().then(async () => {
+  // Start backend server first
   startBackendServer();
+  
+  // Wait a moment for backend to start, then load settings
+  setTimeout(async () => {
+    try {
+      await loadUserSettings();
+      console.log('User settings loaded:', userSettings);
+    } catch (error) {
+      console.warn('Could not load user settings, using defaults:', error);
+    }
+    
+    // Create window after settings are loaded
+    createWindow();
+  }, 2000); // Give backend time to start
 });
 
 app.on('window-all-closed', () => {
@@ -192,12 +273,22 @@ ipcMain.handle('navigate-to-splash', () => {
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
 });
 
+
+
 // Backend management handlers
 ipcMain.handle('restart-backend', () => {
+  console.log('Backend restart requested via IPC');
   stopBackendServer();
   setTimeout(() => {
     startBackendServer();
   }, 1000);
+  return { success: true };
+});
+
+// Full app restart (including backend) - for debugging purposes
+ipcMain.handle('restart-full-app', () => {
+  console.log('Full app restart requested via IPC');
+  forceReloadAppWithBackend();
   return { success: true };
 });
 
@@ -245,4 +336,29 @@ ipcMain.handle('force-reload', () => {
   console.log('Force reload requested via IPC');
   forceReloadApp();
   return { success: true };
+});
+
+// Get user settings handler
+ipcMain.handle('get-user-settings', async () => {
+  try {
+    if (!userSettings) {
+      await loadUserSettings();
+    }
+    return { success: true, data: userSettings };
+  } catch (error) {
+    console.error('Error getting user settings:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// Refresh user settings handler
+ipcMain.handle('refresh-user-settings', async () => {
+  try {
+    await loadUserSettings();
+    console.log('Settings refreshed via IPC:', userSettings);
+    return { success: true, data: userSettings };
+  } catch (error) {
+    console.error('Error refreshing user settings:', error);
+    return { success: false, error: error.message };
+  }
 });

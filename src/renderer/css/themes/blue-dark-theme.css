@@ -46,4 +46,11 @@
     /* Glass Morphism */
     --glass-bg: rgba(42, 47, 62, 0.6);
     --glass-border: rgba(58, 63, 78, 0.2);
+    
+    /* Scrollbar Colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: #4285f4;
+    --scrollbar-thumb-hover: #34a853;
+    --scrollbar-thumb-active: #1a73e8;
+    --scrollbar-border: #0a0e1a;
 }

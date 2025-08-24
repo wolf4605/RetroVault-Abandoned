@@ -3,21 +3,25 @@ ROM Sources Configuration Module
 Contains URLs and mappings for ROM scraping sources
 """
 
-# Myrient Server URLs for different platforms
-MYRIENT_URLS = {
-    "GBA": "https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy%20Advance/",
-    "NDS": "https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20DS%20(Decrypted)/",
-    "3DS": "https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%203DS%20(Decrypted)/",
-    "PSP": "https://myrient.erista.me/files/No-Intro/Sony%20-%20PlayStation%20Portable/"
-}
-
 # All Myrient URLs as a list for batch processing
+# The full list of supported platforms comes from MYRIENT_ALL_URLS
 MYRIENT_ALL_URLS = [
     ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy%20Advance/", "GBA"),
     ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20DS%20(Decrypted)/", "NDS"),
     ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%203DS%20(Decrypted)/", "3DS"),
-    ("https://myrient.erista.me/files/No-Intro/Sony%20-%20PlayStation%20Portable/", "PSP")
+    ("https://myrient.erista.me/files/No-Intro/Sony%20-%20PlayStation%20Portable/", "PSP"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%2064/", "N64"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System/", "SNES"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy%20Color/", "GBC"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy/", "GB"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20Entertainment%20System/", "NES")
 ]
+
+# Cached platform list for O(1) access
+_SUPPORTED_PLATFORMS = [platform for _, platform in MYRIENT_ALL_URLS]
+
+# Dictionary for O(1) URL lookups by platform
+_PLATFORM_URL_MAP = {platform: url for url, platform in MYRIENT_ALL_URLS}
 
 # Region mapping for parsing ROM filenames
 REGION_MAP = {
@@ -37,7 +41,7 @@ REGION_MAP = {
     "International": "World"
 }
 
-# Supported regions for validation
+# Supported regions for validation - now loaded from Settings.ini
 SUPPORTED_REGIONS = {
     "USA", "Europe", "Germany", "Japan", "Korea", "Australia", "World"
 }
@@ -78,7 +82,7 @@ LANGUAGE_MAP = {
     "AR": "Ar"
 }
 
-# Supported languages for validation
+# Supported languages for validation - now loaded from Settings.ini
 SUPPORTED_LANGUAGES = {
     "En", "Fr", "De", "Es", "It", "Nl", "Sv", "Da",
     "Ja", "Ko", "Zh", "Pt", "Ru", "Pl", "Tr", "Ar"
@@ -106,12 +110,40 @@ def get_myrient_urls():
     return MYRIENT_ALL_URLS
 
 def get_myrient_url(platform: str) -> str:
-    """Get Myrient URL for a specific platform"""
-    return MYRIENT_URLS.get(platform, "")
+    """Get Myrient URL for a specific platform - O(1) lookup"""
+    return _PLATFORM_URL_MAP.get(platform, "")
 
 def get_supported_platforms() -> list[str]:
-    """Get list of supported platforms"""
-    return list(MYRIENT_URLS.keys())
+    """Get list of supported platforms from MYRIENT_ALL_URLS - O(1) access"""
+    return _SUPPORTED_PLATFORMS.copy()
+
+def get_myrient_supported_platforms() -> list[str]:
+    """Get list of platforms that have Myrient URLs - O(1) access"""
+    return _SUPPORTED_PLATFORMS.copy()
+
+async def get_supported_regions_from_settings() -> set[str]:
+    """Get supported regions from Settings.ini"""
+    from config.settings_manager import get_system_setting
+    
+    regions_str = await get_system_setting("supported_regions", "")
+    if regions_str:
+        regions = {r.strip() for r in regions_str.split(",") if r.strip()}
+        return regions
+    else:
+        # Fallback to hardcoded list
+        return SUPPORTED_REGIONS
+
+async def get_supported_languages_from_settings() -> set[str]:
+    """Get supported languages from Settings.ini"""
+    from config.settings_manager import get_system_setting
+    
+    languages_str = await get_system_setting("supported_languages", "")
+    if languages_str:
+        languages = {l.strip() for l in languages_str.split(",") if l.strip()}
+        return languages
+    else:
+        # Fallback to hardcoded list
+        return SUPPORTED_LANGUAGES
 
 def map_region(region: str) -> str:
     """Map a region name to supported region"""

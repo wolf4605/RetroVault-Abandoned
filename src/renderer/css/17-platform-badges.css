@@ -1,0 +1,135 @@
+/* Platform Badge Styles - Modular and Theme Independent */
+
+/* Base platform badge styles */
+.rom-platform-badge {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    color: white;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    z-index: 2;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* List view platform badge adjustments */
+.rom-grid.list-view .rom-platform-badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    width: fit-content;
+    max-width: calc(100% - 1.5rem);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Platform-specific badge colors */
+
+/* Nintendo Platforms */
+.platform-badge-gba {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+}
+
+.platform-badge-nds {
+    background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+}
+
+.platform-badge-3ds {
+    background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+}
+
+.platform-badge-n64 {
+    background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
+}
+
+.platform-badge-snes {
+    background: linear-gradient(135deg, #fdcb6e 0%, #e17055 100%);
+}
+
+.platform-badge-gbc {
+    background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+}
+
+.platform-badge-gb {
+    background: linear-gradient(135deg, #55a3ff 0%, #2d3436 100%);
+}
+
+.platform-badge-nes {
+    background: linear-gradient(135deg, #e17055 0%, #d63031 100%);
+}
+
+/* Sony Platforms */
+.platform-badge-psp {
+    background: linear-gradient(135deg, #00cec9 0%, #00b894 100%);
+}
+
+/* Sega Platforms (for future expansion) */
+.platform-badge-genesis {
+    background: linear-gradient(135deg, #6c5ce7 0%, #5f3dc4 100%);
+}
+
+.platform-badge-dreamcast {
+    background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
+}
+
+/* Microsoft Platforms (for future expansion) */
+.platform-badge-xbox {
+    background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+}
+
+/* Atari Platforms (for future expansion) */
+.platform-badge-atari2600 {
+    background: linear-gradient(135deg, #fdcb6e 0%, #e17055 100%);
+}
+
+/* Generic/Unknown platform */
+.platform-badge-unknown {
+    background: linear-gradient(135deg, #636e72 0%, #2d3436 100%);
+}
+
+/* Hover effects for all platform badges */
+.rom-platform-badge:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    transition: all 0.2s ease;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .rom-platform-badge {
+        font-size: 0.7rem;
+        padding: 0.4rem 0.6rem;
+    }
+    
+    .rom-grid.list-view .rom-platform-badge {
+        font-size: 0.65rem;
+        padding: 0.2rem 0.4rem;
+    }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .rom-platform-badge {
+        border: 2px solid white;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    .rom-platform-badge:hover {
+        transform: none;
+        transition: none;
+    }
+}

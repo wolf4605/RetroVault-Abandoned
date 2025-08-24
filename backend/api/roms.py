@@ -285,8 +285,9 @@ async def scrape_roms(
     try:
         if not platform:
             # Scrape all platforms
-            from config.settings_manager import get_system_setting
-            platforms = await get_system_setting("supported_platforms", [])
+            from config.rom_sources import get_supported_platforms as get_platforms
+            
+            platforms = get_platforms()
             results = await scraper_service.scrape_multiple_platforms(website_url, platforms, max_pages)
             
             total_roms = sum(len(roms) for roms in results.values())

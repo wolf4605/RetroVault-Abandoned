@@ -154,4 +154,34 @@ export class ApiService {
             throw new Error('No internet connection');
         }
     }
+
+    // Settings API methods
+    async getUserSettings() {
+        return this.request('/api/settings/user');
+    }
+
+    async updateUserSettings(settings) {
+        return this.request('/api/settings/user', {
+            method: 'POST',
+            body: JSON.stringify(settings)
+        });
+    }
+
+    async resetUserSettings() {
+        return this.request('/api/settings/reset', {
+            method: 'POST'
+        });
+    }
+
+    // Database rebuild
+    async rebuildDatabase() {
+        try {
+            const response = await this.request('/api/roms/scrape/all', {
+                method: 'POST'
+            }, this.scrapingTimeout);
+            return response;
+        } catch (error) {
+            throw error;
+        }
+    }
 }

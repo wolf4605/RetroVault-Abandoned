@@ -32,3 +32,12 @@
 
 /* Notifications */
 @import url('./14-notifications.css');
+
+/* Settings */
+@import url('./15-settings.css');
+
+/* Modern Scrollbar Styles */
+@import url('./16-scrollbar.css');
+
+/* Platform Badge Styles */
+@import url('./17-platform-badges.css');

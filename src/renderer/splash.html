@@ -4,8 +4,61 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RetroVault - Loading</title>
+    <link rel="stylesheet" href="css/themes/dark-theme.css" id="theme-stylesheet">
     <link rel="stylesheet" href="css/splash.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        // Set theme data attribute for CSS variables to work
+        // Default to dark theme, but can be changed
+        document.documentElement.setAttribute('data-theme', 'dark');
+        
+        // Function to switch themes
+        function switchTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            
+            // Update the theme stylesheet
+            const themeStylesheet = document.getElementById('theme-stylesheet');
+            if (themeStylesheet) {
+                themeStylesheet.href = `css/themes/${themeName}-theme.css?v=${Date.now()}`;
+            }
+        }
+        
+        // Load user settings and apply theme on page load
+        async function loadAndApplyTheme() {
+            try {
+                if (window.electronAPI && window.electronAPI.getUserSettings) {
+                    const settingsResponse = await window.electronAPI.getUserSettings();
+                    if (settingsResponse.success && settingsResponse.data && settingsResponse.data.theme) {
+                        console.log('Applying user theme to splash screen:', settingsResponse.data.theme);
+                        switchTheme(settingsResponse.data.theme);
+                    } else {
+                        console.log('No theme found in settings, using default dark theme');
+                        switchTheme('dark');
+                    }
+                } else {
+                    console.log('electronAPI not available, using default dark theme');
+                    switchTheme('dark');
+                }
+            } catch (error) {
+                console.warn('Could not load user settings for splash screen theme:', error);
+                // Fall back to dark theme
+                switchTheme('dark');
+            }
+        }
+        
+        // Apply theme when DOM is ready
+        document.addEventListener('DOMContentLoaded', loadAndApplyTheme);
+        
+        // Also try to apply theme immediately if DOM is already ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadAndApplyTheme);
+        } else {
+            loadAndApplyTheme();
+        }
+        
+        // Make theme switching available globally
+        window.switchTheme = switchTheme;
+    </script>
 </head>
 <body>
     <div class="bg-pattern"></div>
@@ -44,6 +97,8 @@
                 <div class="error-message" id="errorMessage"></div>
                 <button class="retry-btn" id="retryBtn">Retry</button>
             </div>
+            
+            <div class="notification-area" id="notification-area"></div>
         </div>
     </div>
     
