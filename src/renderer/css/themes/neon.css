@@ -1,0 +1,54 @@
+[data-theme="neon"] {
+    /* Theme Metadata */
+    --themeType: "dark";
+    --themeName: "Neon";
+    --themeDescription: "Vibrant neon colors with electric energy";
+    
+    /* Core Colors */
+    --bg-primary: #000000;
+    --bg-secondary: #1a001a;
+    --bg-tertiary: #2a002a;
+    --text-primary: #ff00ff;
+    --text-secondary: #ff66ff;
+    --text-muted: #cc00cc;
+    --border-color: #ff00ff;
+    --accent-color: #00ffff;
+    --accent-secondary: #ffff00;
+    --hover-bg: rgba(255, 0, 255, 0.1);
+    --card-bg: transparent;
+    --sidebar-bg: #1a001a;
+    --header-bg: #1a001a;
+    
+    /* Component Colors */
+    --button-bg: #2a002a;
+    --button-hover-bg: #3a003a;
+    --button-text: #ff00ff;
+    --input-bg: #2a002a;
+    --input-border: #ff00ff;
+    --input-focus-border: #00ffff;
+    --shadow-color: rgba(255, 0, 255, 0.3);
+    --overlay-bg: rgba(0, 0, 0, 0.9);
+    --tooltip-bg: #2a002a;
+    --tooltip-border: #ff00ff;
+    
+    /* Semantic Colors */
+    --success-color: #00ff00;
+    --error-color: #ff0000;
+    --warning-color: #ffff00;
+    --info-color: #00ffff;
+    
+    /* Gradient Colors */
+    --gradient-start: #ff00ff;
+    --gradient-end: #00ffff;
+    
+    /* Glass Morphism */
+    --glass-bg: rgba(42, 0, 42, 0.8);
+    --glass-border: rgba(255, 0, 255, 0.3);
+    
+    /* Scrollbar Colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: #ff00ff;
+    --scrollbar-thumb-hover: #00ffff;
+    --scrollbar-thumb-active: #ffff00;
+    --scrollbar-border: #000000;
+}

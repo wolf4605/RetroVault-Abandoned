@@ -1,0 +1,54 @@
+[data-theme="forest-dark"] {
+    /* Theme Metadata */
+    --themeType: "dark";
+    --themeName: "Forest Dark";
+    --themeDescription: "Deep forest greens with natural earth tones";
+    
+    /* Core Colors */
+    --bg-primary: #0f1419;
+    --bg-secondary: #1a1f2e;
+    --bg-tertiary: #1e2a3a;
+    --text-primary: #e8f5e8;
+    --text-secondary: #a8c8a8;
+    --text-muted: #6b8a6b;
+    --border-color: #2d3a2d;
+    --accent-color: #10b981;
+    --accent-secondary: #059669;
+    --hover-bg: rgba(45, 58, 45, 0.3);
+    --card-bg: transparent;
+    --sidebar-bg: #1a1f2e;
+    --header-bg: #1a1f2e;
+    
+    /* Component Colors */
+    --button-bg: #1e2a3a;
+    --button-hover-bg: #2d3a2d;
+    --button-text: #e8f5e8;
+    --input-bg: #1e2a3a;
+    --input-border: #2d3a2d;
+    --input-focus-border: #10b981;
+    --shadow-color: rgba(0, 0, 0, 0.4);
+    --overlay-bg: rgba(0, 0, 0, 0.8);
+    --tooltip-bg: #1e2a3a;
+    --tooltip-border: #2d3a2d;
+    
+    /* Semantic Colors */
+    --success-color: #10b981;
+    --error-color: #ef4444;
+    --warning-color: #f59e0b;
+    --info-color: #3b82f6;
+    
+    /* Gradient Colors */
+    --gradient-start: #10b981;
+    --gradient-end: #059669;
+    
+    /* Glass Morphism */
+    --glass-bg: rgba(30, 42, 58, 0.6);
+    --glass-border: rgba(45, 58, 45, 0.2);
+    
+    /* Scrollbar Colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: #10b981;
+    --scrollbar-thumb-hover: #059669;
+    --scrollbar-thumb-active: #047857;
+    --scrollbar-border: #0f1419;
+}

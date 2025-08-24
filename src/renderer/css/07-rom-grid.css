@@ -184,11 +184,11 @@
 }
 
 .rom-regions .region-tag {
-    background: var(--info-color);
+    background: var(--accent-color);
     color: white;
 }
 
 .rom-languages .language-tag {
-    background: var(--success-color);
+    background: var(--accent-secondary);
     color: white;
 }

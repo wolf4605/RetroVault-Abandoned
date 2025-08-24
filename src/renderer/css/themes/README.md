@@ -1,242 +1,183 @@
-# RetroVault Theming System
+# RetroVault Themes
 
-This directory contains the modular theming system for RetroVault. Users can create custom themes by adding CSS files to this folder.
+This directory contains all the theme files for RetroVault. Each theme provides a unique visual experience with carefully crafted color palettes that are both modern and soothing to the eyes.
 
-## 📁 File Structure
+## Available Themes
+
+### Dark Themes (5)
+
+1. **Midnight Dark** (`midnight-dark.css`)
+   - Deep midnight blues with purple accents
+   - Perfect for late-night gaming sessions
+   - Accent: Purple (#7c3aed)
+
+2. **Forest Dark** (`forest-dark.css`)
+   - Deep forest greens with natural earth tones
+   - Nature-inspired calming experience
+   - Accent: Green (#10b981)
+
+3. **Amber Dark** (`amber-dark.css`)
+   - Warm amber and golden tones for cozy vibes
+   - Comforting and warm atmosphere
+   - Accent: Amber (#f59e0b)
+
+4. **Slate Dark** (`slate-dark.css`)
+   - Cool slate grays with modern sophistication
+   - Professional and clean appearance
+   - Accent: Indigo (#6366f1)
+
+5. **Rose Dark** (`rose-dark.css`)
+   - Deep rose and burgundy tones for elegance
+   - Sophisticated and romantic feel
+   - Accent: Pink (#ec4899)
+
+### Light Themes (5)
+
+6. **Pearl Light** (`pearl-light.css`)
+   - Soft pearl whites with elegant gray accents
+   - Clean and minimalist design
+   - Accent: Indigo (#6366f1)
+
+7. **Sage Light** (`sage-light.css`)
+   - Soft sage greens with natural earth tones
+   - Fresh and natural appearance
+   - Accent: Green (#10b981)
+
+8. **Sky Light** (`sky-light.css`)
+   - Soft sky blues with refreshing airy tones
+   - Bright and uplifting experience
+   - Accent: Blue (#3b82f6)
+
+9. **Cream Light** (`cream-light.css`)
+   - Warm cream and beige tones for cozy comfort
+   - Warm and inviting atmosphere
+   - Accent: Amber (#d97706)
+
+10. **Lavender Light** (`lavender-light.css`)
+    - Soft lavender purples with gentle elegance
+    - Calming and peaceful vibe
+    - Accent: Purple (#8b5cf6)
+
+### Special Themes (2)
+
+11. **Cyberpunk** (`cyberpunk.css`)
+    - Futuristic neon cyberpunk with high contrast
+    - Electric green text on black background
+    - Accent: Hot Pink (#ff0080) with Cyan (#00ffff)
+
+12. **Neon** (`neon.css`)
+    - Vibrant neon colors with electric energy
+    - Magenta text on black background
+    - Accent: Cyan (#00ffff) with Yellow (#ffff00)
+
+## Theme Features
+
+### Color Variables
+
+Each theme includes comprehensive CSS custom properties:
+
+- **Core Colors**: Background, text, and border colors
+- **Component Colors**: Button, input, and UI element colors
+- **Semantic Colors**: Success, error, warning, and info states
+- **Gradient Colors**: For beautiful gradient effects
+- **Glass Morphism**: For modern glass-like effects
+- **Scrollbar Colors**: Themed scrollbars for consistency
+
+### Accent Color Integration
+
+All ROM cards and interactive elements use the theme's accent colors:
+
+- **Grid View**: Region and language tags use accent colors
+- **List View**: Tags use accent colors with glass morphism effects
+- **Buttons**: Hover states and active elements use accent colors
+- **Scrollbars**: Themed to match the accent color
+
+### Accessibility
+
+- High contrast support for all themes
+- Reduced motion support for users with motion sensitivity
+- Proper color contrast ratios for readability
+- Consistent focus indicators
+
+## Usage
+
+### Switching Themes
+
+Users can switch themes through:
+
+1. **Settings Page**: Dropdown menu in the settings section
+2. **Theme Manager**: Palette icon in the header
+3. **Backend Settings**: Themes are saved to the database
+
+### Default Theme
+
+The application defaults to **Midnight Dark** theme, providing a sophisticated dark experience out of the box.
+
+### Theme Persistence
+
+- Themes are saved to the backend database
+- Settings persist across application restarts
+- Theme changes are applied immediately without restart
+
+## Technical Details
+
+### File Structure
 
 ```
 themes/
-├── README.md              # This documentation file
-├── theme-template.css     # Template for creating new themes
-├── dark-theme.css         # Default dark theme
-├── light-theme.css        # Default light theme
-└── your-custom-theme.css  # Your custom themes go here
+├── midnight-dark.css      # Default dark theme
+├── forest-dark.css        # Nature-inspired dark
+├── amber-dark.css         # Warm dark theme
+├── slate-dark.css         # Professional dark
+├── rose-dark.css          # Elegant dark theme
+├── pearl-light.css        # Clean light theme
+├── sage-light.css         # Natural light theme
+├── sky-light.css          # Bright light theme
+├── cream-light.css        # Warm light theme
+├── lavender-light.css     # Calming light theme
+├── cyberpunk.css          # Futuristic theme
+├── neon.css               # Electric neon theme
+└── theme-template.css     # Template for new themes
 ```
 
-## 🎨 Creating Custom Themes
+### CSS Structure
 
-### Step 1: Copy the Template
-
-Copy `theme-template.css` and rename it to your theme name (e.g., `my-awesome-theme.css`).
-
-### Step 2: Modify Theme Metadata
-
-Update the theme metadata at the top of your CSS file:
+Each theme file follows this structure:
 
 ```css
-[data-theme="my-awesome-theme"] {
-    /* Theme Metadata - Required for theme system */
-    --themeType: "dark"; /* "dark" or "light" */
-    --themeName: "My Awesome Theme";
-    --themeDescription: "A beautiful custom theme with amazing colors";
+[data-theme="theme-name"] {
+    /* Theme Metadata */
+    --themeType: "dark" | "light";
+    --themeName: "Display Name";
+    --themeDescription: "Description";
     
-    /* Your color variables go here... */
+    /* Core Colors */
+    --bg-primary: #color;
+    --bg-secondary: #color;
+    --text-primary: #color;
+    /* ... more variables */
 }
 ```
 
-### Step 3: Customize Colors
+### Adding New Themes
 
-Modify the color variables to create your desired theme. See the color reference below.
+1. Copy `theme-template.css`
+2. Rename to your theme name
+3. Update the `[data-theme="your-theme"]` selector
+4. Set theme metadata (type, name, description)
+5. Customize all color variables
+6. Add to `theme-manager.js` file list
+7. Test across all application views
 
-### Step 4: Save and Restart
+## Performance
 
-Save your file and restart RetroVault to load your new theme.
+- Themes are loaded on-demand
+- CSS variables provide efficient theming
+- No JavaScript required for theme switching
+- Minimal performance impact
 
-## 🎯 Color Variables Reference
+## Browser Support
 
-### Core Colors
-
-| Variable | Description | Usage |
-|----------|-------------|-------|
-| `--bg-primary` | Main background | Body, main containers |
-| `--bg-secondary` | Secondary background | Sidebar, header |
-| `--bg-tertiary` | Tertiary background | Cards, inputs, buttons |
-| `--text-primary` | Primary text | Headings, main text |
-| `--text-secondary` | Secondary text | Subtitles, descriptions |
-| `--text-muted` | Muted text | Placeholders, disabled text |
-| `--border-color` | Border color | All borders |
-| `--accent-color` | Primary accent | Buttons, links, highlights |
-| `--accent-secondary` | Secondary accent | Gradients, secondary highlights |
-| `--hover-bg` | Hover background | Hover states |
-| `--card-bg` | Card background | Card containers |
-| `--sidebar-bg` | Sidebar background | Sidebar container |
-| `--header-bg` | Header background | Top bar |
-
-### Component Colors
-
-| Variable | Description | Usage |
-|----------|-------------|-------|
-| `--button-bg` | Button background | All buttons |
-| `--button-hover-bg` | Button hover | Button hover states |
-| `--button-text` | Button text | Button text color |
-| `--input-bg` | Input background | Search, form inputs |
-| `--input-border` | Input border | Input field borders |
-| `--input-focus-border` | Input focus | Input focus state |
-| `--shadow-color` | Shadow color | All shadows |
-| `--overlay-bg` | Overlay background | Modals, overlays |
-| `--tooltip-bg` | Tooltip background | Tooltip containers |
-| `--tooltip-border` | Tooltip border | Tooltip borders |
-
-### Semantic Colors
-
-| Variable | Description | Usage |
-|----------|-------------|-------|
-| `--success-color` | Success state | Success messages, green elements |
-| `--error-color` | Error state | Error messages, red elements |
-| `--warning-color` | Warning state | Warning messages, orange elements |
-| `--info-color` | Info state | Info messages, blue elements |
-
-### Special Effects
-
-| Variable | Description | Usage |
-|----------|-------------|-------|
-| `--gradient-start` | Gradient start | Gradient backgrounds |
-| `--gradient-end` | Gradient end | Gradient backgrounds |
-| `--glass-bg` | Glass background | Glass morphism effects |
-| `--glass-border` | Glass border | Glass morphism borders |
-
-## 🌈 Theme Examples
-
-### Dark Theme with Blue Accents
-
-```css
-[data-theme="blue-dark"] {
-    --themeType: "dark";
-    --themeName: "Blue Dark";
-    --themeDescription: "Dark theme with blue accents";
-    
-    --bg-primary: #0a0e1a;
-    --bg-secondary: #1a1f2e;
-    --bg-tertiary: #2a2f3e;
-    --text-primary: #e8eaed;
-    --text-secondary: #9aa0a6;
-    --accent-color: #4285f4;
-    --accent-secondary: #34a853;
-    /* ... other variables */
-}
-```
-
-### Light Theme with Green Accents
-
-```css
-[data-theme="green-light"] {
-    --themeType: "light";
-    --themeName: "Green Light";
-    --themeDescription: "Light theme with green accents";
-    
-    --bg-primary: #f8fafc;
-    --bg-secondary: #f1f5f9;
-    --bg-tertiary: #e2e8f0;
-    --text-primary: #1e293b;
-    --text-secondary: #64748b;
-    --accent-color: #10b981;
-    --accent-secondary: #059669;
-    /* ... other variables */
-}
-```
-
-## 🔧 Theme System Features
-
-### Automatic Loading
-
-- All `.css` files in the themes folder are automatically loaded
-- Themes are categorized as "dark" or "light" based on `--themeType`
-- Invalid themes are ignored with console warnings
-
-### Theme Selector
-
-- Dropdown menu in the top bar shows all available themes
-- Themes are grouped by type (Dark/Light)
-- Current theme is highlighted
-- Theme changes are saved to localStorage
-
-### Validation
-
-- Themes must have valid CSS syntax
-- Required metadata: `--themeType`, `--themeName`
-- Invalid themes are skipped with warnings
-
-## 🚨 Important Notes
-
-### File Naming
-
-- Use lowercase letters, numbers, and hyphens only
-- Avoid spaces and special characters
-- Example: `my-theme.css`, `dark-blue.css`, `retro-theme.css`
-
-### CSS Syntax
-
-- Ensure all CSS is valid
-- Use proper CSS variable syntax: `--variable-name: value;`
-- Include semicolons after each variable
-
-### Performance
-
-- Keep theme files small and efficient
-- Avoid complex calculations in CSS variables
-- Use standard color formats (hex, rgb, rgba)
-
-### Compatibility
-
-- Themes work with all RetroVault features
-- Responsive design is maintained
-- All UI components respect theme colors
-
-## 🐛 Troubleshooting
-
-### Theme Not Appearing
-
-1. Check file extension is `.css`
-2. Verify CSS syntax is valid
-3. Ensure theme metadata is correct
-4. Restart the application
-
-### Colors Not Working
-
-1. Check variable names match exactly
-2. Verify color values are valid
-3. Ensure no typos in CSS variables
-4. Check browser console for errors
-
-### Theme Switching Issues
-
-1. Clear localStorage and restart
-2. Check theme file permissions
-3. Verify theme metadata format
-4. Ensure no conflicting CSS
-
-## 📝 Best Practices
-
-1. **Test Your Theme**: Preview in both light and dark modes
-2. **Use Semantic Colors**: Leverage success, error, warning, info colors
-3. **Maintain Contrast**: Ensure text is readable on backgrounds
-4. **Be Consistent**: Use similar colors for similar elements
-5. **Document Your Theme**: Add clear descriptions and usage notes
-6. **Keep It Simple**: Don't overcomplicate color schemes
-7. **Test Responsiveness**: Ensure theme works on all screen sizes
-
-## 🎨 Color Palette Suggestions
-
-### Dark Themes
-
-- **Midnight**: Deep blacks with blue accents
-- **Forest**: Dark greens with nature-inspired colors
-- **Amber**: Dark backgrounds with warm orange/yellow accents
-- **Ocean**: Deep blues with aquatic color schemes
-
-### Light Themes
-
-- **Minimal**: Clean whites with subtle grays
-- **Sunset**: Warm light backgrounds with orange/pink accents
-- **Mint**: Light greens with fresh, clean colors
-- **Sky**: Light blues with airy, open feeling
-
-## 🔄 Theme Updates
-
-When RetroVault updates, new color variables may be added. Check the template file for the latest variables and update your themes accordingly.
-
----
-
-**Happy Theming! 🎨**
-
-Create beautiful themes and share them with the RetroVault community!
+- Modern browsers with CSS custom properties support
+- Graceful fallback to default theme for older browsers
+- Progressive enhancement approach

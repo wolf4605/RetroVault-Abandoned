@@ -116,6 +116,27 @@ async function forceReloadApp() {
   if (mainWindow) {
     console.log('Reloading main window to splash screen...');
     mainWindow.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
+    
+    // Apply user theme to splash screen once it's loaded
+    mainWindow.webContents.once('dom-ready', async () => {
+      if (userSettings && userSettings.theme) {
+        try {
+          // Wait a bit for the DOM to be fully ready
+          setTimeout(async () => {
+            await mainWindow.webContents.executeJavaScript(`
+              if (window.switchTheme) {
+                window.switchTheme('${userSettings.theme}');
+                console.log('Theme applied to splash screen after force reload: ${userSettings.theme}');
+              } else {
+                console.warn('switchTheme function not available');
+              }
+            `);
+          }, 100);
+        } catch (error) {
+          console.warn('Could not apply theme to splash screen after force reload:', error);
+        }
+      }
+    });
   }
   
   // Note: Backend is kept running for better performance
@@ -248,7 +269,7 @@ ipcMain.handle('api-request', async (event, { method, endpoint, data }) => {
 });
 
 // Navigation handlers
-ipcMain.handle('navigate-to-main', () => {
+ipcMain.handle('navigate-to-main', async () => {
   console.log('Navigation to main requested');
   const mainPath = path.join(__dirname, 'renderer', 'main.html');
   console.log('Loading main file from:', mainPath);
@@ -263,6 +284,27 @@ ipcMain.handle('navigate-to-main', () => {
   try {
     mainWindow.loadFile(mainPath);
     console.log('Navigation to main completed');
+    
+    // Apply user theme to main application once it's loaded
+    mainWindow.webContents.once('dom-ready', async () => {
+      if (userSettings && userSettings.theme) {
+        try {
+          // Wait a bit for the DOM to be fully ready
+          setTimeout(async () => {
+            await mainWindow.webContents.executeJavaScript(`
+              if (window.switchTheme) {
+                window.switchTheme('${userSettings.theme}');
+                console.log('Theme applied to main application: ${userSettings.theme}');
+              } else {
+                console.warn('switchTheme function not available in main application');
+              }
+            `);
+          }, 100);
+        } catch (error) {
+          console.warn('Could not apply theme to main application:', error);
+        }
+      }
+    });
   } catch (error) {
     console.error('Navigation to main failed:', error);
     throw error;
@@ -356,6 +398,23 @@ ipcMain.handle('refresh-user-settings', async () => {
   try {
     await loadUserSettings();
     console.log('Settings refreshed via IPC:', userSettings);
+    
+    // Apply updated theme to current window if theme changed
+    if (userSettings && userSettings.theme && mainWindow) {
+      try {
+        await mainWindow.webContents.executeJavaScript(`
+          if (window.switchTheme) {
+            window.switchTheme('${userSettings.theme}');
+            console.log('Theme updated in current window: ${userSettings.theme}');
+          } else {
+            console.warn('switchTheme function not available in current window');
+          }
+        `);
+      } catch (error) {
+        console.warn('Could not apply updated theme to current window:', error);
+      }
+    }
+    
     return { success: true, data: userSettings };
   } catch (error) {
     console.error('Error refreshing user settings:', error);

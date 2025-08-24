@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RetroVault - Main</title>
+    <link rel="stylesheet" href="css/themes/midnight-dark.css" id="theme-stylesheet">
     <link rel="stylesheet" href="css/main.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -247,6 +248,21 @@
         </div>
     </template>
 
+    <script>
+        // Theme switching function (same as splash screen)
+        function switchTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            
+            // Update the theme stylesheet
+            const themeStylesheet = document.getElementById('theme-stylesheet');
+            if (themeStylesheet) {
+                themeStylesheet.href = `css/themes/${themeName}-theme.css?v=${Date.now()}`;
+            }
+        }
+        
+        // Make theme switching available globally
+        window.switchTheme = switchTheme;
+    </script>
     <script src="theme-manager.js"></script>
     <script type="module" src="main.js"></script>
 </body>

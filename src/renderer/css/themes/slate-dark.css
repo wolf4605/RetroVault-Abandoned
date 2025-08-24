@@ -1,0 +1,54 @@
+[data-theme="slate-dark"] {
+    /* Theme Metadata */
+    --themeType: "dark";
+    --themeName: "Slate Dark";
+    --themeDescription: "Cool slate grays with modern sophistication";
+    
+    /* Core Colors */
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-tertiary: #334155;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border-color: #475569;
+    --accent-color: #6366f1;
+    --accent-secondary: #4f46e5;
+    --hover-bg: rgba(71, 85, 105, 0.3);
+    --card-bg: transparent;
+    --sidebar-bg: #1e293b;
+    --header-bg: #1e293b;
+    
+    /* Component Colors */
+    --button-bg: #334155;
+    --button-hover-bg: #475569;
+    --button-text: #f1f5f9;
+    --input-bg: #334155;
+    --input-border: #475569;
+    --input-focus-border: #6366f1;
+    --shadow-color: rgba(0, 0, 0, 0.4);
+    --overlay-bg: rgba(0, 0, 0, 0.8);
+    --tooltip-bg: #334155;
+    --tooltip-border: #475569;
+    
+    /* Semantic Colors */
+    --success-color: #10b981;
+    --error-color: #ef4444;
+    --warning-color: #f59e0b;
+    --info-color: #3b82f6;
+    
+    /* Gradient Colors */
+    --gradient-start: #6366f1;
+    --gradient-end: #4f46e5;
+    
+    /* Glass Morphism */
+    --glass-bg: rgba(51, 65, 85, 0.6);
+    --glass-border: rgba(71, 85, 105, 0.2);
+    
+    /* Scrollbar Colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: #6366f1;
+    --scrollbar-thumb-hover: #4f46e5;
+    --scrollbar-thumb-active: #4338ca;
+    --scrollbar-border: #0f172a;
+}

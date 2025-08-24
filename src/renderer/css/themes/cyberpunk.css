@@ -1,0 +1,54 @@
+[data-theme="cyberpunk"] {
+    /* Theme Metadata */
+    --themeType: "dark";
+    --themeName: "Cyberpunk";
+    --themeDescription: "Futuristic neon cyberpunk with high contrast";
+    
+    /* Core Colors */
+    --bg-primary: #0a0a0a;
+    --bg-secondary: #1a1a1a;
+    --bg-tertiary: #2a2a2a;
+    --text-primary: #00ff41;
+    --text-secondary: #00cc33;
+    --text-muted: #008025;
+    --border-color: #00ff41;
+    --accent-color: #ff0080;
+    --accent-secondary: #00ffff;
+    --hover-bg: rgba(0, 255, 65, 0.1);
+    --card-bg: transparent;
+    --sidebar-bg: #1a1a1a;
+    --header-bg: #1a1a1a;
+    
+    /* Component Colors */
+    --button-bg: #2a2a2a;
+    --button-hover-bg: #3a3a3a;
+    --button-text: #00ff41;
+    --input-bg: #2a2a2a;
+    --input-border: #00ff41;
+    --input-focus-border: #ff0080;
+    --shadow-color: rgba(0, 255, 65, 0.3);
+    --overlay-bg: rgba(0, 0, 0, 0.9);
+    --tooltip-bg: #2a2a2a;
+    --tooltip-border: #00ff41;
+    
+    /* Semantic Colors */
+    --success-color: #00ff41;
+    --error-color: #ff0080;
+    --warning-color: #ffff00;
+    --info-color: #00ffff;
+    
+    /* Gradient Colors */
+    --gradient-start: #ff0080;
+    --gradient-end: #00ffff;
+    
+    /* Glass Morphism */
+    --glass-bg: rgba(42, 42, 42, 0.8);
+    --glass-border: rgba(0, 255, 65, 0.3);
+    
+    /* Scrollbar Colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: #00ff41;
+    --scrollbar-thumb-hover: #ff0080;
+    --scrollbar-thumb-active: #00ffff;
+    --scrollbar-border: #0a0a0a;
+}

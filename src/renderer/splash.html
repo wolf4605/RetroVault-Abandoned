@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RetroVault - Loading</title>
-    <link rel="stylesheet" href="css/themes/dark-theme.css" id="theme-stylesheet">
+    <link rel="stylesheet" href="css/themes/midnight-dark.css" id="theme-stylesheet">
     <link rel="stylesheet" href="css/splash.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
         // Set theme data attribute for CSS variables to work
-        // Default to dark theme, but can be changed
-        document.documentElement.setAttribute('data-theme', 'dark');
+        // Default to midnight dark theme, but can be changed
+        document.documentElement.setAttribute('data-theme', 'midnight-dark');
         
         // Function to switch themes
         function switchTheme(themeName) {
@@ -32,17 +32,17 @@
                         console.log('Applying user theme to splash screen:', settingsResponse.data.theme);
                         switchTheme(settingsResponse.data.theme);
                     } else {
-                        console.log('No theme found in settings, using default dark theme');
-                        switchTheme('dark');
+                        console.log('No theme found in settings, using default midnight dark theme');
+                        switchTheme('midnight-dark');
                     }
                 } else {
-                    console.log('electronAPI not available, using default dark theme');
-                    switchTheme('dark');
+                    console.log('electronAPI not available, using default midnight dark theme');
+                    switchTheme('midnight-dark');
                 }
             } catch (error) {
                 console.warn('Could not load user settings for splash screen theme:', error);
-                // Fall back to dark theme
-                switchTheme('dark');
+                // Fall back to midnight dark theme
+                switchTheme('midnight-dark');
             }
         }
         

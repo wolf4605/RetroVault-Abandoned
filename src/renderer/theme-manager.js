@@ -6,7 +6,7 @@
 class ThemeManager {
     constructor() {
         this.themes = new Map();
-        this.currentTheme = 'dark';
+        this.currentTheme = 'midnight-dark';
         this.themeDropdown = null;
         this.themeContainer = null;
         this.init();
@@ -43,10 +43,18 @@ class ThemeManager {
         // In a real implementation, this would scan the themes directory
         // For now, we'll return the known theme files
         return [
-            'css/themes/dark-theme.css',
-            'css/themes/light-theme.css',
-            'css/themes/blue-dark-theme.css',
-            'css/themes/mint-light-theme.css'
+            'css/themes/midnight-dark.css',
+            'css/themes/forest-dark.css',
+            'css/themes/amber-dark.css',
+            'css/themes/slate-dark.css',
+            'css/themes/rose-dark.css',
+            'css/themes/pearl-light.css',
+            'css/themes/sage-light.css',
+            'css/themes/sky-light.css',
+            'css/themes/cream-light.css',
+            'css/themes/lavender-light.css',
+            'css/themes/cyberpunk.css',
+            'css/themes/neon.css'
         ];
     }
 
@@ -313,8 +321,8 @@ class ThemeManager {
         });
 
         // Add click handler
-        option.addEventListener('click', () => {
-            this.setTheme(theme.id);
+        option.addEventListener('click', async () => {
+            await this.setTheme(theme.id);
             this.hideDropdown();
         });
 
@@ -353,7 +361,7 @@ class ThemeManager {
     /**
      * Set the current theme
      */
-    setTheme(themeId) {
+    async setTheme(themeId) {
         if (!this.themes.has(themeId)) {
             console.warn(`Theme ${themeId} not found`);
             return;
@@ -369,6 +377,30 @@ class ThemeManager {
         this.populateDropdown();
         
         console.log(`Theme switched to: ${themeId}`);
+        
+        // Also save to backend and refresh main process settings
+        try {
+            if (window.apiService && window.apiService.updateUserSettings) {
+                const response = await window.apiService.updateUserSettings({ theme: themeId });
+                if (response && response.success) {
+                    console.log('Theme saved to backend successfully');
+                    
+                    // Refresh settings in main process
+                    if (window.electronAPI && window.electronAPI.refreshUserSettings) {
+                        try {
+                            await window.electronAPI.refreshUserSettings();
+                            console.log('Settings refreshed in main process');
+                        } catch (error) {
+                            console.warn('Could not refresh settings in main process:', error);
+                        }
+                    }
+                } else {
+                    console.warn('Failed to save theme to backend');
+                }
+            }
+        } catch (error) {
+            console.warn('Could not save theme to backend:', error);
+        }
     }
 
     /**
@@ -379,8 +411,8 @@ class ThemeManager {
         if (savedTheme && this.themes.has(savedTheme)) {
             this.setTheme(savedTheme);
         } else {
-            // Default to dark theme
-            this.setTheme('dark');
+            // Default to midnight dark theme
+            this.setTheme('midnight-dark');
         }
     }
 

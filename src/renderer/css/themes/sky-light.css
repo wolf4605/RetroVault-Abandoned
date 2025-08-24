@@ -1,0 +1,54 @@
+[data-theme="sky-light"] {
+    /* Theme Metadata */
+    --themeType: "light";
+    --themeName: "Sky Light";
+    --themeDescription: "Soft sky blues with refreshing airy tones";
+    
+    /* Core Colors */
+    --bg-primary: #f8faff;
+    --bg-secondary: #f0f4ff;
+    --bg-tertiary: #ffffff;
+    --text-primary: #1a1f2a;
+    --text-secondary: #4a5a6a;
+    --text-muted: #6b7a8a;
+    --border-color: #e5ebf5;
+    --accent-color: #3b82f6;
+    --accent-secondary: #2563eb;
+    --hover-bg: rgba(59, 130, 246, 0.1);
+    --card-bg: transparent;
+    --sidebar-bg: #f0f4ff;
+    --header-bg: #f0f4ff;
+    
+    /* Component Colors */
+    --button-bg: #ffffff;
+    --button-hover-bg: #f0f4ff;
+    --button-text: #1a1f2a;
+    --input-bg: #ffffff;
+    --input-border: #e5ebf5;
+    --input-focus-border: #3b82f6;
+    --shadow-color: rgba(0, 0, 0, 0.1);
+    --overlay-bg: rgba(0, 0, 0, 0.5);
+    --tooltip-bg: #ffffff;
+    --tooltip-border: #e5ebf5;
+    
+    /* Semantic Colors */
+    --success-color: #10b981;
+    --error-color: #ef4444;
+    --warning-color: #f59e0b;
+    --info-color: #3b82f6;
+    
+    /* Gradient Colors */
+    --gradient-start: #3b82f6;
+    --gradient-end: #2563eb;
+    
+    /* Glass Morphism */
+    --glass-bg: rgba(255, 255, 255, 0.8);
+    --glass-border: rgba(229, 235, 245, 0.3);
+    
+    /* Scrollbar Colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: #3b82f6;
+    --scrollbar-thumb-hover: #2563eb;
+    --scrollbar-thumb-active: #1d4ed8;
+    --scrollbar-border: #f8faff;
+}

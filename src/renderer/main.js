@@ -1079,6 +1079,61 @@ class MainPage {
         }
     }
     
+    async loadAndApplyTheme() {
+        try {
+            // Load theme from backend settings
+            let settingsResponse = null;
+            if (window.electronAPI && window.electronAPI.getUserSettings) {
+                try {
+                    settingsResponse = await window.electronAPI.getUserSettings();
+                } catch (error) {
+                    console.warn('Could not load settings from main process:', error);
+                }
+            }
+            
+            if (!settingsResponse || !settingsResponse.success) {
+                settingsResponse = await this.apiService.getUserSettings();
+            }
+            
+            if (settingsResponse && settingsResponse.success && settingsResponse.data && settingsResponse.data.theme) {
+                const theme = settingsResponse.data.theme;
+                console.log('Applying theme from backend settings:', theme);
+                
+                // Apply theme using the same method as splash screen
+                if (window.switchTheme) {
+                    window.switchTheme(theme);
+                } else {
+                    // Fallback: apply theme directly
+                    document.documentElement.setAttribute('data-theme', theme);
+                    
+                    // Update theme stylesheet
+                    const themeStylesheet = document.getElementById('theme-stylesheet');
+                    if (themeStylesheet) {
+                        themeStylesheet.href = `css/themes/${theme}-theme.css?v=${Date.now()}`;
+                    }
+                }
+                
+                // Update theme manager if available
+                if (window.themeManager) {
+                    window.themeManager.setTheme(theme);
+                }
+                
+                console.log('Theme applied successfully:', theme);
+            } else {
+                console.log('No theme found in settings, using default midnight dark theme');
+                if (window.switchTheme) {
+                    window.switchTheme('midnight-dark');
+                }
+            }
+        } catch (error) {
+            console.error('Error loading theme:', error);
+            // Fallback to midnight dark theme
+            if (window.switchTheme) {
+                window.switchTheme('midnight-dark');
+            }
+        }
+    }
+    
     async selectDownloadPath() {
         try {
             if (window.electronAPI && window.electronAPI.selectDownloadDirectory) {
@@ -1360,8 +1415,11 @@ class MainPage {
 
 let mainPage;
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     mainPage = new MainPage();
+    
+    // Load and apply theme from backend settings
+    await mainPage.loadAndApplyTheme();
     
     // Expose showNotification globally for React components
     window.showNotification = (message, type = 'info') => {
