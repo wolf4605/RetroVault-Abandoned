@@ -1158,18 +1158,46 @@ class MainPage {
     
     async changeTheme(theme) {
         try {
+            console.log('Changing theme to:', theme);
+            
+            // Update current settings
             this.currentSettings.theme = theme;
             
-            // Apply theme immediately
-            if (window.switchTheme) {
+            // Apply theme immediately using theme manager if available
+            if (window.themeManager && window.themeManager.setTheme) {
+                await window.themeManager.setTheme(theme);
+            } else if (window.switchTheme) {
                 window.switchTheme(theme);
             }
             
-            // Save theme immediately
-            await this.saveSettings();
+            // Update the theme selector to reflect the change
+            const themeSelect = document.getElementById('theme-select');
+            if (themeSelect) {
+                themeSelect.value = theme;
+            }
             
-            // Show success message
-            this.showNotification(`Theme changed to ${theme}`, 'success');
+            // Save theme immediately to backend
+            const response = await this.apiService.updateUserSettings({ theme: theme });
+            
+            if (response && response.success) {
+                console.log('Theme saved to backend successfully');
+                
+                // Refresh settings in main process
+                if (window.electronAPI && window.electronAPI.refreshUserSettings) {
+                    try {
+                        await window.electronAPI.refreshUserSettings();
+                        console.log('Settings refreshed in main process');
+                    } catch (error) {
+                        console.warn('Could not refresh settings in main process:', error);
+                    }
+                }
+                
+                // Show success message
+                this.showNotification(`Theme changed to ${theme}`, 'success');
+            } else {
+                console.error('Failed to save theme to backend:', response);
+                this.showNotification('Failed to save theme to settings', 'error');
+            }
         } catch (error) {
             console.error('Error changing theme:', error);
             this.showNotification('Failed to change theme', 'error');
@@ -1238,6 +1266,38 @@ class MainPage {
                 console.error('Error resetting settings:', error);
                 this.showNotification('Failed to reset settings', 'error');
             }
+        }
+    }
+    
+    async forceReloadSettings() {
+        try {
+            console.log('Force reloading settings from backend...');
+            
+            // Show loading notification
+            this.showNotification('Reloading settings...', 'info');
+            
+            // Reload settings from backend
+            await this.loadSettings();
+            
+            // Refresh settings in main process
+            if (window.electronAPI && window.electronAPI.refreshUserSettings) {
+                try {
+                    await window.electronAPI.refreshUserSettings();
+                    console.log('Settings refreshed in main process');
+                } catch (error) {
+                    console.warn('Could not refresh settings in main process:', error);
+                }
+            }
+            
+            // Apply current theme if theme manager is available
+            if (this.currentSettings.theme && window.themeManager && window.themeManager.setTheme) {
+                await window.themeManager.setTheme(this.currentSettings.theme);
+            }
+            
+            this.showNotification('Settings reloaded successfully', 'success');
+        } catch (error) {
+            console.error('Error force reloading settings:', error);
+            this.showNotification('Failed to reload settings', 'error');
         }
     }
     

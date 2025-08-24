@@ -45,6 +45,11 @@
     --glass-bg: rgba(255, 255, 255, 0.8);
     --glass-border: rgba(229, 235, 245, 0.3);
     
+    /* Loading Bar Enhancement for Light Themes */
+    --loading-bar-shadow: rgba(0, 0, 0, 0.15);
+    --loading-bar-border: rgba(0, 0, 0, 0.1);
+    --loading-wrapper-shadow: rgba(0, 0, 0, 0.08);
+    
     /* Scrollbar Colors */
     --scrollbar-track: transparent;
     --scrollbar-thumb: #3b82f6;

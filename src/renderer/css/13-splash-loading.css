@@ -229,6 +229,8 @@
     border-top: 2px solid transparent;
     border-radius: 50%;
     animation: processingSpin 1s linear infinite;
+    /* Enhanced visibility for light themes */
+    box-shadow: 0 0 4px var(--loading-bar-shadow, rgba(0, 0, 0, 0.2));
 }
 
 @keyframes processingSpin {
@@ -248,6 +250,8 @@
     background: var(--accent-color);
     border-radius: 50%;
     animation: processingDots 1.4s infinite;
+    /* Enhanced visibility for light themes */
+    box-shadow: 0 0 2px var(--loading-bar-shadow, rgba(0, 0, 0, 0.2));
 }
 
 .processing-dots::before {
@@ -261,6 +265,8 @@
     background: var(--accent-color);
     border-radius: 50%;
     animation: processingDots 1.4s infinite 0.2s;
+    /* Enhanced visibility for light themes */
+    box-shadow: 0 0 2px var(--loading-bar-shadow, rgba(0, 0, 0, 0.2));
 }
 
 .processing-dots {
@@ -278,6 +284,8 @@
     background: var(--accent-color);
     border-radius: 50%;
     animation: processingDots 1.4s infinite 0.4s;
+    /* Enhanced visibility for light themes */
+    box-shadow: 0 0 2px var(--loading-bar-shadow, rgba(0, 0, 0, 0.2));
 }
 
 @keyframes processingDots {
@@ -304,6 +312,8 @@
     border: 1px solid var(--glass-border);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
+    /* Enhanced visibility for light themes */
+    box-shadow: inset 0 1px 3px var(--loading-wrapper-shadow, rgba(0, 0, 0, 0.1));
 }
 
 .loading-bar {
@@ -313,6 +323,11 @@
     transition: width 0.3s ease;
     position: relative;
     overflow: hidden;
+    /* Enhanced visibility for light themes */
+    box-shadow: 0 0 8px var(--loading-bar-shadow, rgba(0, 0, 0, 0.2));
+    border: 1px solid var(--loading-bar-border, rgba(0, 0, 0, 0.1));
+    /* Additional enhancement for light themes */
+    filter: contrast(1.1) brightness(1.05);
 }
 
 .loading-bar::before {

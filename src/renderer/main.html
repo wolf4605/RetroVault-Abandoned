@@ -152,10 +152,18 @@
                                 </div>
                                 <div class="setting-control">
                                     <select class="select-control" id="theme-select" onchange="mainPage.changeTheme(this.value)" title="Select theme">
-                                        <option value="dark">🌑 Dark Theme</option>
-                                        <option value="light">☀️ Light Theme</option>
-                                        <option value="blue-dark">🔵 Blue Dark</option>
-                                        <option value="mint-light">🌿 Mint Light</option>
+                                        <option value="midnight-dark">🌑 Midnight Dark</option>
+                                        <option value="forest-dark">🌲 Forest Dark</option>
+                                        <option value="amber-dark">🟠 Amber Dark</option>
+                                        <option value="slate-dark">⚫ Slate Dark</option>
+                                        <option value="rose-dark">🌹 Rose Dark</option>
+                                        <option value="pearl-light">⚪ Pearl Light</option>
+                                        <option value="sage-light">🌿 Sage Light</option>
+                                        <option value="sky-light">☁️ Sky Light</option>
+                                        <option value="cream-light">🥛 Cream Light</option>
+                                        <option value="lavender-light">💜 Lavender Light</option>
+                                        <option value="cyberpunk">🤖 Cyberpunk</option>
+                                        <option value="neon">✨ Neon</option>
                                     </select>
                                 </div>
                             </div>
@@ -189,6 +197,9 @@
                                 </button>
                                 <button class="btn" onclick="mainPage.resetSettings()" style="margin-left: 1rem;">
                                     <i class="fas fa-undo"></i> Reset to Defaults
+                                </button>
+                                <button class="btn" onclick="mainPage.forceReloadSettings()" style="margin-left: 1rem;">
+                                    <i class="fas fa-sync-alt"></i> Force Reload
                                 </button>
                             </div>
                         </div>
@@ -256,7 +267,7 @@
             // Update the theme stylesheet
             const themeStylesheet = document.getElementById('theme-stylesheet');
             if (themeStylesheet) {
-                themeStylesheet.href = `css/themes/${themeName}-theme.css?v=${Date.now()}`;
+                themeStylesheet.href = `css/themes/${themeName}.css?v=${Date.now()}`;
             }
         }
         
