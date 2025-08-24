@@ -10,6 +10,7 @@ class UserSettingsRequest(BaseModel):
     """Request model for updating user settings"""
     download_path: Optional[str] = None
     theme: Optional[str] = None
+    splash_theme: Optional[str] = None
     language: Optional[str] = None
     notification_duration: Optional[int] = None
     auto_check_updates: Optional[bool] = None

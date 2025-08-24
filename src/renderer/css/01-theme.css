@@ -1,6 +1,10 @@
 /* Theme Variables and Base Styles */
 /* This file contains base theme variables and imports all theme files */
 
+/* Import default themes - must be at the top */
+@import url('./themes/dark-theme.css');
+@import url('./themes/light-theme.css');
+
 /* Base theme variables (fallbacks) */
 :root {
     /* Fallback colors - these will be overridden by loaded themes */
@@ -51,10 +55,6 @@
     --scrollbar-thumb-active: #6d28d9;
     --scrollbar-border: #0d1117;
 }
-
-/* Import default themes */
-@import url('./themes/dark-theme.css');
-@import url('./themes/light-theme.css');
 
 /* Base styles */
 * {

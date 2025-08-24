@@ -489,78 +489,85 @@ class MainPage {
         const template = this.cardTemplate.content.cloneNode(true);
         const card = template.querySelector('.rom-card');
         
-        const img = card.querySelector('.rom-img');
-        const title = card.querySelector('.rom-title');
-        const platformBadge = card.querySelector('.rom-platform-badge');
-        const year = card.querySelector('.rom-year .year-text');
-        const size = card.querySelector('.rom-size .size-text');
-        const regionsContainer = card.querySelector('.rom-regions');
-        const languagesContainer = card.querySelector('.rom-languages');
-        const favoriteBtn = card.querySelector('.favorite-btn');
-        const downloadBtn = card.querySelector('.download-btn');
+        // Cache all DOM queries to avoid repeated lookups
+        const elements = {
+            img: card.querySelector('.rom-img'),
+            title: card.querySelector('.rom-title'),
+            platformBadge: card.querySelector('.rom-platform-badge'),
+            year: card.querySelector('.rom-year .year-text'),
+            size: card.querySelector('.rom-size .size-text'),
+            regionsContainer: card.querySelector('.rom-regions'),
+            languagesContainer: card.querySelector('.rom-languages'),
+            favoriteBtn: card.querySelector('.favorite-btn'),
+            downloadBtn: card.querySelector('.download-btn')
+        };
         
         // Handle image with placeholder fallback
         if (rom.image_url && rom.image_url.trim() !== '') {
-            img.src = rom.image_url;
-            img.alt = rom.name;
+            elements.img.src = rom.image_url;
+            elements.img.alt = rom.name;
         } else {
-            img.src = '../assets/placeholder.png';
-            img.alt = 'No Image';
+            elements.img.src = '../assets/placeholder.png';
+            elements.img.alt = 'No Image';
         }
         
         // Display clean name without .zip extension and region/language info
         const cleanName = this.getCleanRomName(rom.name, rom.regions, rom.languages);
-        title.textContent = cleanName;
+        elements.title.textContent = cleanName;
         
         // Set platform badge with automatic class assignment
         const platform = rom.platform || 'Unknown';
-        platformBadge.textContent = platform;
+        elements.platformBadge.textContent = platform;
         
         // Remove any existing platform badge classes
-        platformBadge.className = platformBadge.className.replace(/platform-badge-\w+/g, '');
+        elements.platformBadge.className = elements.platformBadge.className.replace(/platform-badge-\w+/g, '');
         
         // Add the appropriate platform badge class
         const platformClass = this.getPlatformBadgeClass(platform);
-        platformBadge.classList.add(platformClass);
+        elements.platformBadge.classList.add(platformClass);
         
-        year.textContent = `Year: ${rom.year || 'Unknown'}`;
-        size.textContent = `Size: ${rom.size || 'Unknown'}`;
+        elements.year.textContent = `Year: ${rom.year || 'Unknown'}`;
+        elements.size.textContent = `Size: ${rom.size || 'Unknown'}`;
         
-        // Populate regions
+        // Create regions and languages in batch
         if (rom.regions && rom.regions.length > 0) {
+            const regionFragment = document.createDocumentFragment();
             rom.regions.forEach(regionName => {
                 const regionTag = document.createElement('span');
                 regionTag.className = 'region-tag';
                 regionTag.textContent = regionName;
-                regionsContainer.appendChild(regionTag);
+                regionFragment.appendChild(regionTag);
             });
+            elements.regionsContainer.appendChild(regionFragment);
         }
         
-        // Populate languages
         if (rom.languages && rom.languages.length > 0) {
+            const languageFragment = document.createDocumentFragment();
             rom.languages.forEach(languageName => {
                 const languageTag = document.createElement('span');
                 languageTag.className = 'language-tag';
                 languageTag.textContent = languageName;
-                languagesContainer.appendChild(languageTag);
+                languageFragment.appendChild(languageTag);
             });
+            elements.languagesContainer.appendChild(languageFragment);
         }
         
         if (rom.is_favorited) {
-            favoriteBtn.classList.add('favorited');
+            elements.favoriteBtn.classList.add('favorited');
         }
         
-        favoriteBtn.setAttribute('data-rom-id', rom.id);
-        downloadBtn.setAttribute('data-rom-id', rom.id);
+        elements.favoriteBtn.setAttribute('data-rom-id', rom.id);
+        elements.downloadBtn.setAttribute('data-rom-id', rom.id);
         
-        card.style.opacity = '0';
-        card.style.transform = 'translateY(20px)';
+        // Optimize initial styling to prevent layout thrashing
+        card.style.cssText = 'opacity: 0; transform: translateY(20px); will-change: opacity, transform;';
         
-        setTimeout(() => {
+        // Use requestAnimationFrame for smooth animation
+        requestAnimationFrame(() => {
             card.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
             card.style.opacity = '1';
             card.style.transform = 'translateY(0)';
-        }, 10);
+        });
         
         return card;
     }
@@ -648,20 +655,26 @@ class MainPage {
         // Store current scroll position
         const scrollTop = this.elements.romGrid.scrollTop;
         
-        // Remove only the ROM cards, not the loading indicator
-        const romCards = this.elements.romGrid.querySelectorAll('.rom-card');
-        romCards.forEach(card => card.remove());
+        // Create a document fragment to batch DOM operations
+        const fragment = document.createDocumentFragment();
         
         // Get the currently displayed ROMs (based on current page and items per page)
         const startIndex = 0;
         const endIndex = this.currentPage * this.itemsPerPage;
         const currentRoms = this.filteredRoms.slice(startIndex, endIndex);
         
-        // Regenerate cards
+        // Create all cards in the fragment first
         currentRoms.forEach(rom => {
             const card = this.createRomCard(rom);
-            this.elements.romGrid.appendChild(card);
+            fragment.appendChild(card);
         });
+        
+        // Remove only the ROM cards, not the loading indicator
+        const romCards = this.elements.romGrid.querySelectorAll('.rom-card');
+        romCards.forEach(card => card.remove());
+        
+        // Add all new cards at once using the fragment
+        this.elements.romGrid.appendChild(fragment);
         
         // Restore scroll position
         this.elements.romGrid.scrollTop = scrollTop;
@@ -755,11 +768,95 @@ class MainPage {
         
         const view = clickedBtn.getAttribute('data-view');
         console.log('Switching to view:', view);
+        
+        // Use a more efficient approach with multiple frames to avoid blocking
+        this.switchViewWithChunking(view);
+    }
+    
+    switchViewWithChunking(view) {
+        // Step 1: Create a temporary container to prevent layout thrashing
+        const tempContainer = document.createElement('div');
+        tempContainer.style.cssText = 'position: absolute; top: -9999px; left: -9999px; visibility: hidden;';
+        tempContainer.className = `rom-grid ${view}-view`;
+        document.body.appendChild(tempContainer);
+        
+        // Step 2: Update the main grid class
         this.elements.romGrid.className = `rom-grid ${view}-view`;
         console.log('ROM grid classes:', this.elements.romGrid.className);
         
-        // Regenerate ROM cards when switching views since list view has different structure
-        this.regenerateRomCards();
+        // Step 3: Remove old cards in chunks
+        this.removeCardsInChunks(() => {
+            // Step 4: After removal is complete, add new cards in chunks
+            this.addCardsInChunks(view, () => {
+                // Step 5: Clean up temporary container
+                document.body.removeChild(tempContainer);
+            });
+        });
+    }
+    
+    removeCardsInChunks(callback) {
+        const romCards = this.elements.romGrid.querySelectorAll('.rom-card');
+        const totalCards = romCards.length;
+        const chunkSize = 5; // Remove 5 cards at a time
+        let currentIndex = 0;
+        
+        const removeChunk = () => {
+            const endIndex = Math.min(currentIndex + chunkSize, totalCards);
+            
+            for (let i = currentIndex; i < endIndex; i++) {
+                if (romCards[i]) {
+                    romCards[i].remove();
+                }
+            }
+            
+            currentIndex = endIndex;
+            
+            if (currentIndex < totalCards) {
+                // Continue with next chunk in next frame
+                requestAnimationFrame(removeChunk);
+            } else {
+                // All cards removed, call callback
+                callback();
+            }
+        };
+        
+        // Start removal process
+        requestAnimationFrame(removeChunk);
+    }
+    
+    addCardsInChunks(view, callback) {
+        // Get the currently displayed ROMs
+        const startIndex = 0;
+        const endIndex = this.currentPage * this.itemsPerPage;
+        const currentRoms = this.filteredRoms.slice(startIndex, endIndex);
+        
+        const chunkSize = 3; // Add 3 cards at a time
+        let currentIndex = 0;
+        
+        const addChunk = () => {
+            const endChunkIndex = Math.min(currentIndex + chunkSize, currentRoms.length);
+            
+            for (let i = currentIndex; i < endChunkIndex; i++) {
+                const rom = currentRoms[i];
+                const card = this.createRomCard(rom);
+                this.elements.romGrid.appendChild(card);
+            }
+            
+            currentIndex = endChunkIndex;
+            
+            if (currentIndex < currentRoms.length) {
+                // Continue with next chunk in next frame
+                requestAnimationFrame(addChunk);
+            } else {
+                // All cards added, call callback if provided
+                if (callback) {
+                    callback();
+                }
+            }
+        };
+        
+        // Start addition process
+        requestAnimationFrame(addChunk);
     }
     
     handleCardClick(e) {
@@ -1071,6 +1168,11 @@ class MainPage {
                     themeSelect.value = this.currentSettings.theme || 'dark';
                 }
                 
+                const splashThemeSelect = document.getElementById('splash-theme-select');
+                if (splashThemeSelect) {
+                    splashThemeSelect.value = this.currentSettings.splash_theme || 'dark';
+                }
+                
                 console.log('Settings loaded:', this.currentSettings);
             }
         } catch (error) {
@@ -1201,6 +1303,41 @@ class MainPage {
         } catch (error) {
             console.error('Error changing theme:', error);
             this.showNotification('Failed to change theme', 'error');
+        }
+    }
+    
+    async changeSplashTheme(splashTheme) {
+        try {
+            console.log('Changing splash theme to:', splashTheme);
+            
+            // Update current settings
+            this.currentSettings.splash_theme = splashTheme;
+            
+            // Save splash theme immediately to backend
+            const response = await this.apiService.updateUserSettings({ splash_theme: splashTheme });
+            
+            if (response && response.success) {
+                console.log('Splash theme saved to backend successfully');
+                
+                // Refresh settings in main process
+                if (window.electronAPI && window.electronAPI.refreshUserSettings) {
+                    try {
+                        await window.electronAPI.refreshUserSettings();
+                        console.log('Settings refreshed in main process');
+                    } catch (error) {
+                        console.warn('Could not refresh settings in main process:', error);
+                    }
+                }
+                
+                // Show success message
+                this.showNotification(`Splash theme changed to ${splashTheme}`, 'success');
+            } else {
+                console.error('Failed to save splash theme to backend:', response);
+                this.showNotification('Failed to save splash theme to settings', 'error');
+            }
+        } catch (error) {
+            console.error('Error changing splash theme:', error);
+            this.showNotification('Failed to change splash theme', 'error');
         }
     }
     
@@ -1430,34 +1567,82 @@ class MainPage {
         this.rebuildDatabase();
     }
     
-    showNotification(message, type = 'info') {
+    showNotification(message, type = 'info', duration = 3000) {
+        // Create notification container if it doesn't exist
+        let notificationContainer = document.getElementById('notification-container');
+        if (!notificationContainer) {
+            notificationContainer = document.createElement('div');
+            notificationContainer.id = 'notification-container';
+            notificationContainer.className = 'notification-container';
+            document.body.appendChild(notificationContainer);
+        }
+        
         const notification = document.createElement('div');
         notification.className = `notification notification-${type}`;
         notification.innerHTML = `
-            <div class="notification-content">
-                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
-                <span>${message}</span>
+            <div class="notification-header">
+                <div class="notification-content">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+                    <span>${message}</span>
+                </div>
+                <button class="notification-close" onclick="this.parentElement.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
+            <div class="notification-progress"></div>
         `;
         
-        document.body.appendChild(notification);
+        // Add to container
+        notificationContainer.appendChild(notification);
         
-        // Animate in
+        // Get the progress bar element
+        const progressBar = notification.querySelector('.notification-progress');
+        
+        // Animate in from the right side
         setTimeout(() => {
             notification.style.opacity = '1';
-            notification.style.transform = 'translateY(0)';
+            notification.style.transform = 'translateX(0)';
         }, 10);
         
-        // Remove after 3 seconds
-        setTimeout(() => {
+        // Start the progress bar animation
+        const startTime = Date.now();
+        const updateProgress = () => {
+            const elapsed = Date.now() - startTime;
+            const progress = Math.min((elapsed / duration) * 100, 100);
+            progressBar.style.width = `${progress}%`;
+            
+            if (elapsed < duration) {
+                requestAnimationFrame(updateProgress);
+            }
+        };
+        requestAnimationFrame(updateProgress);
+        
+        // Remove after duration with side transition out
+        const timeoutId = setTimeout(() => {
             notification.style.opacity = '0';
-            notification.style.transform = 'translateY(-20px)';
+            notification.style.transform = 'translateX(100%)';
             setTimeout(() => {
-                if (document.body.contains(notification)) {
-                    document.body.removeChild(notification);
+                if (notification.parentElement && notification.parentElement.contains(notification)) {
+                    notification.remove();
                 }
             }, 300);
-        }, 3000);
+        }, duration);
+        
+        // Store timeout ID for manual close
+        notification.dataset.timeoutId = timeoutId;
+        
+        // Add manual close functionality
+        const closeBtn = notification.querySelector('.notification-close');
+        closeBtn.addEventListener('click', () => {
+            clearTimeout(parseInt(notification.dataset.timeoutId));
+            notification.style.opacity = '0';
+            notification.style.transform = 'translateX(100%)';
+            setTimeout(() => {
+                if (notification.parentElement && notification.parentElement.contains(notification)) {
+                    notification.remove();
+                }
+            }, 300);
+        });
     }
     
     debounce(func, wait) {
@@ -1471,13 +1656,37 @@ class MainPage {
             timeout = setTimeout(later, wait);
         };
     }
+    
+    // Test function for enhanced notifications
+    testNotifications() {
+        console.log('Testing enhanced notification system...');
+        
+        // Test different notification types with stacking
+        this.showNotification('This is a success notification!', 'success', 5000);
+        
+        setTimeout(() => {
+            this.showNotification('This is an error notification!', 'error', 4000);
+        }, 500);
+        
+        setTimeout(() => {
+            this.showNotification('This is an info notification!', 'info', 3000);
+        }, 1000);
+        
+        setTimeout(() => {
+            this.showNotification('This is a warning notification!', 'warning', 6000);
+        }, 1500);
+    }
 }
 
-let mainPage;
+// Create mainPage instance immediately
+let mainPage = new MainPage();
+
+// Make mainPage available globally immediately
+window.mainPage = mainPage;
+
+// Notification styles are now handled by css/14-notifications.css
 
 document.addEventListener('DOMContentLoaded', async () => {
-    mainPage = new MainPage();
-    
     // Load and apply theme from backend settings
     await mainPage.loadAndApplyTheme();
     
@@ -1488,33 +1697,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
     
+    // Expose test function globally
+    window.testNotifications = () => {
+        if (mainPage && mainPage.testNotifications) {
+            mainPage.testNotifications();
+        }
+    };
+    
     // Expose apiService globally for React components
     window.apiService = mainPage.apiService;
-});
-
-const notificationStyles = `
-.notification {
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    background: #161b22;
-    border: 1px solid #30363d;
-    border-radius: 8px;
-    padding: 1rem;
-    color: #f0f6fc;
-    z-index: 1000;
-    opacity: 0;
-    transform: translateY(-20px);
-    transition: opacity 0.3s ease, transform 0.3s ease;
-    max-width: 300px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-.notification-success { border-color: #238636; background: #0d1117; }
-.notification-error { border-color: #da3633; background: #0d1117; }
-.notification-info { border-color: #58a6ff; background: #0d1117; }
-.notification-content { display: flex; align-items: center; gap: 0.5rem; }
-`;
-
-const styleSheet = document.createElement('style');
-styleSheet.textContent = notificationStyles;
-document.head.appendChild(styleSheet); 
+}); 

@@ -12,45 +12,67 @@
         // Default to midnight dark theme, but can be changed
         document.documentElement.setAttribute('data-theme', 'midnight-dark');
         
-        // Function to switch themes
-        function switchTheme(themeName) {
-            document.documentElement.setAttribute('data-theme', themeName);
-            
-            // Update the theme stylesheet
-            const themeStylesheet = document.getElementById('theme-stylesheet');
-            if (themeStylesheet) {
-                themeStylesheet.href = `css/themes/${themeName}.css?v=${Date.now()}`;
-            }
-            
-            // Determine theme type and update splash screen CSS
-            updateSplashScreen(themeName);
-        }
-        
-        // Function to update splash screen based on theme type
-        async function updateSplashScreen(themeName) {
+        // Function to switch splash theme
+        function switchSplashTheme(splashTheme) {
             try {
-                // Load the theme CSS to check its type
-                const themeResponse = await fetch(`css/themes/${themeName}.css`);
-                const themeCSS = await themeResponse.text();
-                
-                // Extract theme type from CSS
-                const themeTypeMatch = themeCSS.match(/--themeType:\s*"([^"]+)"/);
-                const themeType = themeTypeMatch ? themeTypeMatch[1] : 'dark';
-                
-                // Update splash screen stylesheet based on theme type
                 const splashStylesheet = document.getElementById('splash-stylesheet');
                 if (splashStylesheet) {
-                    if (themeType === 'light') {
+                    if (splashTheme === 'light') {
                         splashStylesheet.href = `css/splash-light.css?v=${Date.now()}`;
                         console.log('Switched to light splash screen');
                     } else {
                         splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
                         console.log('Switched to dark splash screen');
                     }
+                } else {
+                    console.warn('Splash stylesheet element not found');
                 }
             } catch (error) {
-                console.warn('Could not determine theme type, using dark splash screen:', error);
-                // Fallback to dark splash screen
+                console.error('Error switching splash theme:', error);
+            }
+        }
+        
+        // Load user settings and apply splash theme on page load
+        async function loadAndApplySplashTheme() {
+            try {
+                if (window.electronAPI && window.electronAPI.getUserSettings) {
+                    const settingsResponse = await window.electronAPI.getUserSettings();
+                    if (settingsResponse.success && settingsResponse.data && settingsResponse.data.splash_theme) {
+                        console.log('Applying user splash theme:', settingsResponse.data.splash_theme);
+                        // Determine if splash theme is light or dark
+                        const splashTheme = settingsResponse.data.splash_theme;
+                        if (splashTheme === 'light') {
+                            // Apply light splash screen
+                            const splashStylesheet = document.getElementById('splash-stylesheet');
+                            if (splashStylesheet) {
+                                splashStylesheet.href = `css/splash-light.css?v=${Date.now()}`;
+                                console.log('Applied light splash screen');
+                            }
+                        } else {
+                            // Apply dark splash screen (default)
+                            const splashStylesheet = document.getElementById('splash-stylesheet');
+                            if (splashStylesheet) {
+                                splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
+                                console.log('Applied dark splash screen');
+                            }
+                        }
+                    } else {
+                        console.log('No splash theme found in settings, using default dark splash screen');
+                        const splashStylesheet = document.getElementById('splash-stylesheet');
+                        if (splashStylesheet) {
+                            splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
+                        }
+                    }
+                } else {
+                    console.log('electronAPI not available, using default dark splash screen');
+                    const splashStylesheet = document.getElementById('splash-stylesheet');
+                    if (splashStylesheet) {
+                        splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
+                    }
+                }
+            } catch (error) {
+                console.warn('Could not load user settings for splash theme:', error);
+                // Fall back to dark splash screen
                 const splashStylesheet = document.getElementById('splash-stylesheet');
                 if (splashStylesheet) {
                     splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
@@ -58,41 +80,55 @@
             }
         }
         
-        // Load user settings and apply theme on page load
-        async function loadAndApplyTheme() {
+        // Apply splash theme when DOM is ready
+        document.addEventListener('DOMContentLoaded', loadAndApplySplashTheme);
+        
+        // Also try to apply splash theme immediately if DOM is already ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadAndApplySplashTheme);
+        } else {
+            loadAndApplySplashTheme();
+        }
+        
+        // Make splash theme switching available globally
+        window.switchSplashTheme = switchSplashTheme;
+        
+        // Add compatibility function for main process
+        window.switchTheme = function(theme) {
+            console.log('switchTheme called with theme:', theme);
+            // Convert theme to splash theme (light themes -> light splash, dark themes -> dark splash)
+            const isLightTheme = theme.includes('light') || theme === 'light';
+            const splashTheme = isLightTheme ? 'light' : 'dark';
+            switchSplashTheme(splashTheme);
+            console.log(`Theme switch requested: ${theme} -> splash theme: ${splashTheme}`);
+        };
+        
+        // Function to update splash theme setting
+        async function updateSplashThemeSetting(splashTheme) {
             try {
-                if (window.electronAPI && window.electronAPI.getUserSettings) {
-                    const settingsResponse = await window.electronAPI.getUserSettings();
-                    if (settingsResponse.success && settingsResponse.data && settingsResponse.data.theme) {
-                        console.log('Applying user theme to splash screen:', settingsResponse.data.theme);
-                        switchTheme(settingsResponse.data.theme);
+                if (window.electronAPI && window.electronAPI.updateUserSettings) {
+                    const response = await window.electronAPI.updateUserSettings({
+                        splash_theme: splashTheme
+                    });
+                    if (response.success) {
+                        console.log('Splash theme setting updated successfully:', splashTheme);
+                        return true;
                     } else {
-                        console.log('No theme found in settings, using default midnight dark theme');
-                        switchTheme('midnight-dark');
+                        console.error('Failed to update splash theme setting:', response.error);
+                        return false;
                     }
                 } else {
-                    console.log('electronAPI not available, using default midnight dark theme');
-                    switchTheme('midnight-dark');
+                    console.warn('electronAPI.updateUserSettings not available');
+                    return false;
                 }
             } catch (error) {
-                console.warn('Could not load user settings for splash screen theme:', error);
-                // Fall back to midnight dark theme
-                switchTheme('midnight-dark');
+                console.error('Error updating splash theme setting:', error);
+                return false;
             }
         }
         
-        // Apply theme when DOM is ready
-        document.addEventListener('DOMContentLoaded', loadAndApplyTheme);
-        
-        // Also try to apply theme immediately if DOM is already ready
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', loadAndApplyTheme);
-        } else {
-            loadAndApplyTheme();
-        }
-        
-        // Make theme switching available globally
-        window.switchTheme = switchTheme;
+        // Make the update function available globally
+        window.updateSplashThemeSetting = updateSplashThemeSetting;
     </script>
 </head>
 <body>
@@ -147,4 +183,5 @@
     <script type="module" src="splash.js"></script>
 </body>
 </html>
+
 

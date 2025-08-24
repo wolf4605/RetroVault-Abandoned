@@ -39,6 +39,8 @@ function createWindow() {
   } catch (error) {
     console.error('Error reading package.json for title:', error);
   }
+  
+
 
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -68,8 +70,18 @@ function createWindow() {
       try {
         // Wait a bit for the DOM to be fully ready
         setTimeout(async () => {
+          console.log('Applying theme to splash screen:', userSettings.theme);
           await mainWindow.webContents.executeJavaScript(`
-            if (window.switchTheme) {
+            console.log('Checking for theme functions...');
+            console.log('window.switchSplashTheme available:', !!window.switchSplashTheme);
+            console.log('window.switchTheme available:', !!window.switchTheme);
+            
+            if (window.switchSplashTheme) {
+              // For splash screen, we need to determine if it should be light or dark
+              const splashTheme = '${userSettings.theme}' === 'light' ? 'light' : 'dark';
+              window.switchSplashTheme(splashTheme);
+              console.log('Splash theme applied: ${userSettings.theme} -> ${splashTheme}');
+            } else if (window.switchTheme) {
               window.switchTheme('${userSettings.theme}');
               console.log('Theme applied to splash screen: ${userSettings.theme}');
             } else {
@@ -124,7 +136,12 @@ async function forceReloadApp() {
           // Wait a bit for the DOM to be fully ready
           setTimeout(async () => {
             await mainWindow.webContents.executeJavaScript(`
-              if (window.switchTheme) {
+              if (window.switchSplashTheme) {
+                // For splash screen, we need to determine if it should be light or dark
+                const splashTheme = '${userSettings.theme}' === 'light' ? 'light' : 'dark';
+                window.switchSplashTheme(splashTheme);
+                console.log('Splash theme applied after force reload: ${userSettings.theme} -> ${splashTheme}');
+              } else if (window.switchTheme) {
                 window.switchTheme('${userSettings.theme}');
                 console.log('Theme applied to splash screen after force reload: ${userSettings.theme}');
               } else {
@@ -393,6 +410,27 @@ ipcMain.handle('get-user-settings', async () => {
   }
 });
 
+// Update user settings handler
+ipcMain.handle('update-user-settings', async (event, settings) => {
+  try {
+    // Update local settings
+    userSettings = { ...userSettings, ...settings };
+    
+    // Send update to backend
+    const response = await axios.put('http://localhost:8000/api/settings/user', settings);
+    
+    if (response.data && response.data.success) {
+      console.log('User settings updated successfully:', settings);
+      return { success: true, data: response.data.data };
+    } else {
+      throw new Error('Backend update failed');
+    }
+  } catch (error) {
+    console.error('Error updating user settings:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 // Refresh user settings handler
 ipcMain.handle('refresh-user-settings', async () => {
   try {
@@ -419,5 +457,12 @@ ipcMain.handle('refresh-user-settings', async () => {
   } catch (error) {
     console.error('Error refreshing user settings:', error);
     return { success: false, error: error.message };
+  }
+});
+
+// Download progress handler
+ipcMain.handle('download-progress', (event, data) => {
+  if (mainWindow) {
+    mainWindow.webContents.send('download-progress', data);
   }
 });

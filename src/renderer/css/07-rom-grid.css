@@ -8,6 +8,9 @@
     justify-content: start;
     position: relative;
     z-index: 1;
+    /* Optimize for performance */
+    contain: layout style;
+    will-change: auto;
 }
 
 .rom-card {

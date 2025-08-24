@@ -167,6 +167,19 @@
                                     </select>
                                 </div>
                             </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-label">Splash Screen Theme</div>
+                                    <div class="setting-description">Choose the theme for the splash screen (light or dark)</div>
+                                </div>
+                                <div class="setting-control">
+                                    <select class="select-control" id="splash-theme-select" onchange="mainPage.changeSplashTheme(this.value)" title="Select splash screen theme">
+                                        <option value="dark">🌑 Dark Splash Screen</option>
+                                        <option value="light">☀️ Light Splash Screen</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Database Management -->
@@ -189,13 +202,10 @@
                             </div>
                         </div>
 
-                        <!-- Save Settings -->
+                        <!-- Settings Actions -->
                         <div class="settings-section">
                             <div style="text-align: center;">
-                                <button class="btn btn-primary" onclick="mainPage.saveSettings()" id="save-btn">
-                                    <i class="fas fa-save"></i> Save Settings
-                                </button>
-                                <button class="btn" onclick="mainPage.resetSettings()" style="margin-left: 1rem;">
+                                <button class="btn" onclick="mainPage.resetSettings()">
                                     <i class="fas fa-undo"></i> Reset to Defaults
                                 </button>
                                 <button class="btn" onclick="mainPage.forceReloadSettings()" style="margin-left: 1rem;">

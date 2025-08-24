@@ -2,6 +2,9 @@
 .rom-grid.list-view {
     grid-template-columns: 1fr !important;
     gap: 0 !important;
+    /* Optimize for performance */
+    contain: layout style;
+    will-change: auto;
 }
 
 .rom-grid.list-view .rom-card {

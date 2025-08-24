@@ -40,6 +40,8 @@ async def update_user_settings_endpoint(request: UserSettingsRequest):
             settings_dict["download_path"] = request.download_path
         if request.theme is not None:
             settings_dict["theme"] = request.theme
+        if request.splash_theme is not None:
+            settings_dict["splash_theme"] = request.splash_theme
         if request.language is not None:
             settings_dict["language"] = request.language
         if request.notification_duration is not None:
