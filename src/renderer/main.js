@@ -589,48 +589,16 @@ class MainPage {
             : '';
         
         // Create the list view HTML structure similar to test.html
-        // card.innerHTML = `
-        //     <div class="rom-image">
-        //         <img src="${imageSrc}" alt="${cleanName}" class="rom-img">
-        //         <div class="rom-platform-badge ${platformClass}">${platform}</div>
-        //     </div>
-        //     <div class="rom-info">
-        //         <div class="rom-info-content">
-        //             <div class="rom-title">${cleanName}</div>
-        //             <div class="rom-meta">
-        //                 <div class="rom-size">
-        //                     <i class="fas fa-hdd"></i>
-        //                     <span>${rom.size || 'Unknown'}</span>
-        //                 </div>
-        //                 <div class="rom-year">
-        //                     <i class="fas fa-calendar"></i>
-        //                     <span>${rom.year || 'Unknown'}</span>
-        //                 </div>
-        //             </div>
-        //             <div class="rom-regions-languages">
-        //                 ${regionsHTML}
-        //                 ${languagesHTML}
-        //             </div>
-        //         </div>
-        //     </div>
-        //     <div class="rom-overlay">
-        //         <button class="overlay-btn download-btn" data-rom-id="${rom.id}" title="Download">
-        //             <i class="fas fa-download"></i>
-        //         </button>
-        //         <button class="overlay-btn favorite-btn ${rom.is_favorited ? 'favorited' : ''}" data-rom-id="${rom.id}" title="Favorite">
-        //             <i class="fas fa-heart"></i>
-        //         </button>
-        //     </div>
-        // `;
+        
         card.innerHTML = `
         <div class="rom-card-content">
             <div class="rom-icon">
-                <i class="fas fa-gamepad"></i>
+                <img src="${imageSrc}" alt="${cleanName}" class="rom-img" onerror="this.src='../assets/placeholder.png';">
             </div>
             <div class="rom-details">
                 <div class="rom-header">
                     <h3 class="rom-title">${cleanName}</h3>
-                    <div class="rom-platform">${platform}</div>
+                    <div class="rom-platform-badge ${platformClass}">${platform}</div>
                 </div>
                 <div class="rom-meta">
                     <span class="rom-size">
@@ -643,8 +611,12 @@ class MainPage {
                     </span>
                 </div>
                 <div class="rom-tags">
-                    ${regionsHTML}
-                    ${languagesHTML}
+                    <div class="region-tags">
+                        ${regionsHTML}
+                    </div>
+                    <div class="language-tags">
+                        ${languagesHTML}
+                    </div>
                 </div>
             </div>
             <div class="rom-actions">
@@ -901,72 +873,111 @@ class MainPage {
         // remove only the parentheses that contain region/language information
         // while preserving other parentheses (like Rev1, Disc 1, etc.)
         
-        // Process from the end, removing parentheses that contain known regions/languages
-        // Keep processing until no more region/language parentheses are found
-        while (true) {
-            const lastParenPattern = /\s*\(([^)]*)\)\s*$/;
-            const lastParenMatch = cleanName.match(lastParenPattern);
+        // Process all parentheses in the name, removing those that contain region/language info
+        let previousCleanName = '';
+        while (previousCleanName !== cleanName) {
+            previousCleanName = cleanName;
             
-            if (!lastParenMatch) {
-                break;
-            }
+            // Find all parentheses in the name
+            const parenPattern = /\s*\(([^)]*)\)\s*/g;
+            let match;
             
-            const content = lastParenMatch[1].trim();
-            let shouldRemove = false;
-            
-            // Check if this parenthesis contains region/language info
-            if (Array.isArray(regions)) {
-                for (const region of regions) {
-                    if (region && content.includes(region)) {
-                        shouldRemove = true;
-                        break;
-                    }
-                }
-            }
-            
-            if (!shouldRemove && Array.isArray(languages)) {
-                for (const language of languages) {
-                    if (language && content.includes(language)) {
-                        shouldRemove = true;
-                        break;
-                    }
-                }
-            }
-            
-            // Also check for language combinations like "Fr+En"
-            if (!shouldRemove && content.includes('+')) {
-                const parts = content.split('+');
-                if (Array.isArray(languages)) {
-                    shouldRemove = parts.every(part => 
-                        languages.some(lang => lang && (part.trim() === lang || lang === part.trim()))
-                    );
-                }
-            }
-            
-            // Also check for comma-separated regions/languages like "USA, Europe"
-            if (!shouldRemove && content.includes(',')) {
-                const parts = content.split(',').map(p => p.trim());
+            while ((match = parenPattern.exec(cleanName)) !== null) {
+                const content = match[1].trim();
+                let shouldRemove = false;
+                
+                // Check if this parenthesis contains region/language info
                 if (Array.isArray(regions)) {
-                    shouldRemove = parts.every(part => 
-                        regions.some(region => region && (part === region || region === part))
-                    );
+                    for (const region of regions) {
+                        if (region && (content === region || content.includes(region))) {
+                            shouldRemove = true;
+                            break;
+                        }
+                    }
                 }
+                
                 if (!shouldRemove && Array.isArray(languages)) {
-                    shouldRemove = parts.every(part => 
-                        languages.some(lang => lang && (part === lang || lang === part))
-                    );
+                    for (const language of languages) {
+                        if (language && (content === language || content.includes(language))) {
+                            shouldRemove = true;
+                            break;
+                        }
+                    }
                 }
-            }
-            
-            if (shouldRemove) {
-                cleanName = cleanName.replace(lastParenPattern, '');
-            } else {
-                // If this parenthesis doesn't contain region/language info, stop
-                break;
+                
+                // Also check for language combinations like "Fr+En"
+                if (!shouldRemove && content.includes('+')) {
+                    const parts = content.split('+');
+                    if (Array.isArray(languages)) {
+                        shouldRemove = parts.every(part => 
+                            languages.some(lang => lang && (part.trim() === lang || lang === part.trim()))
+                        );
+                    }
+                }
+                
+                // Also check for comma-separated regions/languages like "USA, Europe" or "En,Fr,De,Es,It"
+                if (!shouldRemove && content.includes(',')) {
+                    const parts = content.split(',').map(p => p.trim());
+                    if (Array.isArray(regions)) {
+                        shouldRemove = parts.every(part => 
+                            regions.some(region => region && (part === region || region === part))
+                        );
+                    }
+                    if (!shouldRemove && Array.isArray(languages)) {
+                        shouldRemove = parts.every(part => 
+                            languages.some(lang => lang && (part === lang || lang === part))
+                        );
+                    }
+                }
+                
+                // Additional check for common region/language patterns that might not be in the arrays
+                if (!shouldRemove) {
+                    const commonRegions = ['USA', 'Europe', 'Japan', 'Asia', 'Australia', 'Brazil', 'China', 'Korea'];
+                    const commonLanguages = ['En', 'Fr', 'De', 'Es', 'It', 'Ja', 'Ko', 'Zh', 'Pt', 'Ru'];
+                    
+                    if (commonRegions.includes(content) || commonLanguages.includes(content)) {
+                        shouldRemove = true;
+                    }
+                }
+                
+                // Additional check for common ROM metadata that should be preserved
+                if (!shouldRemove) {
+                    const preservePatterns = [
+                        /^Rev\s*\d+$/i,           // Rev 1, Rev 2, etc.
+                        /^Disc\s*\d+$/i,          // Disc 1, Disc 2, etc.
+                        /^Demo$/i,                // Demo
+                        /^Kiosk$/i,               // Kiosk
+                        /^Beta$/i,                // Beta
+                        /^Alpha$/i,               // Alpha
+                        /^Proto$/i,               // Proto
+                        /^Sample$/i,              // Sample
+                        /^Unl$/i,                 // Unl (Unlicensed)
+                        /^Hack$/i,                // Hack
+                        /^Homebrew$/i,            // Homebrew
+                        /^Aftermarket$/i,         // Aftermarket
+                        /^Pirate$/i,              // Pirate
+                        /^Bootleg$/i,             // Bootleg
+                        /^Version\s*\d+$/i,       // Version 1, Version 2, etc.
+                        /^v\d+\.\d+/i,            // v1.0, v2.1, etc.
+                        /^Update\s*\d+$/i,        // Update 1, Update 2, etc.
+                        /^Patch\s*\d+$/i          // Patch 1, Patch 2, etc.
+                    ];
+                    
+                    shouldRemove = !preservePatterns.some(pattern => pattern.test(content));
+                }
+                
+                if (shouldRemove) {
+                    // Remove this specific parenthesis and its content
+                    const toRemove = match[0];
+                    cleanName = cleanName.replace(toRemove, ' ');
+                }
             }
         }
         
-        return cleanName.trim();
+        // Clean up extra spaces
+        cleanName = cleanName.replace(/\s+/g, ' ').trim();
+        
+        return cleanName;
     }
     
     getPlatformBadgeClass(platform) {
