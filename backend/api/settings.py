@@ -54,6 +54,10 @@ async def update_user_settings_endpoint(request: UserSettingsRequest):
             settings_dict["enable_logging"] = request.enable_logging
         if request.log_level is not None:
             settings_dict["log_level"] = request.log_level
+        if request.download_threads is not None:
+            settings_dict["download_threads"] = request.download_threads
+        if request.parallel_downloads is not None:
+            settings_dict["parallel_downloads"] = request.parallel_downloads
         
         if not settings_dict:
             raise HTTPException(status_code=400, detail="No valid settings to update")

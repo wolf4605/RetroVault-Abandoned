@@ -34,6 +34,13 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a href="#" class="nav-link" data-tab="downloaded" data-tooltip="Downloaded">
+                            <i class="fas fa-download"></i>
+                            <span>Downloaded</span>
+                            <span class="downloaded-count" id="downloaded-count">0</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a href="#" class="nav-link" data-tab="platforms" data-tooltip="Platforms">
                             <i class="fas fa-layer-group"></i>
                             <span>Platforms</span>
@@ -76,7 +83,26 @@
                     </div>
                 </div>
                 <div class="header-right">
+                    <!-- Download dropdown -->
+                    <div class="download-dropdown" id="download-dropdown">
+                        <button class="download-btn" id="download-btn" title="Downloads">
+                            <i class="fas fa-download"></i>
+                            <span class="download-count" id="download-count">0</span>
+                        </button>
+                        <div class="download-panel" id="download-panel">
+                            <div class="download-header">
+                                <h3>Downloads</h3>
+                                <span class="download-status" id="download-status">No active downloads</span>
+                            </div>
+                            <div class="download-list" id="download-list">
+                                <!-- Download items will be added here -->
+                            </div>
+                        </div>
+                    </div>
                     <!-- Theme selector will be dynamically added here by theme-manager.js -->
+                    
+
+                    
                 </div>
             </header>
 
@@ -124,6 +150,70 @@
                     </div>
                 </div>
 
+                <!-- Downloaded Section -->
+                <div class="content-section" id="downloaded-section" style="display: none;">
+                    <div class="downloaded-container">
+                        <h1 style="color: var(--text-primary); margin-bottom: 2rem; text-align: center;">
+                            <i class="fas fa-download"></i> Downloaded ROMs
+                        </h1>
+                        
+                        <div class="downloaded-stats">
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-number" id="completed-downloads">0</div>
+                                    <div class="stat-label">Completed</div>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-number" id="total-downloads">0</div>
+                                    <div class="stat-label">Total Downloaded</div>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-hdd"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-number" id="total-size">0 MB</div>
+                                    <div class="stat-label">Total Size</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="downloaded-roms" style="display: none;">
+                            <div class="section-header">
+                                <h3>Downloaded ROMs</h3>
+                                <div class="section-actions">
+                                    <button class="btn" onclick="mainPage.refreshDownloaded()" title="Refresh">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                    <button class="btn" onclick="mainPage.clearDownloaded()" title="Clear All">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="downloaded-grid" id="downloaded-grid">
+                                <!-- Downloaded ROM cards will be dynamically inserted here -->
+                            </div>
+                            
+                            <!-- No downloaded ROMs message -->
+                            <div class="no-downloaded" id="no-downloaded" style="display: none; text-align: center;">
+                                <i class="fas fa-download"></i>
+                                <h3 style="text-align: center;">No downloaded ROMs yet</h3>
+                                <p>Start downloading ROMs to see them here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Settings Section -->
                 <div class="content-section" id="settings-section" style="display: none;">
                     <div class="settings-container">
@@ -148,6 +238,41 @@
                                     <button class="btn" onclick="mainPage.selectDownloadPath()" style="margin-top: 0.5rem;">
                                         <i class="fas fa-folder-open"></i> Change Path
                                     </button>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-label">Download Threads</div>
+                                    <div class="setting-description">Number of concurrent connections for downloads (requires app restart)</div>
+                                </div>
+                                <div class="setting-control">
+                                    <select class="select-control" id="download-threads-select" onchange="mainPage.changeDownloadThreads(this.value)" title="Select download threads">
+                                        <option value="1">1 Thread (Very Slow)</option>
+                                        <option value="2">2 Threads (Slow)</option>
+                                        <option value="4">4 Threads (Slow)</option>
+                                        <option value="8">8 Threads (Medium)</option>
+                                        <option value="16">16 Threads (Fast - Default)</option>
+                                        <option value="32">32 Threads (Very Fast)</option>
+                                        <option value="64">64 Threads (Ultra Fast)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-label">Parallel Downloads</div>
+                                    <div class="setting-description">Maximum number of ROMs that can download simultaneously (max 6)</div>
+                                </div>
+                                <div class="setting-control">
+                                    <select class="select-control" id="parallel-downloads-select" onchange="mainPage.changeParallelDownloads(this.value)" title="Select parallel downloads">
+                                        <option value="1">1 Download (Sequential)</option>
+                                        <option value="2">2 Downloads (Default)</option>
+                                        <option value="3">3 Downloads</option>
+                                        <option value="4">4 Downloads</option>
+                                        <option value="5">5 Downloads</option>
+                                        <option value="6">6 Downloads (Maximum)</option>
+                                    </select>
                                 </div>
                             </div>
                         </div>
@@ -315,5 +440,6 @@
     </script>
     <script src="theme-manager.js"></script>
     <script type="module" src="main.js"></script>
+    <script src="download-manager.js"></script>
 </body>
 </html>

@@ -38,11 +38,11 @@
     font-size: 0.7rem;
     padding: 0.2rem 0.4rem;
     border-radius: 10px;
-    margin-left: auto;
     min-width: 18px;
     text-align: center;
     font-weight: 600;
     line-height: 1;
+    margin-left: 0.5rem;
 }
 
 .sidebar.collapsed .favorites-count {

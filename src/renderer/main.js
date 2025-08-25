@@ -291,6 +291,9 @@ class MainPage {
                     case 'favorites':
                         this.showFavoritesSection();
                         break;
+                    case 'downloaded':
+                        this.showDownloadedSection();
+                        break;
                     case 'platforms':
                         // TODO: Implement platforms functionality
                         break;
@@ -835,7 +838,7 @@ class MainPage {
     
 
     
-    handleCardClick(e) {
+    async handleCardClick(e) {
         const target = e.target.closest('button');
         if (!target) return;
         
@@ -845,7 +848,11 @@ class MainPage {
         if (target.classList.contains('favorite-btn')) {
             this.toggleFavorite(romId, target);
         } else if (target.classList.contains('download-btn')) {
-            this.downloadRom(romId);
+            try {
+                await this.downloadRom(romId);
+            } catch (error) {
+                console.error('downloadRom failed with error:', error);
+            }
         }
     }
     
@@ -876,6 +883,44 @@ class MainPage {
         } catch (error) {
             console.error('Failed to toggle favorite:', error);
             this.showNotification('Failed to update favorite status', 'error');
+        }
+    }
+    
+    async downloadRom(romId) {
+        try {
+            // Find the ROM data
+            const rom = this.allRoms.find(r => r.id === romId) || 
+                       this.filteredRoms.find(r => r.id === romId) ||
+                       this.favoriteRoms.find(r => r.id === romId);
+            
+            if (!rom) {
+                this.showNotification('ROM not found', 'error');
+                return;
+            }
+            
+            // Check if download manager is available
+            if (!window.downloadManager) {
+                console.error('Download manager not available');
+                this.showNotification('Download manager not available', 'error');
+                return;
+            }
+            
+            // Add to download queue
+            const downloadId = await window.downloadManager.downloadROM(rom);
+            
+            // Update the download button to show it's queued
+            const downloadBtn = document.querySelector(`[data-rom-id="${romId}"].download-btn`);
+            if (downloadBtn) {
+                downloadBtn.classList.add('queued');
+                downloadBtn.innerHTML = '<i class="fas fa-clock"></i>';
+                downloadBtn.title = 'Queued for download';
+            }
+            
+            // Notification is already shown by download manager
+            
+        } catch (error) {
+            console.error('Failed to add ROM to download queue:', error);
+            this.showNotification('Failed to add ROM to download queue', 'error');
         }
     }
     
@@ -981,19 +1026,7 @@ class MainPage {
         }
     }
     
-    async downloadRom(romId) {
-        try {
-            this.showNotification('Starting download...', 'info');
-            
-            setTimeout(() => {
-                this.showNotification('Download completed!', 'success');
-            }, 2000);
-            
-        } catch (error) {
-            console.error('Failed to download ROM:', error);
-            this.showNotification('Download failed', 'error');
-        }
-    }
+
     
     resetPagination() {
         this.currentPage = 1;
@@ -1257,6 +1290,25 @@ class MainPage {
         await this.loadFavoriteRoms();
     }
     
+    showDownloadedSection() {
+        const romSection = document.getElementById('rom-section');
+        const settingsSection = document.getElementById('settings-section');
+        const downloadedSection = document.getElementById('downloaded-section');
+        const viewToggle = document.querySelector('.view-toggle');
+        
+        if (settingsSection) settingsSection.style.display = 'none';
+        if (romSection) romSection.style.display = 'none';
+        if (downloadedSection) downloadedSection.style.display = 'block';
+        
+        // Hide view toggle when downloaded section is active
+        if (viewToggle) {
+            viewToggle.style.display = 'none';
+        }
+        
+        // Load downloaded ROMs data
+        this.loadDownloadedRoms();
+    }
+    
     async loadSettings() {
         try {
             // First try to get settings from main process (faster)
@@ -1302,6 +1354,18 @@ class MainPage {
                 const viewPreferenceSelect = document.getElementById('view-preference-select');
                 if (viewPreferenceSelect) {
                     viewPreferenceSelect.value = this.currentSettings.view_preference || 'grid';
+                }
+                
+                // Update download threads selector
+                const downloadThreadsSelect = document.getElementById('download-threads-select');
+                if (downloadThreadsSelect) {
+                    downloadThreadsSelect.value = this.currentSettings.download_threads || '16';
+                }
+                
+                // Update parallel downloads selector
+                const parallelDownloadsSelect = document.getElementById('parallel-downloads-select');
+                if (parallelDownloadsSelect) {
+                    parallelDownloadsSelect.value = this.currentSettings.parallel_downloads || '2';
                 }
                 
 
@@ -1488,6 +1552,87 @@ class MainPage {
         } catch (error) {
             console.error('Error changing view preference:', error);
             this.showNotification('Failed to change view preference', 'error');
+        }
+    }
+    
+    async changeDownloadThreads(threadCount) {
+        try {
+            const threads = parseInt(threadCount);
+            
+            // Update current settings
+            this.currentSettings.download_threads = threads;
+            
+            // Save download threads immediately to backend
+            const response = await this.apiService.updateUserSettings({ download_threads: threads });
+            
+            if (response && response.success) {
+                this.showNotification(`Download threads changed to ${threads}. App restart required for changes to take effect.`, 'warning');
+                
+                // Show restart prompt after a delay
+                setTimeout(() => {
+                    if (confirm(`Download threads have been changed to ${threads}. Would you like to restart the app now to apply the changes?`)) {
+                        this.restartApp();
+                    }
+                }, 2000);
+            } else {
+                console.error('Failed to save download threads to backend:', response);
+                this.showNotification('Failed to save download threads to settings', 'error');
+            }
+        } catch (error) {
+            console.error('Error changing download threads:', error);
+            this.showNotification('Failed to change download threads', 'error');
+        }
+    }
+    
+    async changeParallelDownloads(downloadCount) {
+        try {
+            const downloads = parseInt(downloadCount);
+            
+            // Validate the value
+            if (downloads < 1 || downloads > 6) {
+                this.showNotification('Parallel downloads must be between 1 and 6', 'error');
+                return;
+            }
+            
+            // Update current settings
+            this.currentSettings.parallel_downloads = downloads;
+            
+            // Save parallel downloads immediately to backend
+            const response = await this.apiService.updateUserSettings({ parallel_downloads: downloads });
+            
+            if (response && response.success) {
+                console.log('🔄 Parallel downloads setting saved:', downloads);
+                this.showNotification(`Parallel downloads changed to ${downloads}. App restart required for changes to take effect.`, 'warning');
+                
+                // Show restart prompt after a delay
+                setTimeout(() => {
+                    if (confirm(`Parallel downloads have been changed to ${downloads}. Would you like to restart the app now to apply the changes?`)) {
+                        console.log('🔄 User confirmed app restart for parallel downloads setting');
+                        this.restartApp();
+                    } else {
+                        console.log('⚠️ User declined app restart - parallel downloads setting will not take effect until next restart');
+                    }
+                }, 2000);
+            } else {
+                console.error('Failed to save parallel downloads to backend:', response);
+                this.showNotification('Failed to save parallel downloads to settings', 'error');
+            }
+        } catch (error) {
+            console.error('Error changing parallel downloads:', error);
+            this.showNotification('Failed to change parallel downloads', 'error');
+        }
+    }
+    
+    async restartApp() {
+        try {
+            if (window.electronAPI && window.electronAPI.restartFullApp) {
+                await window.electronAPI.restartFullApp();
+            } else {
+                this.showNotification('Restart functionality not available', 'error');
+            }
+        } catch (error) {
+            console.error('Error restarting app:', error);
+            this.showNotification('Failed to restart app', 'error');
         }
     }
     
@@ -1882,6 +2027,177 @@ class MainPage {
         setTimeout(() => {
             this.showNotification('This is a warning notification!', 'warning', 6000);
         }, 1500);
+    }
+    
+    // Downloaded ROMs Methods
+    loadDownloadedRoms() {
+        try {
+            // Get downloaded ROMs from download manager
+            if (window.downloadManager) {
+                const downloadedRoms = window.downloadManager.getAllDownloads().filter(download => 
+                    download.status === 'completed'
+                );
+                
+                this.updateDownloadedStats(downloadedRoms);
+                this.renderDownloadedRoms(downloadedRoms);
+                this.updateDownloadedCount(downloadedRoms.length);
+            } else {
+                console.warn('Download manager not available');
+                this.showEmptyDownloadedState();
+            }
+        } catch (error) {
+            console.error('Error loading downloaded ROMs:', error);
+            this.showEmptyDownloadedState();
+        }
+    }
+    
+    updateDownloadedStats(downloadedRoms) {
+        const completedDownloads = document.getElementById('completed-downloads');
+        const totalDownloads = document.getElementById('total-downloads');
+        const totalSize = document.getElementById('total-size');
+        
+        if (completedDownloads) {
+            completedDownloads.textContent = downloadedRoms.length;
+        }
+        
+        if (totalDownloads) {
+            totalDownloads.textContent = downloadedRoms.length;
+        }
+        
+        if (totalSize) {
+            const totalSizeBytes = downloadedRoms.reduce((sum, rom) => {
+                return sum + (rom.totalSizeBytes || 0);
+            }, 0);
+            totalSize.textContent = this.formatBytes(totalSizeBytes);
+        }
+    }
+    
+    renderDownloadedRoms(downloadedRoms) {
+        const downloadedGrid = document.getElementById('downloaded-grid');
+        const noDownloaded = document.getElementById('no-downloaded');
+        const downloadedRomsSection = document.querySelector('.downloaded-roms');
+        
+        if (!downloadedGrid) return;
+        
+        // Keep the downloaded ROMs section hidden by default
+        if (downloadedRomsSection) {
+            downloadedRomsSection.style.display = 'none';
+        }
+        
+        if (downloadedRoms.length === 0) {
+            downloadedGrid.style.display = 'none';
+            if (noDownloaded) noDownloaded.style.display = 'block';
+            return;
+        }
+        
+        downloadedGrid.style.display = 'grid';
+        if (noDownloaded) noDownloaded.style.display = 'none';
+        
+        downloadedGrid.innerHTML = '';
+        
+        downloadedRoms.forEach(rom => {
+            const romCard = this.createDownloadedRomCard(rom);
+            downloadedGrid.appendChild(romCard);
+        });
+    }
+    
+    createDownloadedRomCard(rom) {
+        const card = document.createElement('div');
+        card.className = 'downloaded-rom-card';
+        
+        const downloadDate = rom.endTime ? new Date(rom.endTime).toLocaleDateString() : 'Unknown';
+        const size = rom.totalSize || 'Unknown size';
+        
+        card.innerHTML = `
+            <div class="downloaded-rom-image">
+                <div class="placeholder">
+                    <i class="fas fa-gamepad"></i>
+                </div>
+                <div class="downloaded-rom-badge">Downloaded</div>
+            </div>
+            <div class="downloaded-rom-info">
+                <h4 class="downloaded-rom-title" title="${rom.filename}">${rom.filename}</h4>
+                <div class="downloaded-rom-details">
+                    <span class="downloaded-rom-size">${size}</span>
+                    <span class="downloaded-rom-date">${downloadDate}</span>
+                </div>
+                <div class="downloaded-rom-actions">
+                    <button class="btn" onclick="mainPage.openDownloadLocation('${rom.filename}')" title="Open Location">
+                        <i class="fas fa-folder-open"></i> Open
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        return card;
+    }
+    
+    showEmptyDownloadedState() {
+        const downloadedGrid = document.getElementById('downloaded-grid');
+        const noDownloaded = document.getElementById('no-downloaded');
+        
+        if (downloadedGrid) downloadedGrid.style.display = 'none';
+        if (noDownloaded) noDownloaded.style.display = 'block';
+        
+        // Reset stats
+        this.updateDownloadedStats([]);
+        this.updateDownloadedCount(0);
+    }
+    
+    updateDownloadedCount(count) {
+        const downloadedCount = document.getElementById('downloaded-count');
+        if (downloadedCount) {
+            if (count > 0) {
+                downloadedCount.textContent = count;
+                downloadedCount.classList.remove('hidden');
+            } else {
+                downloadedCount.classList.add('hidden');
+            }
+        }
+    }
+    
+    refreshDownloaded() {
+        this.loadDownloadedRoms();
+        this.showNotification('Downloaded ROMs refreshed', 'success');
+    }
+    
+    clearDownloaded() {
+        if (confirm('Are you sure you want to clear all downloaded ROMs from the list? This will not delete the actual files.')) {
+            if (window.downloadManager) {
+                window.downloadManager.clearCompletedDownloads();
+                this.loadDownloadedRoms();
+                this.showNotification('Downloaded ROMs cleared', 'success');
+            }
+        }
+    }
+    
+    openDownloadLocation(filename) {
+        // This would open the file location in the file explorer
+        // For now, just show a notification
+        this.showNotification(`Opening location for ${filename}`, 'info');
+    }
+    
+    removeDownloadedRom(romId) {
+        if (confirm('Are you sure you want to remove this ROM from the downloaded list?')) {
+            if (window.downloadManager) {
+                // Remove from download manager
+                const downloads = window.downloadManager.getAllDownloads();
+                const download = downloads.find(d => d.id === romId);
+                if (download) {
+                    downloads.delete(romId);
+                    this.loadDownloadedRoms();
+                    this.showNotification('ROM removed from downloaded list', 'success');
+                }
+            }
+        }
+    }
+    
+    formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     }
 }
 

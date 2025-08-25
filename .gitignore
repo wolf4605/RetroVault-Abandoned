@@ -8,5 +8,8 @@ dist
 *test*
 
 data/
-settings.enc
+Settings.enc
 .hintrc
+
+aria2.session
+downloads/

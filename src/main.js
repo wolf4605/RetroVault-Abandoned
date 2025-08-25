@@ -4,9 +4,24 @@ const axios = require('axios');
 const { spawn } = require('child_process');
 const fs = require('fs');
 
+// Import aria2.js with error handling
+let Aria2;
+try {
+  Aria2 = require('aria2');
+  console.log('aria2.js library loaded successfully');
+} catch (error) {
+  console.error('Failed to load aria2.js library:', error);
+  Aria2 = null;
+}
+
 let mainWindow;
 let backendProcess = null;
 let userSettings = null;
+let processes = new Map(); // Global processes map for aria2c
+let aria2Process = null; // aria2 background process
+let aria2Client = null; // aria2.js client
+let downloadThreads = 16; // Default thread count
+let aria2DebugMode = false; // Toggle for aria2 debug output
 
 // Function to load user settings from backend
 async function loadUserSettings() {
@@ -14,6 +29,10 @@ async function loadUserSettings() {
     const response = await axios.get('http://localhost:8000/api/settings/user');
     if (response.data && response.data.success) {
       userSettings = response.data.data;
+      // Update download threads from user settings
+      if (userSettings.download_threads) {
+        downloadThreads = userSettings.download_threads;
+      }
       return userSettings;
     }
   } catch (error) {
@@ -25,8 +44,10 @@ async function loadUserSettings() {
       view_preference: 'grid',
       download_path: path.join(app.getPath('downloads'), 'ROMs'),
       language: 'en',
-      notification_duration: 5000
+      notification_duration: 5000,
+      download_threads: 16
     };
+    downloadThreads = 16;
     return userSettings;
   }
 }
@@ -199,6 +220,8 @@ function forceReloadAppWithBackend() {
 
 
 app.whenReady().then(async () => {
+  console.log('Electron app is ready');
+  
   // Start backend server first
   startBackendServer();
   
@@ -207,9 +230,16 @@ app.whenReady().then(async () => {
     try {
       await loadUserSettings();
       console.log('User settings loaded:', userSettings);
+      console.log('Download threads after loading settings:', downloadThreads);
+      console.log('Download path after loading settings:', userSettings.download_path);
     } catch (error) {
       console.warn('Could not load user settings, using defaults:', error);
     }
+    
+    // Start aria2 service
+    console.log('Starting aria2 service in app initialization...');
+    await startAria2Service();
+    console.log('aria2 service startup completed');
     
     // Create window after settings are loaded
     createWindow();
@@ -217,6 +247,8 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => {
+  stopAria2Service();
+  
   if (process.platform !== 'darwin') {
     app.quit();
   }
@@ -229,6 +261,7 @@ app.on('activate', () => {
 });
 
 app.on('before-quit', () => {
+  stopAria2Service();
   if (backendProcess) {
     backendProcess.kill();
   }
@@ -279,6 +312,52 @@ ipcMain.handle('select-download-directory', async () => {
     return result.filePaths[0];
   }
   return null;
+});
+
+// Get default download path handler
+ipcMain.handle('get-default-download-path', async () => {
+  try {
+    const defaultPath = path.join(app.getPath('downloads'), 'ROMs');
+    
+    // Ensure the directory exists
+    const fs = require('fs');
+    if (!fs.existsSync(defaultPath)) {
+      fs.mkdirSync(defaultPath, { recursive: true });
+    }
+    
+    return { success: true, path: defaultPath };
+  } catch (error) {
+    console.error('Error getting default download path:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// Ensure directory exists handler
+ipcMain.handle('ensure-directory-exists', async (event, dirPath) => {
+  try {
+    const fs = require('fs');
+    if (!fs.existsSync(dirPath)) {
+      fs.mkdirSync(dirPath, { recursive: true });
+      console.log('Created directory:', dirPath);
+    }
+    return { success: true };
+  } catch (error) {
+    console.error('Error ensuring directory exists:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// Check file exists handler
+ipcMain.handle('check-file-exists', async (event, filePath) => {
+  try {
+    const fs = require('fs');
+    const exists = fs.existsSync(filePath);
+    console.log('File exists check:', filePath, '->', exists);
+    return { success: true, exists: exists };
+  } catch (error) {
+    console.error('Error checking file exists:', error);
+    return { success: false, error: error.message };
+  }
 });
 
 ipcMain.handle('api-request', async (event, { method, endpoint, data }) => {
@@ -412,9 +491,8 @@ ipcMain.handle('force-reload', () => {
 // Get user settings handler
 ipcMain.handle('get-user-settings', async () => {
   try {
-    if (!userSettings) {
-      await loadUserSettings();
-    }
+    // Always refresh settings from backend to ensure we have the latest values
+    await loadUserSettings();
     return { success: true, data: userSettings };
   } catch (error) {
     console.error('Error getting user settings:', error);
@@ -476,5 +554,401 @@ ipcMain.handle('refresh-user-settings', async () => {
 ipcMain.handle('download-progress', (event, data) => {
   if (mainWindow) {
     mainWindow.webContents.send('download-progress', data);
+  }
+});
+
+// Process management for aria2c
+ipcMain.handle('spawn-process', async (event, command, args) => {
+  try {
+    const fullPath = path.isAbsolute(command) ? command : path.join(__dirname, '..', command);
+    
+    const childProcess = spawn(fullPath, args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      shell: false
+    });
+    
+    // Store process reference for later use
+    const processId = childProcess.pid;
+    processes.set(processId, childProcess);
+    
+    // Set up event listeners
+    childProcess.stdout.on('data', (data) => {
+      event.sender.send('process-data', { processId, data: data.toString() });
+    });
+    
+    childProcess.stderr.on('data', (data) => {
+      event.sender.send('process-data', { processId, data: data.toString() });
+    });
+    
+    childProcess.on('close', (code) => {
+      event.sender.send('process-close', { processId, code });
+      processes.delete(processId);
+    });
+    
+    childProcess.on('error', (error) => {
+      event.sender.send('process-error', { processId, error: error.message });
+      processes.delete(processId);
+    });
+    
+    return { success: true, processId: processId };
+  } catch (error) {
+    console.error('Error spawning process:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('kill-process', async (event, processId) => {
+  try {
+    const childProcess = processes.get(processId);
+    if (childProcess) {
+      childProcess.kill('SIGTERM');
+      processes.delete(processId);
+      return { success: true };
+    } else {
+      // Fallback: try to kill by PID
+      const { exec } = require('child_process');
+      
+      if (process.platform === 'win32') {
+        exec(`taskkill /PID ${processId} /F`, (error) => {
+          if (error) {
+            console.error('Error killing process:', error);
+          }
+        });
+      } else {
+        exec(`kill -9 ${processId}`, (error) => {
+          if (error) {
+            console.error('Error killing process:', error);
+          }
+        });
+      }
+      
+      return { success: true };
+    }
+  } catch (error) {
+    console.error('Error killing process:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// aria2 Service Management
+function setAria2DebugMode(enabled) {
+  aria2DebugMode = enabled;
+  console.log(`aria2 debug mode: ${enabled ? 'enabled' : 'disabled'}`);
+}
+
+async function startAria2Service() {
+  try {
+    console.log('Starting aria2 service...');
+    
+    // Check if aria2.js library is available
+    if (!Aria2) {
+      throw new Error('aria2.js library is not available');
+    }
+    
+    // Get absolute path to aria2c.exe in bin folder
+    const aria2cPath = path.join(__dirname, 'bin', 'aria2c.exe');
+    console.log('aria2c path:', aria2cPath);
+    
+    // Check if aria2c.exe exists
+    if (!fs.existsSync(aria2cPath)) {
+      throw new Error(`aria2c.exe not found at: ${aria2cPath}`);
+    }
+    
+    // Create empty session file if it doesn't exist
+    const sessionFile = path.join(__dirname, '..', 'aria2.session');
+    if (!fs.existsSync(sessionFile)) {
+      fs.writeFileSync(sessionFile, '');
+      console.log('Created empty aria2.session file');
+    }
+    
+    // Start aria2 as background process with RPC enabled
+    const aria2Args = [
+      '--enable-rpc',
+      '--rpc-listen-all=false',  // only localhost
+      '--rpc-listen-port=6800',  // default port
+      '--rpc-allow-origin-all',  // allow frontend
+      '--save-session=aria2.session',
+      '--input-file=aria2.session',
+      '--continue=true',         // resume downloads
+      `--max-concurrent-downloads=${userSettings.parallel_downloads || 2}`,
+      `--max-connection-per-server=${downloadThreads}`,
+      '--save-session-interval=10',
+      '--min-split-size=1M',
+      `--split=${downloadThreads}`,
+      '--max-tries=3',
+      '--retry-wait=3',
+      '--timeout=30',
+      '--connect-timeout=30',
+      '--no-conf',               // Don't load config file
+      `--dir=${userSettings.download_path || path.join(app.getPath('downloads'), 'ROMs')}`  // Use download path from settings
+    ];
+    
+    console.log('Starting aria2c with args:', aria2Args);
+    console.log('Using download threads:', downloadThreads);
+    console.log('Using parallel downloads:', userSettings.parallel_downloads || 2);
+    console.log('Using download path:', userSettings.download_path || path.join(app.getPath('downloads'), 'ROMs'));
+    
+    aria2Process = spawn(aria2cPath, aria2Args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      shell: false,
+      cwd: path.join(__dirname, '..') // Set working directory to app root
+    });
+    
+            aria2Process.stdout.on('data', (data) => {
+          const output = data.toString().trim();
+          if (output) {
+            console.log(`aria2c: ${output}`);
+          }
+        });
+        
+        aria2Process.stderr.on('data', (data) => {
+          const output = data.toString().trim();
+          if (output) {
+            console.error(`aria2c error: ${output}`);
+          }
+        });
+    
+    aria2Process.on('close', (code) => {
+      console.log(`aria2c exited with code ${code}`);
+      aria2Process = null;
+      aria2Client = null;
+    });
+    
+    aria2Process.on('error', (error) => {
+      console.error('aria2 process error:', error);
+      aria2Process = null;
+      aria2Client = null;
+    });
+    
+    // Wait for aria2 to start
+    console.log('Waiting for aria2 to start...');
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
+    // Check if process is still running
+    if (!aria2Process || aria2Process.killed) {
+      throw new Error('aria2 process failed to start or was killed');
+    }
+    
+    console.log('aria2 process started successfully, PID:', aria2Process.pid);
+    
+    console.log('Initializing aria2.js client...');
+    
+    // Initialize aria2.js client
+    aria2Client = new Aria2({
+      host: 'localhost',
+      port: 6800,
+      secure: false,
+      secret: '',
+      path: '/jsonrpc'
+    });
+    
+    // Open websocket connection
+    await aria2Client.open();
+    console.log('✅ Connected to aria2c via aria2.js');
+    
+    // Test connection
+    const version = await aria2Client.getVersion();
+    console.log('aria2 version:', version);
+    console.log('aria2 service started successfully');
+    
+    // Set up before-quit handler to save aria2 session
+    app.on('before-quit', async (event) => {
+      if (!aria2Client) return;
+
+      event.preventDefault(); // stop Electron from quitting immediately
+      try {
+        console.log('🔄 Saving aria2 session before quit...');
+        await aria2Client.call('saveSession');
+        console.log('✅ aria2 session saved');
+      } catch (err) {
+        console.error('⚠️ Failed to save aria2 session:', err);
+      } finally {
+        app.exit(); // now actually quit
+      }
+    });
+    
+  } catch (error) {
+    console.error('Failed to start aria2 service:', error);
+    aria2Process = null;
+    aria2Client = null;
+    
+    // Log detailed error information
+    console.error('aria2 service startup failed. This will disable download functionality.');
+    console.error('Error details:', error.message);
+    console.error('Stack trace:', error.stack);
+  }
+}
+
+function stopAria2Service() {
+  if (aria2Process) {
+    console.log('Stopping aria2 service...');
+    aria2Process.kill('SIGTERM');
+    aria2Process = null;
+    aria2Client = null;
+  }
+}
+
+// aria2 IPC handlers
+ipcMain.handle('aria2-add-download', async (event, { url, filename, downloadPath }) => {
+  try {
+    if (!aria2Client) {
+      throw new Error('aria2 service is not available. Please restart the application.');
+    }
+    
+    const options = {
+      dir: downloadPath,
+      out: filename,
+      continue: true
+    };
+    
+    const gid = await aria2Client.addUri([url], options);
+    console.log('Added download to aria2:', gid);
+    
+    return { success: true, gid: gid };
+  } catch (error) {
+    console.error('Failed to add download to aria2:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('aria2-get-status', async (event, { gid }) => {
+  try {
+    if (!aria2Client) {
+      throw new Error('aria2 service is not available. Please restart the application.');
+    }
+    
+    // Ensure gid is a string
+    const gidString = String(gid);
+    const status = await aria2Client.tellStatus(gidString);
+    return { success: true, status: status };
+  } catch (error) {
+    console.error('Failed to get aria2 status:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('aria2-pause-download', async (event, { gid }) => {
+  try {
+    if (!aria2Client) {
+      throw new Error('aria2 service is not available. Please restart the application.');
+    }
+    
+    // Ensure gid is a string
+    const gidString = String(gid);
+    await aria2Client.pause(gidString);
+    console.log('Paused download:', gidString);
+    
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to pause download:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('aria2-resume-download', async (event, { gid }) => {
+  try {
+    if (!aria2Client) {
+      throw new Error('aria2 service is not available. Please restart the application.');
+    }
+    
+    // Ensure gid is a string
+    const gidString = String(gid);
+    await aria2Client.unpause(gidString);
+    console.log('Resumed download:', gidString);
+    
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to resume download:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('aria2-remove-download', async (event, { gid }) => {
+  try {
+    if (!aria2Client) {
+      throw new Error('aria2 service is not available. Please restart the application.');
+    }
+    
+    // Ensure gid is a string
+    const gidString = String(gid);
+    await aria2Client.remove(gidString);
+    console.log('Removed download:', gidString);
+    
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to remove download:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('aria2-get-active-downloads', async () => {
+  try {
+    if (!aria2Client) {
+      throw new Error('aria2 service is not available. Please restart the application.');
+    }
+    
+    const downloads = await aria2Client.tellActive();
+    return { success: true, downloads: downloads };
+  } catch (error) {
+    console.error('Failed to get active downloads:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('aria2-get-waiting-downloads', async () => {
+  try {
+    if (!aria2Client) {
+      throw new Error('aria2 service is not available. Please restart the application.');
+    }
+    
+    const downloads = await aria2Client.tellWaiting(0, 1000);
+    return { success: true, downloads: downloads };
+  } catch (error) {
+    console.error('Failed to get waiting downloads:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('aria2-tell-status', async (event, gid) => {
+  try {
+    if (!aria2Client) {
+      throw new Error('aria2 service is not available. Please restart the application.');
+    }
+    
+    // Ensure gid is a string
+    const gidString = String(gid);
+    const result = await aria2Client.tellStatus(gidString, ['gid', 'status', 'completedLength', 'totalLength', 'files']);
+    return { success: true, download: result };
+  } catch (error) {
+    console.error('aria2 tellStatus error:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// Test aria2 connection
+ipcMain.handle('aria2-test-connection', async () => {
+  try {
+    console.log('aria2 test connection requested');
+    console.log('aria2Client available:', !!aria2Client);
+    console.log('aria2Process available:', !!aria2Process);
+    
+    if (!aria2Client) {
+      console.log('aria2 client not available, checking process...');
+      if (!aria2Process) {
+        console.log('aria2 process not available');
+        return { success: false, error: 'aria2 service is not available' };
+      } else {
+        console.log('aria2 process available but client not initialized');
+        return { success: false, error: 'aria2 client not initialized' };
+      }
+    }
+    
+    console.log('Testing aria2 connection...');
+    const version = await aria2Client.getVersion();
+    console.log('aria2 version retrieved:', version);
+    return { success: true, version: version };
+  } catch (error) {
+    console.error('aria2 connection test failed:', error);
+    return { success: false, error: error.message };
   }
 });

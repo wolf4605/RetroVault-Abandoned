@@ -17,6 +17,8 @@ class UserSettingsRequest(BaseModel):
     auto_check_updates: Optional[bool] = None
     enable_logging: Optional[bool] = None
     log_level: Optional[str] = None
+    download_threads: Optional[int] = None
+    parallel_downloads: Optional[int] = None
 
 class UserSettingsResponse(BaseModel):
     """Response model for user settings"""

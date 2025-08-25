@@ -6,7 +6,7 @@
 class ThemeManager {
     constructor() {
         this.themes = new Map();
-        this.currentTheme = 'midnight-dark';
+        this.currentTheme = 'forest-dark';
         this.themeDropdown = null;
         this.themeContainer = null;
         this.init();
@@ -14,13 +14,19 @@ class ThemeManager {
 
     async init() {
         try {
+            // Always load fallback themes first as a safety net
+            this.loadFallbackThemes();
+            
+            // Then try to load additional themes
             await this.loadThemes();
             this.setupThemeSelector();
             this.loadSavedTheme();
         } catch (error) {
             console.error('Error initializing theme manager:', error);
-            // Try to continue with fallback themes
-            await this.loadFallbackThemes();
+            // Ensure we have at least fallback themes
+            if (this.themes.size === 0) {
+                this.loadFallbackThemes();
+            }
             this.setupThemeSelector();
             this.loadSavedTheme();
         }
@@ -110,10 +116,22 @@ class ThemeManager {
      * Load fallback themes if the main loading fails
      */
     async loadFallbackThemes() {
-
-        
-        // Create basic fallback themes
+        // Create fallback themes for all available theme files
         const fallbackThemes = [
+            {
+                id: 'forest-dark',
+                type: 'dark',
+                name: 'Forest Dark',
+                description: 'Natural green tones with dark background',
+                cssContent: '[data-theme="forest-dark"] { --bg-primary: #0a0f0a; --text-primary: #e8f5e8; }'
+            },
+            {
+                id: 'amber-dark',
+                type: 'dark',
+                name: 'Amber Dark',
+                description: 'Warm amber tones with dark background',
+                cssContent: '[data-theme="amber-dark"] { --bg-primary: #1a0f00; --text-primary: #fff3e0; }'
+            },
             {
                 id: 'midnight-dark',
                 type: 'dark',
@@ -127,14 +145,68 @@ class ThemeManager {
                 name: 'Slate Dark',
                 description: 'Cool slate grays with modern sophistication',
                 cssContent: '[data-theme="slate-dark"] { --bg-primary: #0f172a; --text-primary: #f1f5f9; }'
+            },
+            {
+                id: 'rose-dark',
+                type: 'dark',
+                name: 'Rose Dark',
+                description: 'Elegant rose tones with dark background',
+                cssContent: '[data-theme="rose-dark"] { --bg-primary: #1a0a0f; --text-primary: #ffe8f0; }'
+            },
+            {
+                id: 'cyberpunk',
+                type: 'dark',
+                name: 'Cyberpunk',
+                description: 'Futuristic neon cyberpunk theme',
+                cssContent: '[data-theme="cyberpunk"] { --bg-primary: #0a0a0a; --text-primary: #00ff00; }'
+            },
+            {
+                id: 'neon',
+                type: 'dark',
+                name: 'Neon',
+                description: 'Bright neon colors on dark background',
+                cssContent: '[data-theme="neon"] { --bg-primary: #000000; --text-primary: #ff00ff; }'
+            },
+            {
+                id: 'pearl-light',
+                type: 'light',
+                name: 'Pearl Light',
+                description: 'Soft pearl white theme',
+                cssContent: '[data-theme="pearl-light"] { --bg-primary: #fafafa; --text-primary: #333333; }'
+            },
+            {
+                id: 'sage-light',
+                type: 'light',
+                name: 'Sage Light',
+                description: 'Calming sage green theme',
+                cssContent: '[data-theme="sage-light"] { --bg-primary: #f0f5f0; --text-primary: #2d4a2d; }'
+            },
+            {
+                id: 'sky-light',
+                type: 'light',
+                name: 'Sky Light',
+                description: 'Bright sky blue theme',
+                cssContent: '[data-theme="sky-light"] { --bg-primary: #f0f8ff; --text-primary: #1e3a8a; }'
+            },
+            {
+                id: 'cream-light',
+                type: 'light',
+                name: 'Cream Light',
+                description: 'Warm cream theme',
+                cssContent: '[data-theme="cream-light"] { --bg-primary: #fefefe; --text-primary: #4a4a4a; }'
+            },
+            {
+                id: 'lavender-light',
+                type: 'light',
+                name: 'Lavender Light',
+                description: 'Soft lavender theme',
+                cssContent: '[data-theme="lavender-light"] { --bg-primary: #f8f4ff; --text-primary: #5b4b8a; }'
             }
         ];
         
         for (const theme of fallbackThemes) {
             this.themes.set(theme.id, theme);
         }
-        
-
     }
 
     /**
@@ -419,11 +491,16 @@ class ThemeManager {
             await this.loadThemes();
         }
         
+        // If still no themes, load fallback themes
+        if (this.themes.size === 0) {
+            console.warn('No themes loaded, loading fallback themes...');
+            this.loadFallbackThemes();
+        }
+        
         if (!this.themes.has(themeId)) {
             console.warn(`Theme ${themeId} not found. Available themes:`, Array.from(this.themes.keys()));
             // Fall back to a default theme
-            const fallbackTheme = 'midnight-dark';
-
+            const fallbackTheme = 'forest-dark';
             themeId = fallbackTheme;
         }
 
@@ -436,8 +513,6 @@ class ThemeManager {
         // Update dropdown
         this.populateDropdown();
         
-
-        
         // Note: Backend saving is handled by main.js to avoid duplication
     }
 
@@ -446,11 +521,23 @@ class ThemeManager {
      */
     loadSavedTheme() {
         const savedTheme = localStorage.getItem('retrovault-theme');
+        
+        // Ensure we have themes loaded before checking
+        if (this.themes.size === 0) {
+            console.warn('No themes available, loading fallback themes...');
+            this.loadFallbackThemes();
+        }
+        
         if (savedTheme && this.themes.has(savedTheme)) {
             this.setTheme(savedTheme);
         } else {
-            // Default to midnight dark theme
-            this.setTheme('midnight-dark');
+            // If saved theme doesn't exist, clear it and use default
+            if (savedTheme) {
+                console.warn(`Saved theme "${savedTheme}" not available, clearing from localStorage`);
+                localStorage.removeItem('retrovault-theme');
+            }
+            // Default to forest dark theme
+            this.setTheme('forest-dark');
         }
     }
 
@@ -476,9 +563,14 @@ class ThemeManager {
     }
 }
 
-// Initialize theme manager when DOM is loaded
+// Initialize theme manager immediately for immediate availability
+window.themeManager = new ThemeManager();
+
+// Also initialize when DOM is loaded for UI setup
 document.addEventListener('DOMContentLoaded', () => {
-    window.themeManager = new ThemeManager();
+    if (!window.themeManager) {
+        window.themeManager = new ThemeManager();
+    }
 });
 
 // Export for use in other modules

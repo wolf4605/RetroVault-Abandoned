@@ -26,6 +26,8 @@ class UserSettings:
     auto_check_updates: bool = True
     enable_logging: bool = True
     log_level: str = "INFO"
+    download_threads: int = 16
+    parallel_downloads: int = 2
     last_used: Optional[str] = None
 
 class AsyncSettingsManager:
@@ -97,6 +99,8 @@ class AsyncSettingsManager:
                     self.user_settings.auto_check_updates = user_section.getboolean('auto_check_updates', True)
                     self.user_settings.enable_logging = user_section.getboolean('enable_logging', True)
                     self.user_settings.log_level = user_section.get('log_level', 'INFO')
+                    self.user_settings.download_threads = user_section.getint('download_threads', 16)
+                    self.user_settings.parallel_downloads = user_section.getint('parallel_downloads', 2)
                     self.user_settings.last_used = user_section.get('last_used', None)
                 
                 # Load system settings
@@ -160,6 +164,8 @@ class AsyncSettingsManager:
                 'auto_check_updates': 'True',
                 'enable_logging': 'True',
                 'log_level': 'INFO',
+                'download_threads': '16',
+                'parallel_downloads': '2',
                 'last_used': ''
             }
             
@@ -212,6 +218,8 @@ class AsyncSettingsManager:
             'auto_check_updates': str(self.user_settings.auto_check_updates),
             'enable_logging': str(self.user_settings.enable_logging),
             'log_level': self.user_settings.log_level,
+            'download_threads': str(self.user_settings.download_threads),
+            'parallel_downloads': str(self.user_settings.parallel_downloads),
             'last_used': self.user_settings.last_used or ''
         }
         
