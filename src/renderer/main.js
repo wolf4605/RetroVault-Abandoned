@@ -336,8 +336,8 @@ class MainPage {
                 // Set filtered ROMs to all ROMs initially
                 this.filteredRoms = [...this.allRoms];
                 
-                // Update total ROMs count
-                this.elements.totalRoms.textContent = this.allRoms.length.toLocaleString();
+                // Update total ROMs count with abbreviated format
+                this.elements.totalRoms.textContent = this.formatRomCount(this.allRoms.length);
                 
                 // Load first batch
                 this.loadRomsBatch();
@@ -1558,6 +1558,31 @@ class MainPage {
             clearTimeout(timeout);
             timeout = setTimeout(later, wait);
         };
+    }
+    
+    // Format ROM count to abbreviated format with more granular ranges
+    formatRomCount(count) {
+        if (count < 1000) {
+            return count.toString();
+        } else if (count < 10000) {
+            // For thousands, show the first digit
+            const thousands = Math.floor(count / 1000);
+            return `${thousands}k+`;
+        } else if (count < 100000) {
+            // For tens of thousands, show the first two digits
+            const tens = Math.floor(count / 1000);
+            return `${tens}k+`;
+        } else if (count < 1000000) {
+            // For hundreds of thousands, show the first three digits
+            const hundreds = Math.floor(count / 1000);
+            return `${hundreds}k+`;
+        } else {
+            // For millions, show with one decimal place
+            const millions = (count / 1000000).toFixed(1);
+            // Remove trailing .0 if it's a whole number
+            const cleanMillions = millions.endsWith('.0') ? millions.slice(0, -2) : millions;
+            return `${cleanMillions}M+`;
+        }
     }
     
     // Test function for enhanced notifications
