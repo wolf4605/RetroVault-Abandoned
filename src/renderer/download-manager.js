@@ -54,7 +54,7 @@ class DownloadManager {
                 }
             }
             
-            // Note: Parallel downloads are now handled by aria2's --max-concurrent-downloads parameter
+            // Note: Parallel downloads are handled by aria2's --max-concurrent-downloads parameter
             // This setting is loaded in the main process when starting aria2
 
         } catch (error) {
@@ -93,7 +93,7 @@ class DownloadManager {
             console.error('❌ Missing download UI elements:', missingElements.join(', '));
             console.error('Make sure the download panel HTML is loaded before initializing the download manager');
         } else {
-            console.log('✅ All download UI elements found successfully');
+            // All download UI elements found successfully
         }
     }
     
@@ -157,16 +157,14 @@ class DownloadManager {
             }
         }
         
-        this.renderDownloadList();
+        await this.renderDownloadList();
     }
     
-    renderDownloadList() {
+    async renderDownloadList() {
         if (!this.elements.downloadList) {
             console.error('❌ Download list element not found');
             return;
         }
-        
-        this.elements.downloadList.innerHTML = '';
         
         // Get all downloads and sort them by status priority
         const allDownloads = Array.from(this.downloads.values());
@@ -183,25 +181,60 @@ class DownloadManager {
             return (statusPriority[a.status] || 6) - (statusPriority[b.status] || 6);
         });
         
-        // Show all downloads (limit completed/failed to last 5)
+        // Track which downloads should be shown and their order
+        const downloadsToShow = new Set();
+        const downloadOrder = [];
         let completedCount = 0;
-        sortedDownloads.forEach(download => {
+        
+        for (const download of sortedDownloads) {
             if ((download.status === 'completed' || download.status === 'failed') && completedCount >= 5) {
-                return; // Skip if we've already shown 5 completed/failed downloads
+                continue; // Skip if we've already shown 5 completed/failed downloads
             }
             if (download.status === 'completed' || download.status === 'failed') {
                 completedCount++;
             }
-            this.renderDownloadItem(download);
+            downloadsToShow.add(download.id);
+            downloadOrder.push(download.id);
+            await this.renderDownloadItem(download);
+        }
+        
+        // Remove downloads that are no longer in the list
+        const existingItems = this.elements.downloadList.querySelectorAll('.download-item');
+        existingItems.forEach(item => {
+            const downloadId = item.id.replace('download-', '');
+            if (!downloadsToShow.has(downloadId)) {
+                item.remove();
+            }
+        });
+        
+        // Ensure correct order (move items to their proper positions)
+        downloadOrder.forEach((downloadId, index) => {
+            const item = document.getElementById(`download-${downloadId}`);
+            if (item) {
+                const currentIndex = Array.from(this.elements.downloadList.children).indexOf(item);
+                if (currentIndex !== index) {
+                    // Move item to correct position
+                    if (index === 0) {
+                        this.elements.downloadList.insertBefore(item, this.elements.downloadList.firstChild);
+                    } else {
+                        const nextItem = this.elements.downloadList.children[index];
+                        if (nextItem && nextItem !== item) {
+                            this.elements.downloadList.insertBefore(item, nextItem);
+                        } else {
+                            this.elements.downloadList.appendChild(item);
+                        }
+                    }
+                }
+            }
         });
     }
     
-    renderDownloadItem(download) {
+    async renderDownloadItem(download) {
         // Check if item already exists
         let downloadItem = document.getElementById(`download-${download.id}`);
         
         if (!downloadItem) {
-            // Create new item
+            // Create new item only once
             downloadItem = document.createElement('div');
             downloadItem.className = `download-item ${download.status}`;
             downloadItem.id = `download-${download.id}`;
@@ -217,14 +250,17 @@ class DownloadManager {
                 }
             });
             
+            // Create the initial card structure
+            this.createDownloadCardStructure(downloadItem, download);
+            
             this.elements.downloadList.appendChild(downloadItem);
-        }
-        
-        // Update existing item content
-        this.updateDownloadItemContent(downloadItem, download);
+                    } else {
+                // For existing items, only update status and actions if needed
+                await this.updateDownloadCardStatus(downloadItem, download);
+            }
     }
     
-    updateDownloadItemContent(downloadItem, download) {
+    createDownloadCardStructure(downloadItem, download) {
         // Update class for status
         downloadItem.className = `download-item ${download.status}`;
         
@@ -262,12 +298,104 @@ class DownloadManager {
             `}
         `;
         
+        // Card structure created with progress elements
+        
         // Update the progress components separately (child components)
         if (showProgress) {
             this.updateProgressComponents(downloadItem, download);
         }
     }
     
+    async updateDownloadCardStatus(downloadItem, download) {
+        // Only update status class and actions if they changed
+        const currentStatus = downloadItem.className.includes(download.status);
+        
+        if (!currentStatus) {
+            // Check if we need to recreate the card structure for progress elements
+            const needsProgressElements = download.status === 'downloading' || download.status === 'paused';
+            const hasProgressElements = downloadItem.querySelector('.progress-bar') !== null;
+            
+            if (needsProgressElements && !hasProgressElements) {
+                this.createDownloadCardStructure(downloadItem, download);
+            } else {
+                // Just update class and actions
+                downloadItem.className = `download-item ${download.status}`;
+                
+                // Update actions if status changed
+                const actionsContainer = downloadItem.querySelector('.download-item-actions');
+                if (actionsContainer) {
+                    actionsContainer.innerHTML = this.createActions(download);
+                }
+            }
+        }
+        
+        // Always update progress components for downloading/paused items
+        if (download.status === 'downloading' || download.status === 'paused') {
+            this.updateProgressComponents(downloadItem, download);
+        }
+    }
+
+    async updateDownloadStatuses() {
+        try {
+            this.activeDownloads = [];
+
+            const [activeResult, waitingResult] = await Promise.all([
+                window.electronAPI.aria2GetActiveDownloads(),
+                window.electronAPI.aria2GetWaitingDownloads()
+            ]);
+
+            const allAria2 = [
+                ...(activeResult.success ? activeResult.downloads : []),
+                ...(waitingResult.success ? waitingResult.downloads : [])
+            ];
+
+            for (const download of this.downloads.values()) {
+                if (!download.gid) continue;
+
+                const aria2Download = allAria2.find(d => d.gid === download.gid);
+
+                if (aria2Download) {
+                    if (aria2Download.status === 'active') {
+                        this.activeDownloads.push(download);
+                    }
+                    await this.updateDownloadFromAria2(download, aria2Download);
+                } else {
+                    // Download not found in active/waiting lists - this could mean:
+                    // 1. It completed very quickly and aria2 removed it from lists
+                    // 2. It failed and was removed
+                    // 3. It's still starting up
+                    
+                    if (download.status === 'starting') {
+                        // The download was added but not yet active/waiting in aria2, assume queued
+                        download.status = 'queued';
+                        const item = document.getElementById(`download-${download.id}`);
+                        if (item) this.updateDownloadCardStatus(item, download);
+                    } else if (download.status === 'downloading' || download.status === 'queued') {
+                        // Download was previously active/queued but now missing from lists
+                        // This often means it completed or failed - check with tellStatus
+                        try {
+                            const tellResult = await window.electronAPI.aria2TellStatus(download.gid);
+                            if (tellResult.success && tellResult.download) {
+                                await this.updateDownloadFromAria2(download, tellResult.download);
+                            } else {
+                                // If tellStatus fails, the download might have been removed/cancelled
+                                download.status = 'failed';
+                                download.error = 'Download not found in aria2';
+                                const item = document.getElementById(`download-${download.id}`);
+                                if (item) this.updateDownloadCardStatus(item, download);
+                            }
+                        } catch (error) {
+                            console.error('Error checking tellStatus for missing download:', error);
+                        }
+                    }
+                }
+            }
+
+            await this.updateUI();
+        } catch (error) {
+            console.error('Failed to update download statuses:', error);
+        }
+    }
     // Child component: Update only the progress-related elements
     updateProgressComponents(downloadItem, download) {
         const progressBar = downloadItem.querySelector('.progress-bar');
@@ -289,7 +417,8 @@ class DownloadManager {
         }
         
         if (sizeText) {
-            sizeText.textContent = `${download.downloadedSize || '0 B'} / ${download.totalSize || 'Unknown'}`;
+            const sizeTextValue = `${download.downloadedSize || '0 B'} / ${download.totalSize || 'Unknown'}`;
+            sizeText.textContent = sizeTextValue;
         }
     }
     
@@ -304,10 +433,9 @@ class DownloadManager {
         return icons[status] || 'fas fa-question';
     }
     
-
-    
     getStatusText(status) {
         const statusTexts = {
+            'starting': 'Starting...',
             'queued': 'Queued',
             'downloading': 'Downloading...',
             'paused': 'Paused',
@@ -366,8 +494,6 @@ class DownloadManager {
         this.downloads.set(downloadId, download);
         this.queue.push(download);
         
-        // Download added successfully
-        
         this.showNotification(`Added "${filename}" to download queue`, 'info');
         await this.updateUI();
         
@@ -378,59 +504,52 @@ class DownloadManager {
     }
     
     async processQueue() {
-        // aria2 handles parallel downloads automatically via --max-concurrent-downloads
-        // We just need to add downloads to aria2 and let it manage the queue
-        if (this.queue.length === 0) {
-            return;
-        }
-        
-        const download = this.queue.shift();
-        
-        download.status = 'downloading';
-        download.startTime = Date.now();
-        
-        await this.updateUI();
-        
-        try {
-            await this.startDownload(download);
-            // aria2 will automatically start this download when a slot is available
-            // The download will be tracked by updateDownloadStatuses
-        } catch (error) {
-            console.error('Download failed:', error);
-            download.status = 'failed';
-            download.error = error.message;
-            
-            this.showNotification(`Failed to download "${download.filename}"`, 'error');
-            await this.updateUI();
-            await this.processQueue(); // Process next download
+        while (this.queue.length > 0) {
+            const download = this.queue.shift();
+    
+            try {
+                // Add to aria2 without changing local status
+                const result = await window.electronAPI.aria2AddDownload({
+                    url: download.url,
+                    filename: download.filename,
+                    downloadPath: this.downloadPath
+                });
+    
+                if (!result.success) {
+                    download.status = 'failed';
+                    download.error = result.error || 'Failed to add download to aria2';
+                    this.showNotification(`Failed to download "${download.filename}"`, 'error');
+                    await this.updateUI();
+                    continue;
+                }
+    
+                download.gid = result.gid;
+                // status remains "queued"; UI will update in polling
+            } catch (err) {
+                download.status = 'failed';
+                download.error = err.message;
+                this.showNotification(`Failed to download "${download.filename}"`, 'error');
+            }
         }
     }
     
     async startDownload(download) {
         try {
-            console.log('Starting download for:', download.filename);
-            console.log('Download URL:', download.url);
-            console.log('Download path:', this.downloadPath);
-            
             // Ensure the download directory exists
             await window.electronAPI.ensureDirectoryExists(this.downloadPath);
             
-            // Add download to aria2
+            // Add download to aria2 - keep your original IPC shape
             const result = await window.electronAPI.aria2AddDownload({
                 url: download.url,
                 filename: download.filename,
                 downloadPath: this.downloadPath
             });
             
-            console.log('aria2AddDownload result:', result);
-            
             if (!result.success) {
                 throw new Error(result.error || 'Failed to add download to aria2');
             }
             
             download.gid = result.gid;
-            console.log('Download GID assigned:', download.gid);
-            
         } catch (error) {
             console.error('Error in startDownload:', error);
             throw error;
@@ -460,6 +579,12 @@ class DownloadManager {
         download.status = 'failed';
         download.error = 'Cancelled by user';
         
+        // Update the card to reflect the failed status
+        const downloadItem = document.getElementById(`download-${download.id}`);
+        if (downloadItem) {
+            this.updateDownloadCardStatus(downloadItem, download);
+        }
+        
         this.showNotification(`Cancelled download of "${download.filename}"`, 'warning');
         await this.updateUI();
     }
@@ -471,6 +596,13 @@ class DownloadManager {
         try {
             await window.electronAPI.aria2PauseDownload({ gid: download.gid });
             download.status = 'paused';
+            
+            // Update the card to reflect the paused status
+            const downloadItem = document.getElementById(`download-${download.id}`);
+            if (downloadItem) {
+                this.updateDownloadCardStatus(downloadItem, download);
+            }
+            
             this.showNotification(`Paused download of "${download.filename}"`, 'info');
             await this.updateUI();
         } catch (error) {
@@ -486,6 +618,13 @@ class DownloadManager {
         try {
             await window.electronAPI.aria2ResumeDownload({ gid: download.gid });
             download.status = 'downloading';
+            
+            // Update the card to reflect the downloading status
+            const downloadItem = document.getElementById(`download-${download.id}`);
+            if (downloadItem) {
+                this.updateDownloadCardStatus(downloadItem, download);
+            }
+            
             this.showNotification(`Resumed download of "${download.filename}"`, 'info');
             await this.updateUI();
         } catch (error) {
@@ -495,140 +634,62 @@ class DownloadManager {
     }
     
     startStatusPolling() {
-        // Poll aria2 status every 1000ms to reduce flickering
+        // Poll aria2 status every 500ms for faster completion detection
+        // This helps catch fast downloads that complete before the next 1-second poll
         setInterval(async () => {
             await this.updateDownloadStatuses();
-        }, 1000);
+        }, 500);
     }
-    
-    // async updateDownloadStatuses() {
-    //     try {
-    //         // Get active downloads from aria2
-    //         const activeResult = await window.electronAPI.aria2GetActiveDownloads();
-            
-    //         if (activeResult.success && activeResult.downloads) {
-    //             console.log('🔄 aria2 reports', activeResult.downloads.length, 'active downloads');
-    //             for (const aria2Download of activeResult.downloads) {
-    //                 const download = this.findDownloadByGid(aria2Download.gid);
-    //                 if (download) {
-    //                     this.updateDownloadFromAria2(download, aria2Download);
-    //                 }
-    //             }
-    //         } else {
-    //             console.log('🔄 aria2 reports no active downloads');
-    //         }
-            
-    //         // Get waiting downloads from aria2
-    //         const waitingResult = await window.electronAPI.aria2GetWaitingDownloads();
-            
-    //         if (waitingResult.success && waitingResult.downloads) {
-    //             console.log('⏳ aria2 reports', waitingResult.downloads.length, 'waiting downloads');
-    //             for (const aria2Download of waitingResult.downloads) {
-    //                 const download = this.findDownloadByGid(aria2Download.gid);
-    //                 if (download) {
-    //                     this.updateDownloadFromAria2(download, aria2Download);
-    //                 }
-    //             }
-    //         } else {
-    //             console.log('⏳ aria2 reports no waiting downloads');
-    //         }
-            
-    //         // Check if any downloads should be marked as complete
-    //         // If a download has 99%+ progress but is not in active/waiting, it's likely complete
-    //         for (const download of this.downloads.values()) {
-    //             if (download.status === 'downloading' && download.progress >= 99.0) {
-    //                 console.log('🎯 Download appears complete:', download.filename, 'Progress:', download.progress + '%', 'GID:', download.gid);
-    //                 // Check if it's still in aria2
-    //                 const stillActive = activeResult.success && activeResult.downloads && 
-    //                     activeResult.downloads.some(d => d.gid === download.gid);
-    //                 const stillWaiting = waitingResult.success && waitingResult.downloads && 
-    //                     waitingResult.downloads.some(d => d.gid === download.gid);
-                    
-    //                 console.log('🎯 Still active:', stillActive, 'Still waiting:', stillWaiting);
-                    
-    //                 if (!stillActive && !stillWaiting) {
-    //                     console.log('✅ Marking download as complete:', download.filename);
-    //                     download.status = 'completed';
-    //                     download.progress = 100;
-    //                     download.endTime = Date.now();
-    //                     // Clear active download when completed
-    //                     if (this.activeDownload && this.activeDownload.id === download.id) {
-    //                         this.activeDownload = null;
-    //                     }
-    //                     this.showNotification(`Downloaded "${download.filename}" successfully`, 'success');
-    //                     // Process next download in queue
-    //                     this.processQueue();
-    //                 }
-    //             } else if (download.status === 'downloading') {
-    //                 // Debug: Show progress for downloading files
-    //                 console.log('📊 Download in progress:', download.filename, 'Progress:', download.progress + '%', 'GID:', download.gid);
-    //             }
-    //         }
-            
-    //         await this.updateUI();
-    //     } catch (error) {
-    //         console.error('Failed to update download statuses:', error);
-    //     }
-    // }
     
     async updateDownloadStatuses() {
         try {
-            // Clear active downloads array - will be repopulated from aria2
             this.activeDownloads = [];
-            
-            // Get active downloads
-            const activeResult = await window.electronAPI.aria2GetActiveDownloads();
-            if (activeResult.success && activeResult.downloads) {
-                for (const aria2Download of activeResult.downloads) {
-                    const download = this.findDownloadByGid(aria2Download.gid);
-                    if (download) {
-                        this.activeDownloads.push(download);
-                        this.updateDownloadFromAria2(download, aria2Download);
-                    }
-                }
-            }
     
-            // Get waiting downloads
-            const waitingResult = await window.electronAPI.aria2GetWaitingDownloads();
-            if (waitingResult.success && waitingResult.downloads) {
-                for (const aria2Download of waitingResult.downloads) {
-                    const download = this.findDownloadByGid(aria2Download.gid);
-                    if (download) {
-                        this.updateDownloadFromAria2(download, aria2Download);
-                    }
-                }
-            }
+            // Get all downloads from aria2 (active + waiting)
+            const [activeResult, waitingResult] = await Promise.all([
+                window.electronAPI.aria2GetActiveDownloads(),
+                window.electronAPI.aria2GetWaitingDownloads()
+            ]);
     
-            // Verify completion status
+            const allAria2Downloads = [];
+            if (activeResult.success) allAria2Downloads.push(...activeResult.downloads);
+            if (waitingResult.success) allAria2Downloads.push(...waitingResult.downloads);
+    
+            // Update local downloads
             for (const download of this.downloads.values()) {
-                if (download.status === 'downloading') {
-                    const stillActive = activeResult.success && activeResult.downloads &&
-                        activeResult.downloads.some(d => d.gid === download.gid);
-                    const stillWaiting = waitingResult.success && waitingResult.downloads &&
-                        waitingResult.downloads.some(d => d.gid === download.gid);
+                if (!download.gid) continue; // not yet added to aria2
     
-                    if (!stillActive && !stillWaiting) {
-                        // Ask aria2 directly about this download
-                        const tellStatusResult = await window.electronAPI.aria2TellStatus(download.gid);
-                        if (tellStatusResult.success && tellStatusResult.download) {
-                            const aria2Download = tellStatusResult.download;
-    
-                            // Update local object with the latest aria2 info
-                            this.updateDownloadFromAria2(download, aria2Download);
-    
-                            if (aria2Download.status === 'complete' || parseFloat(aria2Download.completedLength) === parseFloat(aria2Download.totalLength)) {
-                                download.status = 'completed';
-                                download.progress = 100;
-                                download.endTime = Date.now();
-    
-                                // Remove from active downloads if it was there
-                                const index = this.activeDownloads.findIndex(d => d.id === download.id);
-                                if (index !== -1) {
-                                    this.activeDownloads.splice(index, 1);
-                                }
-                                // Note: Notification is handled by aria2 status detection in updateDownloadFromAria2
-                                this.processQueue();
+                const aria2Download = allAria2Downloads.find(d => d.gid === download.gid);
+                if (aria2Download) {
+                    if (aria2Download.status === 'active') this.activeDownloads.push(download);
+                    await this.updateDownloadFromAria2(download, aria2Download);
+                } else {
+                    // Download not found in active/waiting lists - this could mean:
+                    // 1. It completed very quickly and aria2 removed it from lists
+                    // 2. It failed and was removed
+                    // 3. It's still starting up
+                    
+                    if (download.status === 'starting') {
+                        // The download was added but not yet active/waiting in aria2, assume queued
+                        download.status = 'queued';
+                        const item = document.getElementById(`download-${download.id}`);
+                        if (item) this.updateDownloadCardStatus(item, download);
+                    } else if (download.status === 'downloading' || download.status === 'queued') {
+                        // Download was previously active/queued but now missing from lists
+                        // This often means it completed or failed - check with tellStatus
+                        try {
+                            const tellResult = await window.electronAPI.aria2TellStatus(download.gid);
+                            if (tellResult.success && tellResult.download) {
+                                await this.updateDownloadFromAria2(download, tellResult.download);
+                            } else {
+                                // If tellStatus fails, the download might have been removed/cancelled
+                                download.status = 'failed';
+                                download.error = 'Download not found in aria2';
+                                const item = document.getElementById(`download-${download.id}`);
+                                if (item) this.updateDownloadCardStatus(item, download);
                             }
+                        } catch (error) {
+                            console.error('Error checking tellStatus for missing download:', error);
                         }
                     }
                 }
@@ -644,66 +705,165 @@ class DownloadManager {
         return Array.from(this.downloads.values()).find(d => d.gid === gid);
     }
     
-    updateDownloadFromAria2(download, aria2Download) {
-        // Update progress data (this happens every time)
+    /**
+     * FIXED: Dedup notifications — only act when status actually changes.
+     * Also keep progress/speed updates lightweight when status is unchanged.
+     */
+    async updateDownloadFromAria2(download, aria2Download) {
+        // Keep the old status to detect transitions
+        const oldStatus = download.status;
+        
+        // Update progress data (safe even if status unchanged)
         if (aria2Download.totalLength && aria2Download.completedLength) {
-            download.progress = (aria2Download.completedLength / aria2Download.totalLength) * 100;
-            download.downloadedSize = this.formatBytes(aria2Download.completedLength);
-            download.totalSize = this.formatBytes(aria2Download.totalLength);
+            // Note: aria2 values may be strings; ensure numeric division
+            const total = Number(aria2Download.totalLength);
+            const completed = Number(aria2Download.completedLength);
+            if (total > 0) {
+                download.progress = (completed / total) * 100;
+            }
+            download.downloadedSize = this.formatBytes(completed);
+            download.totalSize = this.formatBytes(total);
         }
         
         // Update speed
-        if (aria2Download.downloadSpeed) {
-            download.speed = this.formatBytes(aria2Download.downloadSpeed) + '/s';
+        if (aria2Download.downloadSpeed != null) {
+            download.speed = this.formatBytes(Number(aria2Download.downloadSpeed)) + '/s';
         }
         
-        // Update only the progress components (child components) - no throttling needed
-        if (download.status === 'downloading' || download.status === 'paused') {
-            const downloadItem = document.getElementById(`download-${download.id}`);
-            if (downloadItem) {
-                this.updateProgressComponents(downloadItem, download);
-            }
-        }
+        // Map aria2 status to local status
+        let newStatus = oldStatus;
         
-        // Update status based on aria2 status
         switch (aria2Download.status) {
             case 'active':
-                download.status = 'downloading';
+                newStatus = 'downloading';
                 break;
             case 'waiting':
-                download.status = 'queued';
+                newStatus = 'queued';
                 break;
             case 'paused':
-                download.status = 'paused';
+                newStatus = 'paused';
                 break;
             case 'complete':
-                download.status = 'completed';
+            case 'completed':
+                newStatus = 'completed';
+                break;
+            case 'error':
+            case 'removed':
+                newStatus = 'failed';
+                break;
+            default:
+                // Keep previous status if aria2 returns something unexpected
+                newStatus = oldStatus;
+        }
+        
+        // Enhanced completion detection: handle downloads that get stuck at high percentages
+        if (newStatus === 'downloading') {
+            // Track progress stagnation for any high percentage download
+            const currentTime = Date.now();
+            
+            // Initialize progress tracking if not exists
+            if (!download.progressTracking) {
+                download.progressTracking = {
+                    lastProgress: download.progress,
+                    lastProgressTime: currentTime,
+                    lastSpeed: download.speed
+                };
+            }
+            
+            const progressTracking = download.progressTracking;
+            const progressStagnant = download.progress === progressTracking.lastProgress;
+            const speedStagnant = download.speed === progressTracking.lastSpeed;
+            const timeSinceLastProgress = currentTime - progressTracking.lastProgressTime;
+            
+            // Always check aria2 tellStatus for downloads at 99%+ (aria2 may not report complete in active lists)
+            if (download.progress >= 99.0) {
+                try {
+                    const tellResult = await window.electronAPI.aria2TellStatus(download.gid);
+                    if (tellResult.success && tellResult.download) {
+                        if (tellResult.download.status === 'complete' || tellResult.download.status === 'completed') {
+                            newStatus = 'completed';
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error checking aria2 tellStatus for completion:', error);
+                }
+            }
+            
+            // Check if download is stuck (no progress or speed change for 8 seconds)
+            if (progressStagnant && speedStagnant && timeSinceLastProgress > 8000) {
+                // For downloads at 90%+ that are stuck, check aria2 tellStatus again
+                if (download.progress >= 90.0) {
+                    try {
+                        const tellResult = await window.electronAPI.aria2TellStatus(download.gid);
+                        if (tellResult.success && tellResult.download) {
+                            if (tellResult.download.status === 'complete' || tellResult.download.status === 'completed') {
+                                newStatus = 'completed';
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error checking aria2 tellStatus for completion:', error);
+                    }
+                }
+                
+                // Force completion if stuck for more than 20 seconds at 90%+
+                if (download.progress >= 90.0 && timeSinceLastProgress > 20000) {
+                    newStatus = 'completed';
+                }
+            }
+            
+            // Update progress tracking
+            if (!progressStagnant || !speedStagnant) {
+                progressTracking.lastProgress = download.progress;
+                progressTracking.lastProgressTime = currentTime;
+                progressTracking.lastSpeed = download.speed;
+            }
+        } else {
+            // Reset progress tracking for non-downloading statuses
+            download.progressTracking = null;
+        }
+        
+        // Only react if status actually changed
+        if (newStatus !== oldStatus) {
+            download.status = newStatus;
+
+            if (newStatus === 'completed') {
                 download.progress = 100;
                 download.endTime = Date.now();
                 this.showNotification(`Downloaded "${download.filename}" successfully`, 'success');
-                // Process next download in queue
-                this.processQueue();
-                break;
-            case 'error':
-                download.status = 'failed';
+                this.processQueue(); // trigger next queued download
+            } else if (newStatus === 'failed') {
                 download.error = aria2Download.errorMessage || 'Download failed';
                 this.showNotification(`Failed to download "${download.filename}"`, 'error');
-                // Process next download in queue
                 this.processQueue();
-                break;
-            case 'removed':
-                download.status = 'failed';
-                download.error = 'Download was removed';
-                break;
+            }
+
+            // Update card on status change
+            const downloadItem = document.getElementById(`download-${download.id}`);
+            if (downloadItem) {
+                // For completed/failed status, recreate the entire card structure
+                if (newStatus === 'completed' || newStatus === 'failed') {
+                    this.createDownloadCardStructure(downloadItem, download);
+                } else {
+                    await this.updateDownloadCardStatus(downloadItem, download);
+                }
+            }
+        } else {
+            if (newStatus === 'downloading' || newStatus === 'paused') {
+                // Status unchanged but progress/speed may update
+                const downloadItem = document.getElementById(`download-${download.id}`);
+                if (downloadItem) {
+                    this.updateProgressComponents(downloadItem, download);
+                }
+            }
         }
     }
     
     formatBytes(bytes) {
-        if (bytes === 0) return '0 B';
+        if (bytes === 0 || bytes === '0' || bytes == null || isNaN(Number(bytes))) return '0 B';
         const k = 1024;
         const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        const i = Math.floor(Math.log(Number(bytes)) / Math.log(k));
+        return parseFloat((Number(bytes) / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     }
     
     generateId() {
@@ -721,6 +881,8 @@ class DownloadManager {
                 if (settings.success && settings.data) {
                     threadCount = settings.data.download_threads || 16;
                 }
+                // Optional: Display somewhere or log
+                // aria2 OK with configured threads
             } else {
                 console.error('aria2 connection failed:', result.error);
                 this.showNotification('aria2 service not available. Downloads will not work.', 'warning');
@@ -736,7 +898,7 @@ class DownloadManager {
         if (window.showNotification) {
             window.showNotification(message, type);
         } else {
-            console.log(`[${type.toUpperCase()}] ${message}`);
+            // Notification logged
         }
     }
     
@@ -761,8 +923,6 @@ class DownloadManager {
         completedIds.forEach(id => this.downloads.delete(id));
         await this.updateUI();
     }
-    
-
     
     // Get aria2 configuration info
     async getAria2Info() {
@@ -803,7 +963,7 @@ class DownloadManager {
 window.getAria2Info = async () => {
     if (window.downloadManager) {
         const info = await window.downloadManager.getAria2Info();
-        console.log('aria2 Info:', info);
+        // aria2 Info logged
         return info;
     } else {
         console.error('Download manager not available');
