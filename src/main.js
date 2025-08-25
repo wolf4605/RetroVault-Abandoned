@@ -22,6 +22,7 @@ async function loadUserSettings() {
     userSettings = {
       theme: 'dark',
       splash_theme: 'dark',
+      view_preference: 'grid',
       download_path: path.join(app.getPath('downloads'), 'ROMs'),
       language: 'en',
       notification_duration: 5000

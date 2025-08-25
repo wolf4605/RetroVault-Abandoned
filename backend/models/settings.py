@@ -11,6 +11,7 @@ class UserSettingsRequest(BaseModel):
     download_path: Optional[str] = None
     theme: Optional[str] = None
     splash_theme: Optional[str] = None
+    view_preference: Optional[str] = None
     language: Optional[str] = None
     notification_duration: Optional[int] = None
     auto_check_updates: Optional[bool] = None

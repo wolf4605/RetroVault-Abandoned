@@ -183,6 +183,19 @@
                                     </select>
                                 </div>
                             </div>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <div class="setting-label">Default View</div>
+                                    <div class="setting-description">Choose your preferred ROM display view</div>
+                                </div>
+                                <div class="setting-control">
+                                    <select class="select-control" id="view-preference-select" onchange="mainPage.changeViewPreference(this.value)" title="Select default view">
+                                        <option value="grid">📱 Grid View</option>
+                                        <option value="list">📋 List View</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Database Management -->
@@ -260,7 +273,7 @@
             </div>
             <div class="rom-info">
                 <h3 class="rom-title"></h3>
-                <div class="rom-meta">
+                <div class="rom-year-size">
                     <span class="rom-year"><i class="fas fa-calendar"></i><span class="year-text"></span></span>
                     <span class="rom-size"><i class="fas fa-hdd"></i><span class="size-text"></span></span>
                 </div>

@@ -7,7 +7,7 @@
     right: 1rem;
     color: white;
     padding: 0.5rem 0.75rem;
-    border-radius: 8px;
+    border-radius: 25px;
     font-size: 0.8rem;
     font-weight: 600;
     z-index: 2;
@@ -25,7 +25,7 @@
     top: 0.75rem;
     left: 0.75rem;
     padding: 0.25rem 0.5rem;
-    border-radius: 4px;
+    border-radius: 25px;
     font-size: 0.7rem;
     width: fit-content;
     max-width: calc(100% - 1.5rem);

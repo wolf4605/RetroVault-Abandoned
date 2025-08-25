@@ -21,6 +21,7 @@ class UserSettings:
     download_path: str = "Downloads/ROMs"
     theme: str = "dark"
     splash_theme: str = "dark"
+    view_preference: str = "grid"
     language: str = "en"
     notification_duration: int = 5000
     auto_check_updates: bool = True
@@ -91,6 +92,7 @@ class AsyncSettingsManager:
                     self.user_settings.download_path = user_section.get('download_path', '')
                     self.user_settings.theme = user_section.get('theme', 'dark')
                     self.user_settings.splash_theme = user_section.get('splash_theme', 'dark')
+                    self.user_settings.view_preference = user_section.get('view_preference', 'grid')
                     self.user_settings.language = user_section.get('language', 'en')
                     self.user_settings.notification_duration = user_section.getint('notification_duration', 5000)
                     self.user_settings.auto_check_updates = user_section.getboolean('auto_check_updates', True)
@@ -153,6 +155,7 @@ class AsyncSettingsManager:
                 'download_path': 'Downloads/ROMs',
                 'theme': 'dark',
                 'splash_theme': 'dark',
+                'view_preference': 'grid',
                 'language': 'en',
                 'notification_duration': '5000',
                 'auto_check_updates': 'True',
@@ -204,6 +207,7 @@ class AsyncSettingsManager:
             'download_path': self.user_settings.download_path,
             'theme': self.user_settings.theme,
             'splash_theme': self.user_settings.splash_theme,
+            'view_preference': self.user_settings.view_preference,
             'language': self.user_settings.language,
             'notification_duration': str(self.user_settings.notification_duration),
             'auto_check_updates': str(self.user_settings.auto_check_updates),

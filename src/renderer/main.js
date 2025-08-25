@@ -36,6 +36,7 @@ class MainPage {
         await this.loadAppMetadata();
         await this.loadInitialData();
         await this.loadAllRoms();
+        
         // Setup infinite scroll after loading data
         setTimeout(() => {
             this.setupInfiniteScroll();
@@ -325,6 +326,9 @@ class MainPage {
         try {
             this.showLoading(true);
             
+            // Load settings first to get view preference
+            await this.loadSettings();
+            
             // Request all ROMs in a single call (no limit specified)
             const response = await this.apiService.request('/api/roms/', {
                 params: {} // No limit specified, database will return all ROMs
@@ -338,6 +342,14 @@ class MainPage {
                 
                 // Update total ROMs count with abbreviated format
                 this.elements.totalRoms.textContent = this.formatRomCount(this.allRoms.length);
+                
+                // Apply view preference before loading first batch
+                if (this.currentSettings.view_preference) {
+                    console.log('Applying view preference:', this.currentSettings.view_preference);
+                    this.applyViewPreference(this.currentSettings.view_preference);
+                } else {
+                    console.log('No view preference found, using default grid view');
+                }
                 
                 // Load first batch
                 this.loadRomsBatch();
@@ -491,8 +503,8 @@ class MainPage {
         const platformClass = this.getPlatformBadgeClass(platform);
         elements.platformBadge.classList.add(platformClass);
         
-        elements.year.textContent = `Year: ${rom.year || 'Unknown'}`;
-        elements.size.textContent = `Size: ${rom.size || 'Unknown'}`;
+        elements.year.textContent = rom.year || 'Unknown';
+        elements.size.textContent = this.formatFileSize(rom.size);
         
         // Create regions and languages in batch
         if (rom.regions && rom.regions.length > 0) {
@@ -575,7 +587,7 @@ class MainPage {
                 <div class="rom-meta">
                     <span class="rom-size">
                         <i class="fas fa-hdd"></i>
-                        ${rom.size || 'Unknown'}
+                        ${this.formatFileSize(rom.size)}
                     </span>
                     <span class="rom-year">
                         <i class="fas fa-calendar"></i>
@@ -710,102 +722,101 @@ class MainPage {
         this.updateLoadingIndicatorVisibility();
     }
     
-    handleViewToggle(clickedBtn) {
+    async handleViewToggle(clickedBtn) {
         this.elements.viewToggleBtns.forEach(btn => btn.classList.remove('active'));
         clickedBtn.classList.add('active');
         
         const view = clickedBtn.getAttribute('data-view');
-
+        
+        // Save view preference to settings
+        await this.saveViewPreference(view);
         
         // Use a more efficient approach with multiple frames to avoid blocking
         this.switchViewWithChunking(view);
     }
     
-    switchViewWithChunking(view) {
-        // Step 1: Create a temporary container to prevent layout thrashing
-        const tempContainer = document.createElement('div');
-        tempContainer.style.cssText = 'position: absolute; top: -9999px; left: -9999px; visibility: hidden;';
-        tempContainer.className = `rom-grid ${view}-view`;
-        document.body.appendChild(tempContainer);
-        
-        // Step 2: Update the main grid class
-        this.elements.romGrid.className = `rom-grid ${view}-view`;
-
-        
-        // Step 3: Remove old cards in chunks
-        this.removeCardsInChunks(() => {
-            // Step 4: After removal is complete, add new cards in chunks
-            this.addCardsInChunks(view, () => {
-                // Step 5: Clean up temporary container
-                document.body.removeChild(tempContainer);
-            });
-        });
-    }
-    
-    removeCardsInChunks(callback) {
-        const romCards = this.elements.romGrid.querySelectorAll('.rom-card');
-        const totalCards = romCards.length;
-        const chunkSize = 5; // Remove 5 cards at a time
-        let currentIndex = 0;
-        
-        const removeChunk = () => {
-            const endIndex = Math.min(currentIndex + chunkSize, totalCards);
+    async saveViewPreference(view) {
+        try {
+            // Update current settings
+            this.currentSettings.view_preference = view;
             
-            for (let i = currentIndex; i < endIndex; i++) {
-                if (romCards[i]) {
-                    romCards[i].remove();
-                }
-            }
+            // Save view preference to backend
+            const response = await this.apiService.updateUserSettings({ view_preference: view });
             
-            currentIndex = endIndex;
-            
-            if (currentIndex < totalCards) {
-                // Continue with next chunk in next frame
-                requestAnimationFrame(removeChunk);
+            if (response && response.success) {
+                // View preference saved successfully
+                this.showNotification(`View changed to ${view}`, 'success');
             } else {
-                // All cards removed, call callback
-                callback();
+                console.error('Failed to save view preference to backend:', response);
+                this.showNotification('Failed to save view preference', 'error');
             }
-        };
-        
-        // Start removal process
-        requestAnimationFrame(removeChunk);
+        } catch (error) {
+            console.error('Error saving view preference:', error);
+            this.showNotification('Failed to save view preference', 'error');
+        }
     }
     
-    addCardsInChunks(view, callback) {
+    applyViewPreference(view) {
+        console.log('applyViewPreference called with view:', view);
+        
+        // Update view toggle buttons
+        this.elements.viewToggleBtns.forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-view') === view) {
+                btn.classList.add('active');
+            }
+        });
+        
+        // Apply the view class to the grid
+        this.elements.romGrid.className = `rom-grid ${view}-view`;
+        console.log('Applied view class:', this.elements.romGrid.className);
+        
+        // Only recreate cards if there are ROMs already displayed
+        const existingCards = this.elements.romGrid.querySelectorAll('.rom-card');
+        if (existingCards.length > 0) {
+            console.log('Recreating cards for view:', view);
+            this.recreateCardsForView(view);
+        } else {
+            console.log('No existing cards to recreate');
+        }
+    }
+    
+    switchViewWithChunking(view) {
+        // Update the grid class first
+        this.elements.romGrid.className = `rom-grid ${view}-view`;
+        
+        // Recreate cards with the correct structure for the new view
+        this.recreateCardsForView(view);
+    }
+    
+    recreateCardsForView(view) {
         // Get the currently displayed ROMs
         const startIndex = 0;
         const endIndex = this.currentPage * this.itemsPerPage;
         const currentRoms = this.filteredRoms.slice(startIndex, endIndex);
         
-        const chunkSize = 3; // Add 3 cards at a time
-        let currentIndex = 0;
+        // Store current scroll position
+        const scrollTop = this.elements.romGrid.scrollTop;
         
-        const addChunk = () => {
-            const endChunkIndex = Math.min(currentIndex + chunkSize, currentRoms.length);
-            
-            for (let i = currentIndex; i < endChunkIndex; i++) {
-                const rom = currentRoms[i];
-                const card = this.createRomCard(rom);
-                this.elements.romGrid.appendChild(card);
-            }
-            
-            currentIndex = endChunkIndex;
-            
-            if (currentIndex < currentRoms.length) {
-                // Continue with next chunk in next frame
-                requestAnimationFrame(addChunk);
-            } else {
-                // All cards added, call callback if provided
-                if (callback) {
-                    callback();
-                }
-            }
-        };
+        // Remove existing cards
+        const existingCards = this.elements.romGrid.querySelectorAll('.rom-card');
+        existingCards.forEach(card => card.remove());
         
-        // Start addition process
-        requestAnimationFrame(addChunk);
+        // Create new cards with the correct structure for the view
+        const fragment = document.createDocumentFragment();
+        currentRoms.forEach(rom => {
+            const card = this.createRomCard(rom);
+            fragment.appendChild(card);
+        });
+        
+        // Add all new cards at once
+        this.elements.romGrid.appendChild(fragment);
+        
+        // Restore scroll position
+        this.elements.romGrid.scrollTop = scrollTop;
     }
+    
+
     
     handleCardClick(e) {
         const target = e.target.closest('button');
@@ -1112,6 +1123,17 @@ class MainPage {
                     splashThemeSelect.value = this.currentSettings.splash_theme || 'dark';
                 }
                 
+                // Apply view preference if available
+                if (this.currentSettings.view_preference) {
+                    this.applyViewPreference(this.currentSettings.view_preference);
+                }
+                
+                // Update view preference selector
+                const viewPreferenceSelect = document.getElementById('view-preference-select');
+                if (viewPreferenceSelect) {
+                    viewPreferenceSelect.value = this.currentSettings.view_preference || 'grid';
+                }
+                
 
             }
         } catch (error) {
@@ -1183,9 +1205,14 @@ class MainPage {
                     if (pathDisplay) pathDisplay.textContent = newPath;
                     this.currentSettings.download_path = newPath;
                     
-                    // Save the new path immediately
-                    await this.saveSettings();
-                    this.showNotification('Download path updated', 'success');
+                    // Save the new path directly to backend without showing duplicate notifications
+                    const response = await this.apiService.updateUserSettings({ download_path: newPath });
+                    
+                    if (response && response.success) {
+                        this.showNotification('Download path updated', 'success');
+                    } else {
+                        this.showNotification('Failed to save download path', 'error');
+                    }
                 }
             } else {
                 this.showNotification('Download directory selection not available', 'error');
@@ -1265,6 +1292,32 @@ class MainPage {
         } catch (error) {
             console.error('Error changing splash theme:', error);
             this.showNotification('Failed to change splash theme', 'error');
+        }
+    }
+    
+    async changeViewPreference(viewPreference) {
+        try {
+            // Update current settings
+            this.currentSettings.view_preference = viewPreference;
+            
+            // Save view preference immediately to backend
+            const response = await this.apiService.updateUserSettings({ view_preference: viewPreference });
+            
+            if (response && response.success) {
+                // Show appropriate notification based on view type
+                let viewName = viewPreference;
+                if (viewPreference === 'grid') viewName = 'Grid View';
+                else if (viewPreference === 'list') viewName = 'List View';
+                
+                // Show success message
+                this.showNotification(`Default view changed to ${viewName}`, 'success');
+            } else {
+                console.error('Failed to save view preference to backend:', response);
+                this.showNotification('Failed to save view preference to settings', 'error');
+            }
+        } catch (error) {
+            console.error('Error changing view preference:', error);
+            this.showNotification('Failed to change view preference', 'error');
         }
     }
     
@@ -1582,6 +1635,62 @@ class MainPage {
             // Remove trailing .0 if it's a whole number
             const cleanMillions = millions.endsWith('.0') ? millions.slice(0, -2) : millions;
             return `${cleanMillions}M+`;
+        }
+    }
+    
+    // Format file size to KB, MB, GB format (converting from binary units)
+    formatFileSize(sizeString) {
+        if (!sizeString || sizeString === 'Unknown') {
+            return 'Unknown';
+        }
+        
+        // Remove any non-numeric characters except decimal points
+        const cleanSize = sizeString.replace(/[^\d.]/g, '');
+        const size = parseFloat(cleanSize);
+        
+        if (isNaN(size)) {
+            return sizeString; // Return original if parsing fails
+        }
+        
+        // Check if the original string contains size units to determine the base unit
+        const originalLower = sizeString.toLowerCase();
+        let baseSize = size;
+        
+        // Handle binary units (KiB, MiB, GiB) and convert to decimal units
+        if (originalLower.includes('kib') || originalLower.includes('ki')) {
+            // Convert KiB to KB (KiB * 1.024 = KB)
+            return `${(size * 1.024).toFixed(1)} KB`;
+        } else if (originalLower.includes('mib') || originalLower.includes('mi')) {
+            // Convert MiB to MB (MiB * 1.048576 = MB)
+            return `${(size * 1.048576).toFixed(1)} MB`;
+        } else if (originalLower.includes('gib') || originalLower.includes('gi')) {
+            // Convert GiB to GB (GiB * 1.073741824 = GB)
+            return `${(size * 1.073741824).toFixed(1)} GB`;
+        } else if (originalLower.includes('tib') || originalLower.includes('ti')) {
+            // Convert TiB to TB (TiB * 1.099511627776 = TB)
+            return `${(size * 1.099511627776).toFixed(1)} TB`;
+        } else if (originalLower.includes('kb') || originalLower.includes('k')) {
+            baseSize = size * 1000; // Convert KB to bytes (decimal)
+        } else if (originalLower.includes('mb') || originalLower.includes('m')) {
+            baseSize = size * 1000 * 1000; // Convert MB to bytes (decimal)
+        } else if (originalLower.includes('gb') || originalLower.includes('g')) {
+            baseSize = size * 1000 * 1000 * 1000; // Convert GB to bytes (decimal)
+        } else if (originalLower.includes('bytes') || originalLower.includes('b')) {
+            baseSize = size; // Already in bytes
+        } else {
+            // Assume it's already in bytes if no unit is specified
+            baseSize = size;
+        }
+        
+        // Convert to appropriate decimal unit
+        if (baseSize < 1000) {
+            return `${baseSize.toFixed(0)} B`;
+        } else if (baseSize < 1000 * 1000) {
+            return `${(baseSize / 1000).toFixed(1)} KB`;
+        } else if (baseSize < 1000 * 1000 * 1000) {
+            return `${(baseSize / (1000 * 1000)).toFixed(1)} MB`;
+        } else {
+            return `${(baseSize / (1000 * 1000 * 1000)).toFixed(1)} GB`;
         }
     }
     
