@@ -206,6 +206,15 @@
     font-size: 0.8rem;
     color: var(--text-secondary);
     font-weight: 500;
+    /* Prevent text distortion during sidebar transitions */
+    transform: translateZ(0);
+    backface-visibility: hidden;
+}
+
+/* Prevent text size changes during sidebar transitions */
+.sidebar.transitioning .stat-label {
+    font-size: 0.8rem !important;
+    transform: translateZ(0) !important;
 }
 
 .stat-value {
@@ -216,4 +225,13 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+    /* Prevent text distortion during sidebar transitions */
+    transform: translateZ(0);
+    backface-visibility: hidden;
+}
+
+/* Prevent text size changes during sidebar transitions */
+.sidebar.transitioning .stat-value {
+    font-size: 0.95rem !important;
+    transform: translateZ(0) !important;
 }

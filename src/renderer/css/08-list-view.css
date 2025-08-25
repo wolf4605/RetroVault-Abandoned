@@ -265,6 +265,13 @@
 
 .rom-grid.list-view .rom-card {
     animation: float 6s ease-in-out infinite;
+    /* Disable animations during sidebar transitions to prevent distortion */
+    animation-play-state: running;
+}
+
+/* Disable animations when sidebar is transitioning */
+.sidebar.transitioning .rom-grid.list-view .rom-card {
+    animation-play-state: paused;
 }
 
 .rom-grid.list-view .rom-card:nth-child(2) {

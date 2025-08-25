@@ -130,11 +130,19 @@ class MainPage {
         // Icon is now static hamburger menu (no direction changes needed)
         
         sidebarToggle.addEventListener('click', () => {
+            // Add transitioning class to prevent animation distortion
+            sidebar.classList.add('transitioning');
+            
             sidebar.classList.toggle('collapsed');
             
             // Save state to localStorage
             const isNowCollapsed = sidebar.classList.contains('collapsed');
             localStorage.setItem('sidebarCollapsed', isNowCollapsed);
+            
+            // Remove transitioning class after sidebar animation completes
+            setTimeout(() => {
+                sidebar.classList.remove('transitioning');
+            }, 300); // Match the sidebar transition duration
             
             // Icon remains static hamburger menu
         });
