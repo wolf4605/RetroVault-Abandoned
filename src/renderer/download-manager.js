@@ -362,9 +362,33 @@ class DownloadManager {
             }
         }
         
+        // Always update status text elements when status changes
+        this.updateStatusText(downloadItem, download);
+        
         // Always update progress components for downloading/paused items
         if (download.status === 'downloading' || download.status === 'paused') {
             this.updateProgressComponents(downloadItem, download);
+        }
+    }
+    
+    // Update status text elements
+    updateStatusText(downloadItem, download) {
+        console.log('Updating status text for:', download.filename, 'Status:', download.status);
+        
+        // Update progress status text (for downloading/paused items)
+        const progressStatus = downloadItem.querySelector('.progress-status');
+        if (progressStatus) {
+            const newStatusText = this.getStatusText(download.status);
+            progressStatus.textContent = newStatusText;
+            console.log('Updated progress-status to:', newStatusText);
+        }
+        
+        // Update status-only text (for queued/completed/failed items)
+        const statusText = downloadItem.querySelector('.status-text');
+        if (statusText) {
+            const newStatusText = this.getStatusText(download.status);
+            statusText.textContent = newStatusText;
+            console.log('Updated status-text to:', newStatusText);
         }
     }
 
