@@ -86,7 +86,7 @@
     flex-direction: column !important;
     gap: 4px !important;
     padding: 0 !important; /* Override base .rom-info padding */
-    min-height: auto !important; /* Override base .rom-info min-height */
+    min-height: 0 !important; /* Override base .rom-info min-height */
     position: static !important; /* Override base .rom-info positioning */
 }
 

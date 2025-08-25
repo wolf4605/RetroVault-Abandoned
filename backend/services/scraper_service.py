@@ -9,16 +9,15 @@ import asyncio
 import logging
 import re
 import hashlib
-from typing import List, Optional, Dict, Tuple
+from typing import List, Optional, Dict
 from bs4 import BeautifulSoup
 from datetime import datetime
-from urllib.parse import unquote
 
 from models.rom import ROM, ROMCreate
 from services.rom_service import ROMService
 from config.settings_manager import get_system_setting
 from config.rom_sources import (
-    get_myrient_urls, get_myrient_url, map_region, map_language, is_ignore_term
+    get_myrient_urls, map_region, map_language, is_ignore_term
 )
 
 logger = logging.getLogger(__name__)
@@ -1181,7 +1180,7 @@ class ScraperService:
         end_time = asyncio.get_event_loop().time()
         duration = end_time - start_time
         
-        logger.info(f"Direct scraping completed:")
+        logger.info("Direct scraping completed:")
         logger.info(f"  - Total ROMs scraped: {total_roms_scraped}")
         logger.info(f"  - Total ROMs processed to database: {total_roms_processed}")
         logger.info(f"  - Time taken: {duration:.2f} seconds")

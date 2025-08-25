@@ -10,8 +10,7 @@ from typing import Dict, Any, Optional
 from dataclasses import dataclass, asdict
 from datetime import datetime
 import aiofiles
-import os
-from .decoding_scheme import DecodingScheme, encode_settings, decode_settings, get_scheme_info
+from .decoding_scheme import encode_settings, decode_settings
 
 logger = logging.getLogger(__name__)
 
@@ -233,7 +232,7 @@ class AsyncSettingsManager:
             return getattr(self.user_settings, key)
             return default
     
-    async def set_user_setting(self, key: str, value: Any) -> bool:
+    async def set_user_setting(self, key: str, value: Any) -> bool | None:
         """Set a specific user setting"""
         try:
             await self._load_settings()
