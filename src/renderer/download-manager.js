@@ -94,7 +94,51 @@ class DownloadManager {
             console.error('Make sure the download panel HTML is loaded before initializing the download manager');
         } else {
             // All download UI elements found successfully
+            
+            // Set up event delegation for download actions
+            this.setupEventDelegation();
         }
+    }
+    
+    setupEventDelegation() {
+        // Use event delegation for download action buttons
+        // This ensures buttons work even when innerHTML is updated
+        this.elements.downloadList.addEventListener('click', (e) => {
+            const target = e.target;
+            
+            // Handle button clicks
+            if (target.classList.contains('cancel-btn') || 
+                target.closest('.cancel-btn')) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const downloadItem = target.closest('.download-item');
+                if (downloadItem) {
+                    const downloadId = downloadItem.id.replace('download-', '');
+                    this.cancelDownload(downloadId);
+                }
+            } else if (target.classList.contains('pause-btn') || 
+                       target.closest('.pause-btn')) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const downloadItem = target.closest('.download-item');
+                if (downloadItem) {
+                    const downloadId = downloadItem.id.replace('download-', '');
+                    this.pauseDownload(downloadId);
+                }
+            } else if (target.classList.contains('resume-btn') || 
+                       target.closest('.resume-btn')) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const downloadItem = target.closest('.download-item');
+                if (downloadItem) {
+                    const downloadId = downloadItem.id.replace('download-', '');
+                    this.resumeDownload(downloadId);
+                }
+            }
+        });
     }
     
     // Throttled UI update to prevent flickering
@@ -239,25 +283,14 @@ class DownloadManager {
             downloadItem.className = `download-item ${download.status}`;
             downloadItem.id = `download-${download.id}`;
             
-            // Add event listeners only once
-            downloadItem.addEventListener('click', (e) => {
-                if (e.target.classList.contains('cancel-btn')) {
-                    this.cancelDownload(download.id);
-                } else if (e.target.classList.contains('pause-btn')) {
-                    this.pauseDownload(download.id);
-                } else if (e.target.classList.contains('resume-btn')) {
-                    this.resumeDownload(download.id);
-                }
-            });
-            
             // Create the initial card structure
             this.createDownloadCardStructure(downloadItem, download);
             
             this.elements.downloadList.appendChild(downloadItem);
-                    } else {
-                // For existing items, only update status and actions if needed
-                await this.updateDownloadCardStatus(downloadItem, download);
-            }
+        } else {
+            // For existing items, only update status and actions if needed
+            await this.updateDownloadCardStatus(downloadItem, download);
+        }
     }
     
     createDownloadCardStructure(downloadItem, download) {
@@ -557,8 +590,15 @@ class DownloadManager {
     }
     
     async cancelDownload(downloadId) {
+        console.log('Cancel download called for ID:', downloadId);
+        
         const download = this.downloads.get(downloadId);
-        if (!download) return;
+        if (!download) {
+            console.error('Download not found for ID:', downloadId);
+            return;
+        }
+        
+        console.log('Cancelling download:', download.filename);
         
         // Remove from queue if queued
         const queueIndex = this.queue.findIndex(d => d.id === downloadId);
@@ -590,8 +630,25 @@ class DownloadManager {
     }
     
     async pauseDownload(downloadId) {
+        console.log('Pause download called for ID:', downloadId);
+        
         const download = this.downloads.get(downloadId);
-        if (!download || download.status !== 'downloading' || !download.gid) return;
+        if (!download) {
+            console.error('Download not found for ID:', downloadId);
+            return;
+        }
+        
+        if (download.status !== 'downloading') {
+            console.error('Cannot pause download - not downloading. Status:', download.status);
+            return;
+        }
+        
+        if (!download.gid) {
+            console.error('Cannot pause download - no GID');
+            return;
+        }
+        
+        console.log('Pausing download:', download.filename);
         
         try {
             await window.electronAPI.aria2PauseDownload({ gid: download.gid });
@@ -612,8 +669,25 @@ class DownloadManager {
     }
     
     async resumeDownload(downloadId) {
+        console.log('Resume download called for ID:', downloadId);
+        
         const download = this.downloads.get(downloadId);
-        if (!download || download.status !== 'paused' || !download.gid) return;
+        if (!download) {
+            console.error('Download not found for ID:', downloadId);
+            return;
+        }
+        
+        if (download.status !== 'paused') {
+            console.error('Cannot resume download - not paused. Status:', download.status);
+            return;
+        }
+        
+        if (!download.gid) {
+            console.error('Cannot resume download - no GID');
+            return;
+        }
+        
+        console.log('Resuming download:', download.filename);
         
         try {
             await window.electronAPI.aria2ResumeDownload({ gid: download.gid });

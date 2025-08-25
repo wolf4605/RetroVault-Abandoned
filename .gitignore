@@ -13,3 +13,5 @@ Settings.enc
 
 aria2.session
 downloads/
+
+backend.log
