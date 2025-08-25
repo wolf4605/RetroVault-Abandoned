@@ -213,16 +213,17 @@ class DownloadManager {
         // Get all downloads and sort them by status priority
         const allDownloads = Array.from(this.downloads.values());
         
-        // Sort downloads: active first, then queued, then completed/failed
+        // Sort downloads: active first, then queued, then completed/failed/cancelled
         const sortedDownloads = allDownloads.sort((a, b) => {
             const statusPriority = {
                 'downloading': 1,
                 'queued': 2,
                 'paused': 3,
                 'completed': 4,
-                'failed': 5
+                'cancelled': 5,
+                'failed': 6
             };
-            return (statusPriority[a.status] || 6) - (statusPriority[b.status] || 6);
+            return (statusPriority[a.status] || 7) - (statusPriority[b.status] || 7);
         });
         
         // Track which downloads should be shown and their order
@@ -231,10 +232,10 @@ class DownloadManager {
         let completedCount = 0;
         
         for (const download of sortedDownloads) {
-            if ((download.status === 'completed' || download.status === 'failed') && completedCount >= 5) {
-                continue; // Skip if we've already shown 5 completed/failed downloads
+            if ((download.status === 'completed' || download.status === 'failed' || download.status === 'cancelled') && completedCount >= 5) {
+                continue; // Skip if we've already shown 5 completed/failed/cancelled downloads
             }
-            if (download.status === 'completed' || download.status === 'failed') {
+            if (download.status === 'completed' || download.status === 'failed' || download.status === 'cancelled') {
                 completedCount++;
             }
             downloadsToShow.add(download.id);
@@ -373,14 +374,11 @@ class DownloadManager {
     
     // Update status text elements
     updateStatusText(downloadItem, download) {
-        console.log('Updating status text for:', download.filename, 'Status:', download.status);
-        
         // Update progress status text (for downloading/paused items)
         const progressStatus = downloadItem.querySelector('.progress-status');
         if (progressStatus) {
             const newStatusText = this.getStatusText(download.status);
             progressStatus.textContent = newStatusText;
-            console.log('Updated progress-status to:', newStatusText);
         }
         
         // Update status-only text (for queued/completed/failed items)
@@ -388,7 +386,6 @@ class DownloadManager {
         if (statusText) {
             const newStatusText = this.getStatusText(download.status);
             statusText.textContent = newStatusText;
-            console.log('Updated status-text to:', newStatusText);
         }
     }
 
@@ -497,6 +494,7 @@ class DownloadManager {
             'downloading': 'Downloading...',
             'paused': 'Paused',
             'completed': 'Completed',
+            'cancelled': 'Cancelled',
             'failed': 'Failed'
         };
         return statusTexts[status] || 'Unknown';
@@ -514,6 +512,8 @@ class DownloadManager {
                         <button class="download-item-btn cancel-btn" title="Cancel"><i class="fas fa-trash"></i></button>`;
             case 'completed':
                 return `<button class="download-item-btn" title="Completed"><i class="fas fa-check"></i></button>`;
+            case 'cancelled':
+                return `<button class="download-item-btn cancel-btn" title="Remove"><i class="fas fa-trash"></i></button>`;
             case 'failed':
                 return `<button class="download-item-btn cancel-btn" title="Remove"><i class="fas fa-trash"></i></button>`;
             default:
@@ -614,15 +614,11 @@ class DownloadManager {
     }
     
     async cancelDownload(downloadId) {
-        console.log('Cancel download called for ID:', downloadId);
-        
         const download = this.downloads.get(downloadId);
         if (!download) {
             console.error('Download not found for ID:', downloadId);
             return;
         }
-        
-        console.log('Cancelling download:', download.filename);
         
         // Remove from queue if queued
         const queueIndex = this.queue.findIndex(d => d.id === downloadId);
@@ -633,17 +629,40 @@ class DownloadManager {
         // Remove from aria2 if active
         if (download.gid) {
             try {
+                // Remove from active downloads (doesn't delete file)
                 await window.electronAPI.aria2RemoveDownload({ gid: download.gid });
+                
+                // Try to remove download result from aria2 memory (optional)
+                // Note: This requires app restart to work properly
+                if (window.electronAPI.aria2RemoveDownloadResult) {
+                    try {
+                        await window.electronAPI.aria2RemoveDownloadResult({ gid: download.gid });
+                    } catch (resultError) {
+                        console.log('aria2 result removal not available, continuing...');
+                    }
+                } else {
+                    console.log('aria2RemoveDownloadResult not available (app restart required)');
+                }
+                
+                // Clean up partially downloaded files
+                await this.cleanupPartialDownload(download);
+                
             } catch (error) {
                 console.error('Failed to remove download from aria2:', error);
+                // Still try to cleanup files even if aria2 removal fails
+                try {
+                    await this.cleanupPartialDownload(download);
+                } catch (cleanupError) {
+                    console.error('Failed to cleanup files:', cleanupError);
+                }
             }
         }
         
         // Update status
-        download.status = 'failed';
+        download.status = 'cancelled';
         download.error = 'Cancelled by user';
         
-        // Update the card to reflect the failed status
+        // Update the card to reflect the cancelled status
         const downloadItem = document.getElementById(`download-${download.id}`);
         if (downloadItem) {
             this.updateDownloadCardStatus(downloadItem, download);
@@ -653,9 +672,29 @@ class DownloadManager {
         await this.updateUI();
     }
     
+    async cleanupPartialDownload(download) {
+        try {
+            const filePath = `${this.downloadPath}/${download.filename}`;
+            const aria2FilePath = `${filePath}.aria2`;
+            
+            const cleanupResult = await window.electronAPI.apiRequest({
+                method: 'POST',
+                endpoint: '/api/cleanup-download-files',
+                data: {
+                    files: [filePath, aria2FilePath]
+                }
+            });
+            
+            if (!cleanupResult.success) {
+                console.error('Failed to cleanup files via Python backend:', cleanupResult.error);
+            }
+        } catch (error) {
+            console.error('Failed to cleanup partial download files:', error);
+            // Don't throw error - cleanup failure shouldn't prevent cancellation
+        }
+    }
+    
     async pauseDownload(downloadId) {
-        console.log('Pause download called for ID:', downloadId);
-        
         const download = this.downloads.get(downloadId);
         if (!download) {
             console.error('Download not found for ID:', downloadId);
@@ -671,8 +710,6 @@ class DownloadManager {
             console.error('Cannot pause download - no GID');
             return;
         }
-        
-        console.log('Pausing download:', download.filename);
         
         try {
             await window.electronAPI.aria2PauseDownload({ gid: download.gid });
@@ -693,8 +730,6 @@ class DownloadManager {
     }
     
     async resumeDownload(downloadId) {
-        console.log('Resume download called for ID:', downloadId);
-        
         const download = this.downloads.get(downloadId);
         if (!download) {
             console.error('Download not found for ID:', downloadId);
@@ -710,8 +745,6 @@ class DownloadManager {
             console.error('Cannot resume download - no GID');
             return;
         }
-        
-        console.log('Resuming download:', download.filename);
         
         try {
             await window.electronAPI.aria2ResumeDownload({ gid: download.gid });
@@ -922,6 +955,11 @@ class DownloadManager {
         
         // Only react if status actually changed
         if (newStatus !== oldStatus) {
+            // Don't change status if we've already cancelled the download
+            if (oldStatus === 'cancelled') {
+                return;
+            }
+            
             download.status = newStatus;
 
             if (newStatus === 'completed') {
@@ -1015,7 +1053,7 @@ class DownloadManager {
     
     async clearCompletedDownloads() {
         const completedIds = Array.from(this.downloads.entries())
-            .filter(([id, download]) => download.status === 'completed' || download.status === 'failed')
+            .filter(([id, download]) => download.status === 'completed' || download.status === 'failed' || download.status === 'cancelled')
             .map(([id]) => id);
             
         completedIds.forEach(id => this.downloads.delete(id));

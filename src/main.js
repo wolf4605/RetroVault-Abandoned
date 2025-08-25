@@ -881,6 +881,107 @@ ipcMain.handle('aria2-remove-download', async (event, { gid }) => {
   }
 });
 
+ipcMain.handle('aria2-remove-download-result', async (event, { gid }) => {
+  try {
+    if (!aria2Client) {
+      throw new Error('aria2 service is not available. Please restart the application.');
+    }
+    
+    // Ensure gid is a string
+    const gidString = String(gid);
+    
+    // Use the call method to execute aria2.removeDownloadResult command
+    try {
+      await aria2Client.call('aria2.removeDownloadResult', gidString);
+    } catch (methodError) {
+      // If that doesn't work, try the alternative method name
+      try {
+        await aria2Client.call('aria2.purgeDownloadResult', gidString);
+      } catch (purgeError) {
+        // If neither method exists, just log it and continue
+        console.log('Download result removal not supported by aria2.js, continuing without cleanup');
+      }
+    }
+    
+    console.log('Removed download result:', gidString);
+    
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to remove download result:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('delete-file', async (event, filePath) => {
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    
+    // Ensure the path is safe (within the app's download directory)
+    const downloadPath = path.resolve(process.cwd(), 'downloads');
+    const targetPath = path.resolve(filePath);
+    
+    // Security check: ensure the file is within the download directory
+    if (!targetPath.startsWith(downloadPath)) {
+      throw new Error('Access denied: File path is outside the download directory');
+    }
+    
+
+    
+    // Check if file exists before attempting to delete
+    if (fs.existsSync(targetPath)) {
+      // For files with special characters, use Windows command directly
+      if (process.platform === 'win32' && /[@#$%^&*()+=<>:"|?]/.test(targetPath)) {
+        console.log('File has special characters, using Windows del command...');
+        try {
+          const { execSync } = require('child_process');
+          
+          // Use Windows del command with proper quoting
+          execSync(`del "${targetPath}"`, { stdio: 'pipe' });
+          
+          // Verify the file was actually deleted
+          if (!fs.existsSync(targetPath)) {
+            console.log('Successfully deleted file using Windows del command:', targetPath);
+            return { success: true };
+          } else {
+            console.log('Windows del command reported success but file still exists:', targetPath);
+            return { success: false, error: 'File still exists after deletion attempt' };
+          }
+        } catch (execError) {
+          console.log('Windows del command failed:', execError.message);
+          return { success: false, error: `Windows del command failed: ${execError.message}` };
+        }
+      } else {
+        // For files without special characters, use standard Node.js method
+        try {
+          fs.unlinkSync(targetPath);
+          return { success: true };
+        } catch (deleteError) {
+          
+          // For .aria2 files, try to force delete after a short delay
+          if (targetPath.endsWith('.aria2')) {
+            try {
+              // Wait a bit for aria2c to release the file
+              await new Promise(resolve => setTimeout(resolve, 1000));
+              fs.unlinkSync(targetPath);
+              return { success: true };
+            } catch (forceDeleteError) {
+              return { success: false, error: `File locked by aria2c: ${deleteError.message}` };
+            }
+          }
+          
+          return { success: false, error: deleteError.message };
+        }
+      }
+    } else {
+      return { success: true }; // Not an error if file doesn't exist
+    }
+  } catch (error) {
+    console.error('Failed to delete file:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle('aria2-get-active-downloads', async () => {
   try {
     if (!aria2Client) {

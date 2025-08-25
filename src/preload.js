@@ -45,8 +45,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   aria2PauseDownload: (params) => ipcRenderer.invoke('aria2-pause-download', params),
   aria2ResumeDownload: (params) => ipcRenderer.invoke('aria2-resume-download', params),
   aria2RemoveDownload: (params) => ipcRenderer.invoke('aria2-remove-download', params),
+  aria2RemoveDownloadResult: (params) => ipcRenderer.invoke('aria2-remove-download-result', params),
   aria2GetActiveDownloads: () => ipcRenderer.invoke('aria2-get-active-downloads'),
   aria2GetWaitingDownloads: () => ipcRenderer.invoke('aria2-get-waiting-downloads'),
   aria2TellStatus: (gid) => ipcRenderer.invoke('aria2-tell-status', gid),
-  aria2TestConnection: () => ipcRenderer.invoke('aria2-test-connection')
+  aria2TestConnection: () => ipcRenderer.invoke('aria2-test-connection'),
+  
+  // File operations
+  deleteFile: (filePath) => ipcRenderer.invoke('delete-file', filePath)
 });

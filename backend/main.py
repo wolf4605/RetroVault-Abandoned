@@ -17,6 +17,7 @@ from services.scraper_service import ScraperService
 from config.settings_manager import get_settings_manager, get_system_setting
 from api.roms import router as roms_router
 from api.settings import router as settings_router
+from api.downloads import router as downloads_router
 from models.common import HealthResponse
 
 # Configure logging
@@ -98,6 +99,7 @@ app.add_middleware(
 # Include routers
 app.include_router(roms_router)
 app.include_router(settings_router)
+app.include_router(downloads_router)
 
 # Service getter functions for dependency injection
 def get_rom_service() -> ROMService:
