@@ -18,14 +18,14 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/roms", tags=["ROMs"])
 
 # Dependency to get ROM service
-async def get_rom_service() -> ROMService:
+def get_rom_service() -> ROMService:
     """Get ROM service instance"""
     # This would be injected from the main app
     from main import get_rom_service as get_service
     return get_service()
 
 # Dependency to get scraper service
-async def get_scraper_service() -> ScraperService:
+def get_scraper_service() -> ScraperService:
     """Get scraper service instance"""
     # This would be injected from the main app
     from main import get_scraper_service as get_service
@@ -71,6 +71,29 @@ async def get_roms(
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get ROMs: {str(e)}")
+
+@router.get("/favorites", response_model=ROMListResponse)
+async def get_favorited_roms(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    rom_service: ROMService = Depends(get_rom_service)
+):
+    """Get favorited ROMs"""
+    try:
+        roms = await rom_service.get_favorited_roms(limit, offset)
+        
+        return ROMListResponse(
+            success=True,
+            data=roms,
+            total=len(roms),  # This could be optimized with a count query
+            page=(offset // limit) + 1,
+            limit=limit,
+            has_next=len(roms) == limit,
+            has_prev=offset > 0
+        )
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get favorited ROMs: {str(e)}")
 
 @router.get("/{rom_id}", response_model=ROMResponse)
 async def get_rom_by_id(
@@ -193,29 +216,6 @@ async def get_roms_by_platform(
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get ROMs by platform: {str(e)}")
-
-@router.get("/favorites", response_model=ROMListResponse)
-async def get_favorited_roms(
-    limit: int = Query(50, ge=1, le=100),
-    offset: int = Query(0, ge=0),
-    rom_service: ROMService = Depends(get_rom_service)
-):
-    """Get favorited ROMs"""
-    try:
-        roms = await rom_service.get_favorited_roms(limit, offset)
-        
-        return ROMListResponse(
-            success=True,
-            data=roms,
-            total=len(roms),  # This could be optimized with a count query
-            page=(offset // limit) + 1,
-            limit=limit,
-            has_next=len(roms) == limit,
-            has_prev=offset > 0
-        )
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to get favorited ROMs: {str(e)}")
 
 @router.post("/{rom_id}/favorite", response_model=ROMResponse)
 async def toggle_favorite(

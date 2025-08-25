@@ -190,3 +190,33 @@
     background: var(--accent-secondary);
     color: white;
 }
+
+/* No favorites message styling */
+.no-favorites {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.no-favorites i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    color: var(--accent-color);
+    opacity: 0.5;
+}
+
+.no-favorites h3 {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+}
+
+.no-favorites p {
+    font-size: 1rem;
+    line-height: 1.5;
+    max-width: 400px;
+}

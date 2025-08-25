@@ -35,8 +35,8 @@
     "bootstrap-icons": "^1.13.1"
   },
   "build": {
-    "appId": "com.romdownloader.app",
-    "productName": "ROM Downloader",
+    "appId": "com.retrovault.app",
+    "productName": "RetroVault",
     "directories": {
       "output": "dist"
     },

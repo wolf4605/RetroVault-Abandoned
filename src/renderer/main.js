@@ -14,6 +14,10 @@ class MainPage {
         this.allRoms = [];
         this.filteredRoms = [];
         
+        // Favorites tracking
+        this.favoriteRoms = [];
+        this.currentView = 'all'; // 'all', 'favorites'
+        
         // Settings
         this.currentSettings = {};
         this.isRebuilding = false;
@@ -279,7 +283,7 @@ class MainPage {
                         this.showRomSection();
                         break;
                     case 'favorites':
-                        // TODO: Implement favorites functionality
+                        this.showFavoritesSection();
                         break;
                     case 'platforms':
                         // TODO: Implement platforms functionality
@@ -342,6 +346,12 @@ class MainPage {
                 
                 // Update total ROMs count with abbreviated format
                 this.elements.totalRoms.textContent = this.formatRomCount(this.allRoms.length);
+                
+                // Update favorites count
+                this.updateFavoritesCount();
+                
+                // Load favorites for count display
+                await this.loadFavoriteRomsForCount();
                 
                 // Apply view preference before loading first batch
                 if (this.currentSettings.view_preference) {
@@ -691,8 +701,9 @@ class MainPage {
     }
     
     applySearch() {
-        // Start with all ROMs
-        let filtered = [...this.allRoms];
+        // Start with appropriate ROMs based on current view
+        let baseRoms = this.currentView === 'favorites' ? this.favoriteRoms : this.allRoms;
+        let filtered = [...baseRoms];
         
         // Apply search filter
         if (this.currentSearch) {
@@ -841,6 +852,16 @@ class MainPage {
             if (response.success) {
                 const isFavorited = response.data.is_favorited;
                 button.classList.toggle('favorited', isFavorited);
+                
+                // Update the ROM data in our arrays
+                this.updateRomFavoriteStatus(romId, isFavorited);
+                
+                // If we're in favorites view and the ROM was unfavorited, remove it from view
+                if (this.currentView === 'favorites' && !isFavorited) {
+                    this.filteredRoms = this.filteredRoms.filter(rom => rom.id !== romId);
+                    this.loadRomsBatch();
+                }
+                
                 this.showNotification(
                     isFavorited ? 'Added to favorites' : 'Removed from favorites',
                     'success'
@@ -849,6 +870,111 @@ class MainPage {
         } catch (error) {
             console.error('Failed to toggle favorite:', error);
             this.showNotification('Failed to update favorite status', 'error');
+        }
+    }
+    
+    updateRomFavoriteStatus(romId, isFavorited) {
+        // Update in allRoms array
+        const romInAll = this.allRoms.find(rom => rom.id === romId);
+        if (romInAll) {
+            romInAll.is_favorited = isFavorited;
+        }
+        
+        // Update in filteredRoms array
+        const romInFiltered = this.filteredRoms.find(rom => rom.id === romId);
+        if (romInFiltered) {
+            romInFiltered.is_favorited = isFavorited;
+        }
+        
+        // Update in favoriteRoms array
+        if (isFavorited) {
+            if (!this.favoriteRoms.find(rom => rom.id === romId)) {
+                this.favoriteRoms.push(romInAll || romInFiltered);
+            }
+        } else {
+            this.favoriteRoms = this.favoriteRoms.filter(rom => rom.id !== romId);
+        }
+        
+        // Update favorites count
+        this.updateFavoritesCount();
+    }
+    
+    async loadFavoriteRoms() {
+        try {
+            this.showLoading(true);
+            
+            const response = await this.apiService.request('/api/roms/favorites');
+            
+            if (response && response.success && response.data) {
+                this.favoriteRoms = Array.isArray(response.data) ? response.data : [];
+                this.filteredRoms = [...this.favoriteRoms];
+                
+                // Update total ROMs count for favorites
+                this.elements.totalRoms.textContent = this.formatRomCount(this.favoriteRoms.length);
+                
+                // Update favorites count
+                this.updateFavoritesCount();
+                
+                // Reset pagination and load first batch
+                this.resetPagination();
+                this.loadRomsBatch();
+                
+                // Update loading indicator visibility
+                this.updateLoadingIndicatorVisibility();
+                
+                if (this.favoriteRoms.length === 0) {
+                    this.showNoFavorites();
+                    this.hideNoResults();
+                } else {
+                    this.hideNoFavorites();
+                    this.hideNoResults();
+                }
+                
+            } else {
+                this.favoriteRoms = [];
+                this.filteredRoms = [];
+                this.showNoFavorites();
+                this.hideNoResults();
+            }
+            
+        } catch (error) {
+            console.error('Failed to load favorite ROMs:', error);
+            this.showNotification('Failed to load favorites', 'error');
+            this.favoriteRoms = [];
+            this.filteredRoms = [];
+            this.showNoFavorites();
+            this.hideNoResults();
+        } finally {
+            this.showLoading(false);
+        }
+    }
+    
+    updateFavoritesCount() {
+        const favoritesCountElement = document.getElementById('favorites-count');
+        if (favoritesCountElement) {
+            const count = this.favoriteRoms.length;
+            favoritesCountElement.textContent = count.toString();
+            
+            // Hide count if zero
+            if (count === 0) {
+                favoritesCountElement.style.display = 'none';
+            } else {
+                favoritesCountElement.style.display = 'inline-block';
+            }
+        }
+    }
+    
+    async loadFavoriteRomsForCount() {
+        try {
+            const response = await this.apiService.request('/api/roms/favorites');
+            
+            if (response && response.success && response.data) {
+                this.favoriteRoms = Array.isArray(response.data) ? response.data : [];
+                this.updateFavoritesCount();
+            }
+        } catch (error) {
+            console.error('Failed to load favorites for count:', error);
+            // Don't show notification for this, as it's just for the count
         }
     }
     
@@ -887,6 +1013,20 @@ class MainPage {
     
     hideNoResults() {
         this.elements.noResults.style.display = 'none';
+    }
+    
+    showNoFavorites() {
+        const noFavorites = document.getElementById('no-favorites');
+        if (noFavorites) {
+            noFavorites.style.display = 'block';
+        }
+    }
+    
+    hideNoFavorites() {
+        const noFavorites = document.getElementById('no-favorites');
+        if (noFavorites) {
+            noFavorites.style.display = 'none';
+        }
     }
     
     showError(message) {
@@ -1085,6 +1225,33 @@ class MainPage {
         if (viewToggle) {
             viewToggle.style.display = 'flex';
         }
+        
+        // Reset to all ROMs view
+        this.currentView = 'all';
+        this.filteredRoms = [...this.allRoms];
+        this.resetPagination();
+        this.loadRomsBatch();
+        
+        // Hide no favorites message when switching to all ROMs
+        this.hideNoFavorites();
+    }
+    
+    async showFavoritesSection() {
+        const romSection = document.getElementById('rom-section');
+        const settingsSection = document.getElementById('settings-section');
+        const viewToggle = document.querySelector('.view-toggle');
+        
+        if (settingsSection) settingsSection.style.display = 'none';
+        if (romSection) romSection.style.display = 'block';
+        
+        // Show view toggle when favorites section is active
+        if (viewToggle) {
+            viewToggle.style.display = 'flex';
+        }
+        
+        // Switch to favorites view
+        this.currentView = 'favorites';
+        await this.loadFavoriteRoms();
     }
     
     async loadSettings() {
