@@ -67,7 +67,7 @@ export class ApiService {
     async healthCheck() {
         try {
             const response = await this.request('/health');
-            console.log('Raw health check response:', response);
+
             
             // The health endpoint returns {status, timestamp, version, service}
             // We need to convert it to our expected format

@@ -13,9 +13,17 @@ class ThemeManager {
     }
 
     async init() {
-        await this.loadThemes();
-        this.setupThemeSelector();
-        this.loadSavedTheme();
+        try {
+            await this.loadThemes();
+            this.setupThemeSelector();
+            this.loadSavedTheme();
+        } catch (error) {
+            console.error('Error initializing theme manager:', error);
+            // Try to continue with fallback themes
+            await this.loadFallbackThemes();
+            this.setupThemeSelector();
+            this.loadSavedTheme();
+        }
     }
 
     /**
@@ -26,13 +34,23 @@ class ThemeManager {
             // Get all CSS files in the themes directory
             const themeFiles = await this.getThemeFiles();
             
-            for (const file of themeFiles) {
-                await this.loadThemeFile(file);
-            }
 
-            console.log(`Loaded ${this.themes.size} themes:`, Array.from(this.themes.keys()));
+            
+            // Load themes in parallel for better performance
+            const loadPromises = themeFiles.map(file => this.loadThemeFile(file));
+            await Promise.allSettled(loadPromises);
+
+
+            
+            // If no themes were loaded, try a fallback approach
+            if (this.themes.size === 0) {
+                console.warn('No themes loaded, trying fallback approach...');
+                await this.loadFallbackThemes();
+            }
         } catch (error) {
             console.error('Error loading themes:', error);
+            // Try fallback approach
+            await this.loadFallbackThemes();
         }
     }
 
@@ -64,6 +82,9 @@ class ThemeManager {
     async loadThemeFile(filePath) {
         try {
             const response = await fetch(filePath);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
             const cssContent = await response.text();
             
             // Extract theme information from CSS content
@@ -83,6 +104,37 @@ class ThemeManager {
         } catch (error) {
             console.warn(`Failed to load theme file ${filePath}:`, error);
         }
+    }
+
+    /**
+     * Load fallback themes if the main loading fails
+     */
+    async loadFallbackThemes() {
+
+        
+        // Create basic fallback themes
+        const fallbackThemes = [
+            {
+                id: 'midnight-dark',
+                type: 'dark',
+                name: 'Midnight Dark',
+                description: 'Default dark theme',
+                cssContent: '[data-theme="midnight-dark"] { --bg-primary: #0f0f23; --text-primary: #ffffff; }'
+            },
+            {
+                id: 'slate-dark',
+                type: 'dark',
+                name: 'Slate Dark',
+                description: 'Cool slate grays with modern sophistication',
+                cssContent: '[data-theme="slate-dark"] { --bg-primary: #0f172a; --text-primary: #f1f5f9; }'
+            }
+        ];
+        
+        for (const theme of fallbackThemes) {
+            this.themes.set(theme.id, theme);
+        }
+        
+
     }
 
     /**
@@ -362,9 +414,17 @@ class ThemeManager {
      * Set the current theme
      */
     async setTheme(themeId) {
+        // If themes haven't been loaded yet, try to load them first
+        if (this.themes.size === 0) {
+            await this.loadThemes();
+        }
+        
         if (!this.themes.has(themeId)) {
-            console.warn(`Theme ${themeId} not found`);
-            return;
+            console.warn(`Theme ${themeId} not found. Available themes:`, Array.from(this.themes.keys()));
+            // Fall back to a default theme
+            const fallbackTheme = 'midnight-dark';
+
+            themeId = fallbackTheme;
         }
 
         this.currentTheme = themeId;
@@ -376,31 +436,9 @@ class ThemeManager {
         // Update dropdown
         this.populateDropdown();
         
-        console.log(`Theme switched to: ${themeId}`);
+
         
-        // Also save to backend and refresh main process settings
-        try {
-            if (window.apiService && window.apiService.updateUserSettings) {
-                const response = await window.apiService.updateUserSettings({ theme: themeId });
-                if (response && response.success) {
-                    console.log('Theme saved to backend successfully');
-                    
-                    // Refresh settings in main process
-                    if (window.electronAPI && window.electronAPI.refreshUserSettings) {
-                        try {
-                            await window.electronAPI.refreshUserSettings();
-                            console.log('Settings refreshed in main process');
-                        } catch (error) {
-                            console.warn('Could not refresh settings in main process:', error);
-                        }
-                    }
-                } else {
-                    console.warn('Failed to save theme to backend');
-                }
-            }
-        } catch (error) {
-            console.warn('Could not save theme to backend:', error);
-        }
+        // Note: Backend saving is handled by main.js to avoid duplication
     }
 
     /**

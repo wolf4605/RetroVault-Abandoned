@@ -6,6 +6,20 @@
 @import url('./14-notifications.css');
 @import url('./16-scrollbar.css');
 
+/* Legacy Splash Screen Compatibility - Show legacy structure and hide premium */
+.splash-container {
+    display: none !important;
+}
+
+.legacy-splash-container {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    width: 100%;
+}
+
 /* Modern Dark Theme Overrides */
 body {
     background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);

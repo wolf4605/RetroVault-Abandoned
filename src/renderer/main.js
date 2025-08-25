@@ -48,20 +48,14 @@ class MainPage {
     
     async loadAppMetadata() {
         try {
-            console.log('Loading app metadata...');
             if (window.electronAPI && window.electronAPI.getAppMetadata) {
                 const metadata = await window.electronAPI.getAppMetadata();
-                console.log('App metadata response:', metadata);
                 
                 if (metadata && metadata.success && metadata.data) {
                     const { name, version, slogan } = metadata.data;
-                    console.log('Extracted metadata:', { name, version, slogan });
                     
                     // Update the page title to show only the application name
                     document.title = name || 'RetroVault';
-                    console.log('Updated page title to:', document.title);
-                    
-                    console.log(`App metadata loaded successfully: ${name} v${version} - ${slogan}`);
                 } else {
                     console.warn('Metadata response was not successful:', metadata);
                 }
@@ -95,18 +89,15 @@ class MainPage {
         // Add manual test for infinite scroll (temporary)
         document.addEventListener('keydown', (e) => {
             if (e.key === 'L' && e.ctrlKey) {
-                console.log('Manual trigger for loading more ROMs');
                 this.loadRomsBatch(true);
             }
             if (e.key === 'T' && e.ctrlKey) {
-                console.log('Manual test - triggering intersection observer');
                 // Simulate intersection observer trigger
                 const event = new Event('intersection');
                 this.elements.loadingIndicator.dispatchEvent(event);
             }
             // Force reload with Ctrl+Shift+R
             if (e.key === 'R' && e.ctrlKey && e.shiftKey) {
-                console.log('Force reload triggered from main page');
                 this.showNotification('Force reloading application...', 'info');
                 if (window.electronAPI && window.electronAPI.forceReload) {
                     window.electronAPI.forceReload();
@@ -143,8 +134,6 @@ class MainPage {
             localStorage.setItem('sidebarCollapsed', isNowCollapsed);
             
             // Icon remains static hamburger menu
-            
-            console.log('Sidebar toggled:', isNowCollapsed ? 'collapsed' : 'expanded');
         });
         
         // Add keyboard shortcut (Ctrl+B) for toggling sidebar
@@ -279,7 +268,6 @@ class MainPage {
                 link.parentElement.classList.add('active');
                 
                 const tab = link.getAttribute('data-tab');
-                console.log('Sidebar navigation clicked:', tab);
                 
                 // Handle different tabs
                 switch (tab) {
@@ -291,14 +279,13 @@ class MainPage {
                         break;
                     case 'favorites':
                         // TODO: Implement favorites functionality
-                        console.log('Favorites tab clicked - not implemented yet');
                         break;
                     case 'platforms':
                         // TODO: Implement platforms functionality
-                        console.log('Platforms tab clicked - not implemented yet');
                         break;
                     default:
-                        console.log('Unknown tab:', tab);
+                        // Unknown tab
+                        break;
                 }
             });
         });
@@ -309,15 +296,13 @@ class MainPage {
     async loadInitialData() {
         try {
             // First check if backend is accessible
-            console.log('Checking backend connectivity...');
             
             // Try health check first (but don't fail if it doesn't work)
             try {
                 const healthCheck = await this.apiService.healthCheck();
-                console.log('Health check result:', healthCheck);
                 
                 if (healthCheck.success) {
-                    console.log('Backend health check passed:', healthCheck.data);
+                    // Backend health check passed
                 } else {
                     console.warn('Backend health check failed:', healthCheck.error);
                     console.warn('Health check details:', healthCheck);
@@ -329,7 +314,6 @@ class MainPage {
             }
             
             // Platform statistics are no longer displayed in the sidebar
-            console.log('Platform statistics loading skipped - no longer displayed in UI');
         } catch (error) {
             console.error('Failed to load initial data:', error);
             // Show error notification
@@ -339,7 +323,6 @@ class MainPage {
     
     async loadAllRoms() {
         try {
-            console.log('Loading all ROMs data...');
             this.showLoading(true);
             
             // Request all ROMs in a single call (no limit specified)
@@ -347,11 +330,8 @@ class MainPage {
                 params: {} // No limit specified, database will return all ROMs
             });
             
-            console.log('API Response:', response);
-            
             if (response && response.success && response.data) {
                 this.allRoms = Array.isArray(response.data) ? response.data : [];
-                console.log(`Loaded ${this.allRoms.length} ROMs total`);
                 
                 // Set filtered ROMs to all ROMs initially
                 this.filteredRoms = [...this.allRoms];
@@ -366,7 +346,7 @@ class MainPage {
                 this.updateLoadingIndicatorVisibility();
                 
             } else {
-                console.log('No ROMs data available or API error:', response);
+
                 this.allRoms = [];
                 this.filteredRoms = [];
                 this.showNoResults();
@@ -391,16 +371,7 @@ class MainPage {
 
     
     loadRomsBatch(append = false) {
-        console.log('loadRomsBatch called with append:', append);
-        console.log('Current state:', {
-            isLoading: this.isLoading,
-            currentPage: this.currentPage,
-            hasMoreItems: this.hasMoreItems,
-            filteredRomsLength: this.filteredRoms.length
-        });
-        
         if (this.isLoading) {
-            console.log('Already loading, returning early');
             return;
         }
         
@@ -412,21 +383,16 @@ class MainPage {
             const startIndex = (this.currentPage - 1) * this.itemsPerPage;
             const endIndex = startIndex + this.itemsPerPage;
             
-            console.log(`Loading batch: page ${this.currentPage}, items ${startIndex}-${endIndex} of ${this.filteredRoms.length}`);
-            
             // Get the batch of ROMs from filtered data
             const romsBatch = this.filteredRoms.slice(startIndex, endIndex);
             
             // Check if there are more items
             this.hasMoreItems = endIndex < this.filteredRoms.length;
             
-            console.log(`Loaded ${romsBatch.length} ROMs for batch ${this.currentPage}, hasMoreItems: ${this.hasMoreItems}`);
-            
             if (append) {
                 this.appendRoms(romsBatch);
                 // Increment page after successful append
                 this.currentPage++;
-                console.log(`Incremented to page ${this.currentPage}`);
             } else {
                 this.renderRoms(romsBatch);
             }
@@ -446,7 +412,6 @@ class MainPage {
             this.isLoading = false;
             // Update loading indicator visibility based on whether there are more items
             this.updateLoadingIndicatorVisibility();
-            console.log('loadRomsBatch completed, isLoading set to false, hasMoreItems:', this.hasMoreItems);
         }
     }
     
@@ -637,7 +602,7 @@ class MainPage {
         </div>
         `;
         
-        console.log('List view card HTML:', card.innerHTML);
+
         
         card.style.opacity = '0';
         card.style.transform = 'translateY(20px)';
@@ -681,20 +646,10 @@ class MainPage {
     }
     
     setupInfiniteScroll() {
-        console.log('Setting up infinite scroll...');
         const observer = new IntersectionObserver(
             (entries) => {
                 entries.forEach(entry => {
-                    console.log('Intersection observed:', {
-                        isIntersecting: entry.isIntersecting,
-                        hasMoreItems: this.hasMoreItems,
-                        isLoading: this.isLoading,
-                        currentPage: this.currentPage,
-                        filteredRomsLength: this.filteredRoms.length
-                    });
-                    
                     if (entry.isIntersecting && this.hasMoreItems && !this.isLoading) {
-                        console.log('Loading more ROMs, current page:', this.currentPage);
                         this.loadRomsBatch(true);
                     }
                 });
@@ -703,18 +658,15 @@ class MainPage {
         );
         
         observer.observe(this.elements.loadingIndicator);
-        console.log('Infinite scroll observer set up for:', this.elements.loadingIndicator);
     }
     
     setupScrollFallback() {
-        console.log('Setting up scroll fallback...');
         window.addEventListener('scroll', () => {
             if (this.hasMoreItems && !this.isLoading) {
                 const rect = this.elements.loadingIndicator.getBoundingClientRect();
                 const isVisible = rect.top <= window.innerHeight && rect.bottom >= 0;
                 
                 if (isVisible) {
-                    console.log('Scroll fallback triggered - loading more ROMs');
                     this.loadRomsBatch(true);
                 }
             }
@@ -727,9 +679,6 @@ class MainPage {
     }
     
     applySearch() {
-        console.log('Applying search...');
-        console.log('Current search:', this.currentSearch);
-        
         // Start with all ROMs
         let filtered = [...this.allRoms];
         
@@ -753,7 +702,6 @@ class MainPage {
         
         // Update filtered ROMs
         this.filteredRoms = filtered;
-        console.log(`Filtered from ${this.allRoms.length} to ${this.filteredRoms.length} ROMs`);
         
         // Reset pagination and load first batch
         this.resetPagination();
@@ -767,7 +715,7 @@ class MainPage {
         clickedBtn.classList.add('active');
         
         const view = clickedBtn.getAttribute('data-view');
-        console.log('Switching to view:', view);
+
         
         // Use a more efficient approach with multiple frames to avoid blocking
         this.switchViewWithChunking(view);
@@ -782,7 +730,7 @@ class MainPage {
         
         // Step 2: Update the main grid class
         this.elements.romGrid.className = `rom-grid ${view}-view`;
-        console.log('ROM grid classes:', this.elements.romGrid.className);
+
         
         // Step 3: Remove old cards in chunks
         this.removeCardsInChunks(() => {
@@ -908,25 +856,18 @@ class MainPage {
     }
     
     resetPagination() {
-        console.log('Resetting pagination, current page was:', this.currentPage);
         this.currentPage = 1;
         this.hasMoreItems = true;
-        console.log('Pagination reset, current page is now:', this.currentPage);
     }
     
     showLoading(show) {
-        console.log('showLoading called with:', show);
         this.elements.loadingIndicator.style.display = show ? 'flex' : 'none';
-        console.log('Loading indicator display set to:', this.elements.loadingIndicator.style.display);
     }
     
     updateLoadingIndicatorVisibility() {
         // Show loading indicator if there are more items to load
         const shouldShow = this.hasMoreItems && this.filteredRoms.length > 0;
-        console.log('updateLoadingIndicatorVisibility - shouldShow:', shouldShow, 'hasMoreItems:', this.hasMoreItems, 'filteredRomsLength:', this.filteredRoms.length);
         this.elements.loadingIndicator.style.display = shouldShow ? 'flex' : 'none';
-        console.log('Loading indicator display set to:', this.elements.loadingIndicator.style.display);
-        console.log('Loading indicator element:', this.elements.loadingIndicator);
     }
     
     showNoResults() {
@@ -1142,7 +1083,6 @@ class MainPage {
             if (window.electronAPI && window.electronAPI.getUserSettings) {
                 try {
                     settingsResponse = await window.electronAPI.getUserSettings();
-                    console.log('Settings loaded from main process:', settingsResponse);
                 } catch (error) {
                     console.warn('Could not load settings from main process:', error);
                 }
@@ -1151,7 +1091,6 @@ class MainPage {
             // Fallback to backend API if main process failed
             if (!settingsResponse || !settingsResponse.success) {
                 settingsResponse = await this.apiService.getUserSettings();
-                console.log('Settings loaded from backend:', settingsResponse);
             }
             
             if (settingsResponse && settingsResponse.success && settingsResponse.data) {
@@ -1173,7 +1112,7 @@ class MainPage {
                     splashThemeSelect.value = this.currentSettings.splash_theme || 'dark';
                 }
                 
-                console.log('Settings loaded:', this.currentSettings);
+
             }
         } catch (error) {
             console.error('Error loading settings:', error);
@@ -1199,7 +1138,6 @@ class MainPage {
             
             if (settingsResponse && settingsResponse.success && settingsResponse.data && settingsResponse.data.theme) {
                 const theme = settingsResponse.data.theme;
-                console.log('Applying theme from backend settings:', theme);
                 
                 // Apply theme using the same method as splash screen
                 if (window.switchTheme) {
@@ -1220,9 +1158,9 @@ class MainPage {
                     window.themeManager.setTheme(theme);
                 }
                 
-                console.log('Theme applied successfully:', theme);
+                // Theme applied successfully
             } else {
-                console.log('No theme found in settings, using default midnight dark theme');
+                // No theme found in settings, using default midnight dark theme
                 if (window.switchTheme) {
                     window.switchTheme('midnight-dark');
                 }
@@ -1260,7 +1198,7 @@ class MainPage {
     
     async changeTheme(theme) {
         try {
-            console.log('Changing theme to:', theme);
+    
             
             // Update current settings
             this.currentSettings.theme = theme;
@@ -1282,17 +1220,9 @@ class MainPage {
             const response = await this.apiService.updateUserSettings({ theme: theme });
             
             if (response && response.success) {
-                console.log('Theme saved to backend successfully');
+
                 
-                // Refresh settings in main process
-                if (window.electronAPI && window.electronAPI.refreshUserSettings) {
-                    try {
-                        await window.electronAPI.refreshUserSettings();
-                        console.log('Settings refreshed in main process');
-                    } catch (error) {
-                        console.warn('Could not refresh settings in main process:', error);
-                    }
-                }
+                // Settings saved successfully
                 
                 // Show success message
                 this.showNotification(`Theme changed to ${theme}`, 'success');
@@ -1308,7 +1238,7 @@ class MainPage {
     
     async changeSplashTheme(splashTheme) {
         try {
-            console.log('Changing splash theme to:', splashTheme);
+            
             
             // Update current settings
             this.currentSettings.splash_theme = splashTheme;
@@ -1316,21 +1246,18 @@ class MainPage {
             // Save splash theme immediately to backend
             const response = await this.apiService.updateUserSettings({ splash_theme: splashTheme });
             
-            if (response && response.success) {
-                console.log('Splash theme saved to backend successfully');
+                            if (response && response.success) {
+                    // Settings saved successfully
                 
-                // Refresh settings in main process
-                if (window.electronAPI && window.electronAPI.refreshUserSettings) {
-                    try {
-                        await window.electronAPI.refreshUserSettings();
-                        console.log('Settings refreshed in main process');
-                    } catch (error) {
-                        console.warn('Could not refresh settings in main process:', error);
-                    }
-                }
+                // Show appropriate notification based on theme type
+                let themeName = splashTheme;
+                if (splashTheme === 'dark') themeName = 'Premium Dark';
+                else if (splashTheme === 'light') themeName = 'Premium Light';
+                else if (splashTheme === 'legacy-dark') themeName = 'Legacy Dark';
+                else if (splashTheme === 'legacy-light') themeName = 'Legacy Light';
                 
                 // Show success message
-                this.showNotification(`Splash theme changed to ${splashTheme}`, 'success');
+                this.showNotification(`Splash theme changed to ${themeName}`, 'success');
             } else {
                 console.error('Failed to save splash theme to backend:', response);
                 this.showNotification('Failed to save splash theme to settings', 'error');
@@ -1352,15 +1279,7 @@ class MainPage {
             const response = await this.apiService.updateUserSettings(this.currentSettings);
             
             if (response && response.success) {
-                // Refresh settings in main process
-                if (window.electronAPI && window.electronAPI.refreshUserSettings) {
-                    try {
-                        await window.electronAPI.refreshUserSettings();
-                        console.log('Settings refreshed in main process');
-                    } catch (error) {
-                        console.warn('Could not refresh settings in main process:', error);
-                    }
-                }
+                // Settings saved successfully
                 
                 this.showNotification('Settings saved successfully', 'success');
             } else {
@@ -1385,15 +1304,7 @@ class MainPage {
                 if (response && response.success) {
                     await this.loadSettings();
                     
-                    // Refresh settings in main process
-                    if (window.electronAPI && window.electronAPI.refreshUserSettings) {
-                        try {
-                            await window.electronAPI.refreshUserSettings();
-                            console.log('Settings refreshed in main process after reset');
-                        } catch (error) {
-                            console.warn('Could not refresh settings in main process:', error);
-                        }
-                    }
+                    // Settings refreshed in main process
                     
                     this.showNotification('Settings reset to defaults', 'success');
                 } else {
@@ -1408,7 +1319,7 @@ class MainPage {
     
     async forceReloadSettings() {
         try {
-            console.log('Force reloading settings from backend...');
+    
             
             // Show loading notification
             this.showNotification('Reloading settings...', 'info');
@@ -1416,15 +1327,7 @@ class MainPage {
             // Reload settings from backend
             await this.loadSettings();
             
-            // Refresh settings in main process
-            if (window.electronAPI && window.electronAPI.refreshUserSettings) {
-                try {
-                    await window.electronAPI.refreshUserSettings();
-                    console.log('Settings refreshed in main process');
-                } catch (error) {
-                    console.warn('Could not refresh settings in main process:', error);
-                }
-            }
+            // Settings refreshed in main process
             
             // Apply current theme if theme manager is available
             if (this.currentSettings.theme && window.themeManager && window.themeManager.setTheme) {
@@ -1659,7 +1562,7 @@ class MainPage {
     
     // Test function for enhanced notifications
     testNotifications() {
-        console.log('Testing enhanced notification system...');
+
         
         // Test different notification types with stacking
         this.showNotification('This is a success notification!', 'success', 5000);

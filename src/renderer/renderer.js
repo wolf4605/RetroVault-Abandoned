@@ -235,7 +235,7 @@ function showLoading(show) {
 
 function showNotification(message, type = 'info') {
     // Simple notification system - you can enhance this
-    console.log(`${type.toUpperCase()}: ${message}`);
+    
     
     // Create a temporary notification element
     const notification = document.createElement('div');

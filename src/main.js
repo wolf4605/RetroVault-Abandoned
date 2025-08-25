@@ -21,6 +21,7 @@ async function loadUserSettings() {
     // Return default settings if backend is not available
     userSettings = {
       theme: 'dark',
+      splash_theme: 'dark',
       download_path: path.join(app.getPath('downloads'), 'ROMs'),
       language: 'en',
       notification_duration: 5000
@@ -70,27 +71,31 @@ function createWindow() {
       try {
         // Wait a bit for the DOM to be fully ready
         setTimeout(async () => {
-          console.log('Applying theme to splash screen:', userSettings.theme);
-          await mainWindow.webContents.executeJavaScript(`
-            console.log('Checking for theme functions...');
-            console.log('window.switchSplashTheme available:', !!window.switchSplashTheme);
-            console.log('window.switchTheme available:', !!window.switchTheme);
-            
-            if (window.switchSplashTheme) {
-              // For splash screen, we need to determine if it should be light or dark
-              const splashTheme = '${userSettings.theme}' === 'light' ? 'light' : 'dark';
-              window.switchSplashTheme(splashTheme);
-              console.log('Splash theme applied: ${userSettings.theme} -> ${splashTheme}');
-            } else if (window.switchTheme) {
-              window.switchTheme('${userSettings.theme}');
-              console.log('Theme applied to splash screen: ${userSettings.theme}');
-            } else {
-              console.warn('switchTheme function not available');
-            }
-          `);
+          console.log('Initial window creation - userSettings:', userSettings);
+          if (userSettings && userSettings.splash_theme) {
+            console.log('Initial window creation - applying splash theme:', userSettings.splash_theme);
+            await mainWindow.webContents.executeJavaScript(`
+              if (window.applySplashThemeFromMain) {
+                // Apply the user's splash theme setting
+                window.applySplashThemeFromMain('${userSettings.splash_theme}');
+              } else if (window.switchSplashTheme) {
+                // Fallback to switchSplashTheme
+                window.switchSplashTheme('${userSettings.splash_theme}');
+              } else if (window.switchTheme) {
+                // Fallback: map main theme to splash theme
+                const isLightTheme = '${userSettings.theme}'.includes('light') || '${userSettings.theme}' === 'light';
+                const splashTheme = isLightTheme ? 'light' : 'dark';
+                window.switchTheme('${userSettings.theme}');
+              } else {
+                console.warn('switchTheme function not available');
+              }
+            `);
+          } else {
+            console.log('Initial window creation - no splash theme found in userSettings');
+          }
         }, 100);
       } catch (error) {
-        console.warn('Could not apply theme to splash screen:', error);
+        console.warn('Could not apply splash theme to splash screen:', error);
       }
     }
   });
@@ -129,29 +134,36 @@ async function forceReloadApp() {
     console.log('Reloading main window to splash screen...');
     mainWindow.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
     
-    // Apply user theme to splash screen once it's loaded
+    // Apply user splash theme to splash screen once it's loaded
     mainWindow.webContents.once('dom-ready', async () => {
-      if (userSettings && userSettings.theme) {
+      console.log('Splash screen DOM ready, userSettings:', userSettings);
+      if (userSettings && userSettings.splash_theme) {
+        console.log('Applying splash theme from main process:', userSettings.splash_theme);
         try {
           // Wait a bit for the DOM to be fully ready
           setTimeout(async () => {
             await mainWindow.webContents.executeJavaScript(`
-              if (window.switchSplashTheme) {
-                // For splash screen, we need to determine if it should be light or dark
-                const splashTheme = '${userSettings.theme}' === 'light' ? 'light' : 'dark';
-                window.switchSplashTheme(splashTheme);
-                console.log('Splash theme applied after force reload: ${userSettings.theme} -> ${splashTheme}');
+              if (window.applySplashThemeFromMain) {
+                // Apply the user's splash theme setting
+                window.applySplashThemeFromMain('${userSettings.splash_theme}');
+              } else if (window.switchSplashTheme) {
+                // Fallback to switchSplashTheme
+                window.switchSplashTheme('${userSettings.splash_theme}');
               } else if (window.switchTheme) {
+                // Fallback: map main theme to splash theme
+                const isLightTheme = '${userSettings.theme}'.includes('light') || '${userSettings.theme}' === 'light';
+                const splashTheme = isLightTheme ? 'light' : 'dark';
                 window.switchTheme('${userSettings.theme}');
-                console.log('Theme applied to splash screen after force reload: ${userSettings.theme}');
               } else {
                 console.warn('switchTheme function not available');
               }
             `);
           }, 100);
         } catch (error) {
-          console.warn('Could not apply theme to splash screen after force reload:', error);
+          console.warn('Could not apply splash theme to splash screen after force reload:', error);
         }
+      } else {
+        console.log('No splash theme found in userSettings:', userSettings);
       }
     });
   }
@@ -311,7 +323,6 @@ ipcMain.handle('navigate-to-main', async () => {
             await mainWindow.webContents.executeJavaScript(`
               if (window.switchTheme) {
                 window.switchTheme('${userSettings.theme}');
-                console.log('Theme applied to main application: ${userSettings.theme}');
               } else {
                 console.warn('switchTheme function not available in main application');
               }

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:* https://httpbin.org;">
     <title>RetroVault - Main</title>
     <link rel="stylesheet" href="css/themes/midnight-dark.css" id="theme-stylesheet">
     <link rel="stylesheet" href="css/main.css">
@@ -175,8 +176,10 @@
                                 </div>
                                 <div class="setting-control">
                                     <select class="select-control" id="splash-theme-select" onchange="mainPage.changeSplashTheme(this.value)" title="Select splash screen theme">
-                                        <option value="dark">🌑 Dark Splash Screen</option>
-                                        <option value="light">☀️ Light Splash Screen</option>
+                                        <option value="dark">🌑 Premium Dark Splash Screen</option>
+                                        <option value="light">☀️ Premium Light Splash Screen</option>
+                                        <option value="legacy-dark">🌑 Legacy Dark Splash Screen</option>
+                                        <option value="legacy-light">☀️ Legacy Light Splash Screen</option>
                                     </select>
                                 </div>
                             </div>

@@ -6,10 +6,24 @@
 @import url('./14-notifications.css');
 @import url('./16-scrollbar.css');
 
+/* Legacy Splash Screen Compatibility - Show legacy structure and hide premium */
+.splash-container {
+    display: none !important;
+}
+
+.legacy-splash-container {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    width: 100%;
+}
+
 /* Modern Light Theme Overrides */
 body {
-    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
-    color: #1e293b;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%);
+    color: #0f172a;
     position: relative;
     overflow: hidden;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -34,7 +48,7 @@ body {
     position: absolute;
     width: 4px;
     height: 4px;
-    background: rgba(99, 102, 241, 0.3);
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
     border-radius: 50%;
     animation: floatParticle 8s linear infinite;
 }
@@ -70,7 +84,7 @@ body {
 /* Splash container */
 .splash-container {
     text-align: center;
-    color: #1e293b;
+    color: #0f172a;
     z-index: 10;
 }
 
@@ -79,12 +93,12 @@ body {
     width: 140px;
     height: 140px;
     margin: 0 auto 2rem;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899);
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6, #06b6d4);
     border-radius: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 20px 40px rgba(99, 102, 241, 0.2);
+    box-shadow: 0 20px 40px rgba(59, 130, 246, 0.25);
     animation: logoFloat 3s ease-in-out infinite;
     position: relative;
 }
@@ -93,10 +107,10 @@ body {
     content: '';
     position: absolute;
     inset: -2px;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899);
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6, #06b6d4);
     border-radius: 22px;
     z-index: -1;
-    opacity: 0.3;
+    opacity: 0.4;
     filter: blur(10px);
 }
 
@@ -104,7 +118,7 @@ body {
     width: 120px;
     height: 120px;
     display: block;
-    opacity: 0.8;
+    opacity: 0.9;
 }
 
 @keyframes logoFloat {
@@ -119,7 +133,10 @@ body {
     margin-bottom: 0.5rem;
     opacity: 0;
     animation: fadeInUp 1s ease-out 0.5s forwards;
-    color: #1e293b;
+    background: linear-gradient(135deg, #1e40af, #7c3aed, #059669);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
 /* Tagline */
@@ -130,7 +147,7 @@ body {
     margin-bottom: 3rem;
     opacity: 0;
     animation: fadeInUp 1s ease-out 0.8s forwards;
-    color: rgba(30, 41, 59, 0.8);
+    color: #475569;
 }
 
 @keyframes fadeInUp {
@@ -156,7 +173,7 @@ body {
     justify-content: space-between;
     margin-bottom: 1rem;
     font-size: 0.75rem;
-    opacity: 0.6;
+    opacity: 0.7;
 }
 
 .stage {
@@ -164,35 +181,35 @@ body {
     align-items: center;
     gap: 0.5rem;
     transition: all 0.3s ease;
-    color: rgba(30, 41, 59, 0.6);
+    color: #64748b;
 }
 
 .stage.active {
     opacity: 1;
-    color: #6366f1;
+    color: #3b82f6;
 }
 
 .stage.completed {
     opacity: 0.8;
-    color: #10b981;
+    color: #059669;
 }
 
 .stage-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: rgba(30, 41, 59, 0.3);
+    background: rgba(59, 130, 246, 0.3);
     transition: all 0.3s ease;
 }
 
 .stage.active .stage-dot {
-    background: #6366f1;
-    box-shadow: 0 0 10px rgba(99, 102, 241, 0.6);
+    background: #3b82f6;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
     animation: stagePulse 1.5s ease-in-out infinite;
 }
 
 .stage.completed .stage-dot {
-    background: #10b981;
+    background: #059669;
 }
 
 @keyframes stagePulse {
@@ -210,7 +227,7 @@ body {
 .loading-bar {
     width: 100%;
     height: 6px;
-    background: rgba(30, 41, 59, 0.1);
+    background: rgba(59, 130, 246, 0.1);
     border-radius: 10px;
     overflow: hidden;
     margin-bottom: 1.5rem;
@@ -219,11 +236,11 @@ body {
 
 .loading-progress {
     height: 100%;
-    background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6, #06b6d4);
     border-radius: 10px;
     width: 0%;
     transition: width 0.3s ease;
-    box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
 }
 
 /* Loading text */
@@ -234,7 +251,7 @@ body {
     text-align: center;
     min-height: 1.2rem;
     transition: all 0.3s ease;
-    color: rgba(30, 41, 59, 0.8);
+    color: #334155;
 }
 
 /* Responsive design */

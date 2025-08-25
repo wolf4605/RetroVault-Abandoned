@@ -17,17 +17,26 @@ class SplashScreen {
         this.totalRomsToProcess = 0;
         
         // Check if Electron API is available
-        console.log('Electron API available:', !!window.electronAPI);
         if (window.electronAPI) {
-            console.log('Electron API methods:', Object.keys(window.electronAPI));
+            // Electron API is available
         }
         
         this.elements = {
+            // Premium splash screen elements
+            progressRing: document.querySelector('.progress-ring-fill'),
+            percentage: document.getElementById('percentage'),
+            loadingText: document.getElementById('loadingText'),
+            
+            // Legacy splash screen elements
             progressBar: document.getElementById('progressBar'),
-            loadingText: document.getElementById('loadingText')
+            loadingTextLegacy: document.getElementById('loadingTextLegacy'),
+            stage1: document.getElementById('stage1'),
+            stage2: document.getElementById('stage2'),
+            stage3: document.getElementById('stage3'),
+            stage4: document.getElementById('stage4')
         };
         
-        // 4 stages with logical groupings of original 8 stages
+        // Original RetroVault legacy stage messages
         this.stages = [
             { 
                 id: 'stage1', 
@@ -37,29 +46,29 @@ class SplashScreen {
                 func: this.connectStage.bind(this),
                 substages: [
                     'Checking Internet Connection...',
-                    'Starting Backend Server...',
-                    'Authenticating with Server...'
+                    'Verifying network stability...',
+                    'Testing connection speed...'
                 ]
             },
             { 
                 id: 'stage2', 
-                text: 'Setting up database connection...', 
+                text: 'Starting Backend Server...', 
                 progress: 50, 
                 duration: 1500, 
                 func: this.setupStage.bind(this),
                 substages: [
-                    'Checking Database Connection...'
+                    'Starting Backend Server...'
                 ]
             },
             { 
                 id: 'stage3', 
-                text: 'Loading and processing data...', 
+                text: 'Loading ROM Database...', 
                 progress: 75, 
                 duration: 3000, 
                 func: this.loadStage.bind(this),
                 substages: [
-                    'Initializing Data...',
-                    'Processing Data...'
+                    'Loading ROM Database...',
+                    'Processing ROM metadata...'
                 ]
             },
             { 
@@ -69,7 +78,7 @@ class SplashScreen {
                 duration: 1000, 
                 func: this.readyStage.bind(this),
                 substages: [
-                    'Performing Final Checks...',
+                    'Finalizing setup...',
                     'Ready to Go!'
                 ]
             }
@@ -84,7 +93,6 @@ class SplashScreen {
         try {
             if (window.electronAPI && window.electronAPI.getAppMetadata) {
                 const metadata = await window.electronAPI.getAppMetadata();
-                console.log('Splash screen app metadata:', metadata);
                 
                 if (metadata && metadata.success && metadata.data) {
                     const { name, version, slogan } = metadata.data;
@@ -99,7 +107,7 @@ class SplashScreen {
                     // Also update the page title
                     document.title = `${name} - Loading`;
                     
-                    console.log(`Splash screen metadata loaded: ${name} v${version} - ${slogan}`);
+
                 }
             } else {
                 console.warn('electronAPI.getAppMetadata not available in splash screen');
@@ -114,7 +122,7 @@ class SplashScreen {
     }
 
     async start(onComplete) {
-        console.log('Splash screen starting...');
+
         this.onComplete = onComplete;
         this.progress = 0;
         this.currentStage = 0;
@@ -129,7 +137,6 @@ class SplashScreen {
         // Add a global timeout as fallback
         this.globalTimeoutId = setTimeout(() => {
             if (!this.hasCriticalError) {
-                console.log('Global timeout reached, forcing navigation to main...');
                 this.forceNavigateToMain();
             }
         }, 45000);
@@ -160,19 +167,13 @@ class SplashScreen {
         if (this.currentStage < this.stages.length) {
             const stage = this.stages[this.currentStage];
             
-            // Update UI first
-            this.updateStageUI(stage);
+            // Initialize the stage UI with starting progress
+            const startProgress = this.currentStage === 0 ? 0 : this.stages[this.currentStage - 1].progress;
+            this.updateStageUI(stage, startProgress);
             
             try {
-                // Execute the stage function
+                // Execute the stage function (which will handle its own progress updates)
                 await stage.func();
-                
-                // Mark current stage as completed
-                const stageElement = document.getElementById(stage.id);
-                if (stageElement) {
-                    stageElement.classList.remove('active');
-                    stageElement.classList.add('completed');
-                }
                 
                 this.currentStage++;
                 
@@ -194,36 +195,92 @@ class SplashScreen {
         }
     }
 
-    updateStageUI(stage) {
-        // Mark current stage as active
-        const stageElement = document.getElementById(stage.id);
-        if (stageElement) {
-            stageElement.classList.add('active');
+    updateStageUI(stage, progressPercent = null) {
+        // Calculate the actual progress percentage
+        let actualProgress = progressPercent !== null ? progressPercent : stage.progress;
+        
+        // Update progress ring and percentage (Premium splash screen)
+        if (this.elements.progressRing) {
+            // Use the exact same value as CSS stroke-dasharray: 226
+            const circumference = 226;
+            const offset = circumference - (actualProgress / 100) * circumference;
+            this.elements.progressRing.style.strokeDashoffset = offset;
         }
         
-        // Update progress bar and text
-        if (this.elements.progressBar) {
-            this.elements.progressBar.style.width = stage.progress + '%';
+        if (this.elements.percentage) {
+            this.elements.percentage.textContent = `${Math.round(actualProgress)}%`;
         }
+        
         if (this.elements.loadingText) {
             this.elements.loadingText.textContent = stage.text;
         }
         
-        // Mark previous stages as completed
-        if (this.currentStage > 0) {
-            const prevStage = document.getElementById(this.stages[this.currentStage - 1].id);
-            if (prevStage) {
-                prevStage.classList.remove('active');
-                prevStage.classList.add('completed');
+        // Update progress bar (Legacy splash screen)
+        if (this.elements.progressBar) {
+            this.elements.progressBar.style.width = actualProgress + '%';
+        }
+        
+        if (this.elements.loadingTextLegacy) {
+            this.elements.loadingTextLegacy.textContent = stage.text;
+        }
+        
+        // Update stage indicators (Legacy splash screen)
+        if (this.elements.stage1 && this.elements.stage2 && this.elements.stage3 && this.elements.stage4) {
+            // Mark current stage as active
+            const stageElement = this.elements[`stage${this.currentStage + 1}`];
+            if (stageElement) {
+                stageElement.classList.add('active');
+            }
+            
+            // Mark previous stages as completed
+            if (this.currentStage > 0) {
+                const prevStage = this.elements[`stage${this.currentStage}`];
+                if (prevStage) {
+                    prevStage.classList.remove('active');
+                    prevStage.classList.add('completed');
+                }
             }
         }
     }
 
+    // Helper method to update progress smoothly within a stage
+    updateProgressSmoothly(startProgress, endProgress, duration = 1000) {
+        return new Promise((resolve) => {
+            const startTime = Date.now();
+            const progressDiff = endProgress - startProgress;
+            
+            const updateProgress = () => {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const currentProgress = startProgress + (progressDiff * progress);
+                
+                const currentStage = this.stages[this.currentStage];
+                this.updateStageUI(currentStage, currentProgress);
+                
+                if (progress < 1) {
+                    requestAnimationFrame(updateProgress);
+                } else {
+                    resolve();
+                }
+            };
+            
+            requestAnimationFrame(updateProgress);
+        });
+    }
+
     // Stage 1: Connect (Internet, Backend, Auth)
     async connectStage() {
-        // Show substages with timing
-        for (let i = 0; i < this.stages[0].substages.length; i++) {
+        const startProgress = 0;
+        const endProgress = 25;
+        const substageCount = this.stages[0].substages.length;
+        const progressPerSubstage = (endProgress - startProgress) / substageCount;
+        
+        // Show substages with timing and smooth progress
+        for (let i = 0; i < substageCount; i++) {
             const substage = this.stages[0].substages[i];
+            const substageStartProgress = startProgress + (i * progressPerSubstage);
+            const substageEndProgress = startProgress + ((i + 1) * progressPerSubstage);
+            
             if (this.elements.loadingText) {
                 this.elements.loadingText.textContent = substage;
             }
@@ -241,23 +298,40 @@ class SplashScreen {
                     break;
             }
             
+            // Smooth progress update for this substage
+            await this.updateProgressSmoothly(substageStartProgress, substageEndProgress, 800);
+            
             // Small delay between substages
-            if (i < this.stages[0].substages.length - 1) {
-                await this.delay(500);
+            if (i < substageCount - 1) {
+                await this.delay(300);
             }
         }
     }
 
     // Stage 2: Setup (Database)
     async setupStage() {
+        const startProgress = 25;
+        const endProgress = 50;
+        
+        // Smooth progress from 25% to 50%
+        await this.updateProgressSmoothly(startProgress, endProgress, 1000);
+        
         await this.checkDatabaseConnection();
     }
 
     // Stage 3: Load (Data initialization and processing)
     async loadStage() {
-        // Show substages with timing
-        for (let i = 0; i < this.stages[2].substages.length; i++) {
+        const startProgress = 50;
+        const endProgress = 75;
+        const substageCount = this.stages[2].substages.length;
+        const progressPerSubstage = (endProgress - startProgress) / substageCount;
+        
+        // Show substages with timing and smooth progress
+        for (let i = 0; i < substageCount; i++) {
             const substage = this.stages[2].substages[i];
+            const substageStartProgress = startProgress + (i * progressPerSubstage);
+            const substageEndProgress = startProgress + ((i + 1) * progressPerSubstage);
+            
             if (this.elements.loadingText) {
                 this.elements.loadingText.textContent = substage;
             }
@@ -272,15 +346,24 @@ class SplashScreen {
                     break;
             }
             
+            // Smooth progress update for this substage
+            await this.updateProgressSmoothly(substageStartProgress, substageEndProgress, 1000);
+            
             // Small delay between substages
-            if (i < this.stages[2].substages.length - 1) {
-                await this.delay(500);
+            if (i < substageCount - 1) {
+                await this.delay(300);
             }
         }
     }
 
     // Stage 4: Ready (Final checks and completion)
     async readyStage() {
+        const startProgress = 75;
+        const endProgress = 100;
+        
+        // Smooth progress from 75% to 100%
+        await this.updateProgressSmoothly(startProgress, endProgress, 800);
+        
         await this.performFinalCheck();
         if (this.elements.loadingText) {
             this.elements.loadingText.textContent = 'Ready to Go!';
@@ -426,7 +509,7 @@ class SplashScreen {
             for (let i = 1; i <= steps; i++) {
                 const progress = Math.round((i / steps) * 100);
                 if (this.elements.loadingText) {
-                    this.elements.loadingText.textContent = `Processing Data... ${progress}%`;
+                    this.elements.loadingText.textContent = `Synchronizing reality layers... ${progress}%`;
                 }
                 await this.delay(500);
             }
@@ -435,16 +518,16 @@ class SplashScreen {
                 const countResponse = await this.apiService.getRomsCount();
                 if (countResponse.success && countResponse.data.count > 0) {
                     if (this.elements.loadingText) {
-                        this.elements.loadingText.textContent = `Processing Complete - ${countResponse.data.count} ROMs Ready`;
+                        this.elements.loadingText.textContent = `Synchronization Complete - ${countResponse.data.count} ROMs Ready`;
                     }
                 } else {
                     if (this.elements.loadingText) {
-                        this.elements.loadingText.textContent = 'Processing Complete';
+                        this.elements.loadingText.textContent = 'Synchronization Complete';
                     }
                 }
             } catch (error) {
                 if (this.elements.loadingText) {
-                    this.elements.loadingText.textContent = 'Processing Complete';
+                    this.elements.loadingText.textContent = 'Synchronization Complete';
                 }
             }
             
@@ -461,7 +544,6 @@ class SplashScreen {
     }
 
     async completeSplash() {
-        console.log('Starting splash completion...');
         
         // Fade out splash screen
         document.body.style.transition = 'opacity 0.5s ease-out';
@@ -483,8 +565,20 @@ class SplashScreen {
     }
 
     updateUI() {
+        // Initialize progress ring (Premium splash screen)
+        if (this.elements.progressRing) {
+            const circumference = 2 * Math.PI * 36; // r=36
+            this.elements.progressRing.style.strokeDasharray = circumference;
+            this.elements.progressRing.style.strokeDashoffset = circumference;
+        }
+        
+        if (this.elements.percentage) {
+            this.elements.percentage.textContent = '0%';
+        }
+        
+        // Initialize progress bar (Legacy splash screen)
         if (this.elements.progressBar) {
-            this.elements.progressBar.style.width = `${this.progress}%`;
+            this.elements.progressBar.style.width = '0%';
         }
     }
 
@@ -500,7 +594,6 @@ class SplashScreen {
     }
     
     forceNavigateToMain() {
-        console.log('Force navigating to main page...');
         if (window.electronAPI && window.electronAPI.navigateToMain) {
             window.electronAPI.navigateToMain().catch(error => {
                 console.error('Force navigation failed:', error);
@@ -514,7 +607,7 @@ class SplashScreen {
 
 // Initialize splash screen when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('DOM loaded, initializing splash screen...');
+    
     const splashScreen = new SplashScreen();
     
     // Make splash screen instance globally accessible
@@ -522,13 +615,13 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Start the splash screen with navigation callback
     splashScreen.start(async () => {
-        console.log('Splash screen complete! Navigating to main page...');
+
         try {
             if (window.electronAPI && window.electronAPI.navigateToMain) {
                 await window.electronAPI.navigateToMain();
-                console.log('Navigation to main page successful');
+                // Navigation to main page successful
             } else {
-                console.log('Electron API not available, using window.location...');
+                // Electron API not available, using window.location
                 window.location.href = 'main.html';
             }
         } catch (error) {
@@ -544,7 +637,7 @@ document.addEventListener('keydown', (e) => {
     
     if (e.key === 'Escape') {
         if (!splashScreen || !splashScreen.hasCriticalError) {
-            console.log('Splash screen skipped');
+    
             if (splashScreen) {
                 splashScreen.cancelAllTimeouts();
             }
@@ -558,7 +651,7 @@ document.addEventListener('keydown', (e) => {
     
     if (e.key === 'm' || e.key === 'M') {
         if (!splashScreen || !splashScreen.hasCriticalError) {
-            console.log('Manual navigation test triggered');
+    
             if (splashScreen) {
                 splashScreen.cancelAllTimeouts();
             }
@@ -571,7 +664,7 @@ document.addEventListener('keydown', (e) => {
     }
     
     if (e.key === 'R' && e.ctrlKey && e.shiftKey) {
-        console.log('Force reload triggered from splash screen');
+
         if (window.electronAPI && window.electronAPI.forceReload) {
             window.electronAPI.forceReload();
         }

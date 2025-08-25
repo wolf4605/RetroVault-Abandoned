@@ -3,26 +3,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:* https://httpbin.org;">
     <title>RetroVault - Loading</title>
     <link rel="stylesheet" href="css/themes/midnight-dark.css" id="theme-stylesheet">
-    <link rel="stylesheet" href="css/splash-dark.css" id="splash-stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/splash-premium.css" id="splash-stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script>
         // Set theme data attribute for CSS variables to work
         // Default to midnight dark theme, but can be changed
         document.documentElement.setAttribute('data-theme', 'midnight-dark');
         
-        // Function to switch splash theme
+        // Function to switch splash theme with compatibility support
         function switchSplashTheme(splashTheme) {
+            console.log('switchSplashTheme called with:', splashTheme);
             try {
                 const splashStylesheet = document.getElementById('splash-stylesheet');
                 if (splashStylesheet) {
                     if (splashTheme === 'light') {
-                        splashStylesheet.href = `css/splash-light.css?v=${Date.now()}`;
-                        console.log('Switched to light splash screen');
+                        const cssFile = `css/splash-premium-light.css?v=${Date.now()}`;
+                        console.log('Applying light premium splash theme:', cssFile);
+                        splashStylesheet.href = cssFile;
+                    } else if (splashTheme === 'dark') {
+                        const cssFile = `css/splash-premium.css?v=${Date.now()}`;
+                        console.log('Applying dark premium splash theme:', cssFile);
+                        splashStylesheet.href = cssFile;
+                    } else if (splashTheme === 'legacy-light') {
+                        const cssFile = `css/splash-light.css?v=${Date.now()}`;
+                        console.log('Applying legacy light splash theme:', cssFile);
+                        splashStylesheet.href = cssFile;
+                    } else if (splashTheme === 'legacy-dark') {
+                        const cssFile = `css/splash-dark.css?v=${Date.now()}`;
+                        console.log('Applying legacy dark splash theme:', cssFile);
+                        splashStylesheet.href = cssFile;
                     } else {
-                        splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
-                        console.log('Switched to dark splash screen');
+                        // Default to premium dark
+                        const cssFile = `css/splash-premium.css?v=${Date.now()}`;
+                        console.log('Applying default premium dark splash theme:', cssFile);
+                        splashStylesheet.href = cssFile;
                     }
                 } else {
                     console.warn('Splash stylesheet element not found');
@@ -38,56 +55,82 @@
                 if (window.electronAPI && window.electronAPI.getUserSettings) {
                     const settingsResponse = await window.electronAPI.getUserSettings();
                     if (settingsResponse.success && settingsResponse.data && settingsResponse.data.splash_theme) {
-                        console.log('Applying user splash theme:', settingsResponse.data.splash_theme);
                         // Determine if splash theme is light or dark
                         const splashTheme = settingsResponse.data.splash_theme;
                         if (splashTheme === 'light') {
-                            // Apply light splash screen
+                            // Apply light premium splash screen
+                            const splashStylesheet = document.getElementById('splash-stylesheet');
+                            if (splashStylesheet) {
+                                splashStylesheet.href = `css/splash-premium-light.css?v=${Date.now()}`;
+                            }
+                        } else if (splashTheme === 'dark') {
+                            // Apply premium splash screen (default)
+                            const splashStylesheet = document.getElementById('splash-stylesheet');
+                            if (splashStylesheet) {
+                                splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
+                            }
+                        } else if (splashTheme === 'legacy-light') {
+                            // Apply legacy light splash screen
                             const splashStylesheet = document.getElementById('splash-stylesheet');
                             if (splashStylesheet) {
                                 splashStylesheet.href = `css/splash-light.css?v=${Date.now()}`;
-                                console.log('Applied light splash screen');
                             }
-                        } else {
-                            // Apply dark splash screen (default)
+                        } else if (splashTheme === 'legacy-dark') {
+                            // Apply legacy dark splash screen
                             const splashStylesheet = document.getElementById('splash-stylesheet');
                             if (splashStylesheet) {
                                 splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
-                                console.log('Applied dark splash screen');
+                            }
+                        } else {
+                            // Default to premium dark
+                            const splashStylesheet = document.getElementById('splash-stylesheet');
+                            if (splashStylesheet) {
+                                splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
                             }
                         }
                     } else {
-                        console.log('No splash theme found in settings, using default dark splash screen');
+                        // No splash theme found in settings, using default premium splash screen
                         const splashStylesheet = document.getElementById('splash-stylesheet');
                         if (splashStylesheet) {
-                            splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
+                            splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
                         }
                     }
                 } else {
-                    console.log('electronAPI not available, using default dark splash screen');
+                    // electronAPI not available, using default premium splash screen
                     const splashStylesheet = document.getElementById('splash-stylesheet');
                     if (splashStylesheet) {
-                        splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
+                        splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
                     }
                 }
             } catch (error) {
                 console.warn('Could not load user settings for splash theme:', error);
-                // Fall back to dark splash screen
+                // Fall back to premium splash screen
                 const splashStylesheet = document.getElementById('splash-stylesheet');
                 if (splashStylesheet) {
-                    splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
+                    splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
                 }
             }
         }
         
-        // Apply splash theme when DOM is ready
-        document.addEventListener('DOMContentLoaded', loadAndApplySplashTheme);
+        // Don't automatically apply splash theme on page load
+        // Let the main process apply it to ensure we get the latest settings
+        // The main process will call applySplashThemeFromMain or switchSplashTheme
         
-        // Also try to apply splash theme immediately if DOM is already ready
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', loadAndApplySplashTheme);
-        } else {
-            loadAndApplySplashTheme();
+        // Also apply splash theme when main process calls switchSplashTheme
+        window.applySplashThemeFromMain = function(splashTheme) {
+            if (splashTheme) {
+                console.log('Applying splash theme from main process:', splashTheme);
+                switchSplashTheme(splashTheme);
+            }
+        };
+        
+        // Listen for theme changes from main process
+        if (window.electronAPI && window.electronAPI.onSplashThemeChange) {
+            window.electronAPI.onSplashThemeChange((event, splashTheme) => {
+                if (splashTheme) {
+                    switchSplashTheme(splashTheme);
+                }
+            });
         }
         
         // Make splash theme switching available globally
@@ -95,43 +138,20 @@
         
         // Add compatibility function for main process
         window.switchTheme = function(theme) {
-            console.log('switchTheme called with theme:', theme);
-            // Convert theme to splash theme (light themes -> light splash, dark themes -> dark splash)
+            // Convert theme to splash theme (light themes -> light splash, dark themes -> premium splash)
             const isLightTheme = theme.includes('light') || theme === 'light';
             const splashTheme = isLightTheme ? 'light' : 'dark';
             switchSplashTheme(splashTheme);
-            console.log(`Theme switch requested: ${theme} -> splash theme: ${splashTheme}`);
         };
         
-        // Function to update splash theme setting
-        async function updateSplashThemeSetting(splashTheme) {
-            try {
-                if (window.electronAPI && window.electronAPI.updateUserSettings) {
-                    const response = await window.electronAPI.updateUserSettings({
-                        splash_theme: splashTheme
-                    });
-                    if (response.success) {
-                        console.log('Splash theme setting updated successfully:', splashTheme);
-                        return true;
-                    } else {
-                        console.error('Failed to update splash theme setting:', response.error);
-                        return false;
-                    }
-                } else {
-                    console.warn('electronAPI.updateUserSettings not available');
-                    return false;
-                }
-            } catch (error) {
-                console.error('Error updating splash theme setting:', error);
-                return false;
-            }
-        }
-        
-        // Make the update function available globally
-        window.updateSplashThemeSetting = updateSplashThemeSetting;
+        // Note: Splash theme settings are handled by main.js to avoid duplication
     </script>
 </head>
 <body>
+    <!-- Premium Splash Screen Structure -->
+    <div class="background-container"></div>
+    <div class="overlay"></div>
+    
     <div class="floating-particles">
         <div class="particle"></div>
         <div class="particle"></div>
@@ -146,6 +166,49 @@
     </div>
     
     <div class="splash-container">
+        <div class="logo-section">
+            <div class="logo-wrapper">
+                <div class="logo-outer-ring"></div>
+                <div class="logo-inner-ring"></div>
+                <div class="logo-main">
+                    <img src="../assets/icon.svg" alt="RetroVault Logo" class="app-logo">
+                </div>
+            </div>
+        </div>
+        
+        <div class="brand-section">
+            <h1 class="app-name">RetroVault</h1>
+            <p class="tagline">Your gateway to classic gaming experiences</p>
+        </div>
+        
+        <div class="loading-container">
+            <div class="progress-ring">
+                <svg>
+                    <defs>
+                        <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style="stop-color:#fff;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#e0e0e0;stop-opacity:0.8" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="progress-ring-bg" cx="40" cy="40" r="36"></circle>
+                    <circle class="progress-ring-fill" cx="40" cy="40" r="36"></circle>
+                </svg>
+                <div class="loading-percentage" id="percentage">0%</div>
+            </div>
+            
+            <div class="status-container">
+                <div class="loading-text" id="loadingText">Checking Internet Connection...</div>
+                <div class="loading-dots-container">
+                    <div class="loading-dot"></div>
+                    <div class="loading-dot"></div>
+                    <div class="loading-dot"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legacy Splash Screen Structure (hidden by default, shown when legacy themes are active) -->
+    <div class="legacy-splash-container" style="display: none;">
         <div class="logo">
             <img src="../assets/icon.svg" alt="RetroVault Logo" class="app-logo">
         </div>
@@ -176,7 +239,7 @@
             <div class="loading-bar">
                 <div class="loading-progress" id="progressBar"></div>
             </div>
-            <p class="loading-text" id="loadingText">Checking Internet Connection...</p>
+            <p class="loading-text" id="loadingTextLegacy">Checking Internet Connection...</p>
         </div>
     </div>
 
