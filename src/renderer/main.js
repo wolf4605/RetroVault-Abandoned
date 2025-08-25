@@ -46,8 +46,6 @@ class MainPage {
             this.setupInfiniteScroll();
             // Ensure loading indicator is visible for infinite scroll
             this.updateLoadingIndicatorVisibility();
-            // Add scroll event listener as fallback
-            this.setupScrollFallback();
         }, 100);
     }
     
@@ -355,10 +353,7 @@ class MainPage {
                 
                 // Apply view preference before loading first batch
                 if (this.currentSettings.view_preference) {
-                    console.log('Applying view preference:', this.currentSettings.view_preference);
                     this.applyViewPreference(this.currentSettings.view_preference);
-                } else {
-                    console.log('No view preference found, using default grid view');
                 }
                 
                 // Load first batch
@@ -397,13 +392,27 @@ class MainPage {
             return;
         }
         
+        // Additional safeguard: check if we're trying to append but there are no more items
+        if (append && !this.hasMoreItems) {
+            return;
+        }
+        
         this.isLoading = true;
         this.showLoading(true);
         
         try {
             // Calculate start and end indices for current batch
-            const startIndex = (this.currentPage - 1) * this.itemsPerPage;
-            const endIndex = startIndex + this.itemsPerPage;
+            let startIndex, endIndex;
+            
+            if (append) {
+                // For append, we want the next batch (current page)
+                startIndex = this.currentPage * this.itemsPerPage;
+                endIndex = startIndex + this.itemsPerPage;
+            } else {
+                // For initial load, we want the first batch
+                startIndex = 0;
+                endIndex = this.itemsPerPage;
+            }
             
             // Get the batch of ROMs from filtered data
             const romsBatch = this.filteredRoms.slice(startIndex, endIndex);
@@ -412,9 +421,15 @@ class MainPage {
             this.hasMoreItems = endIndex < this.filteredRoms.length;
             
             if (append) {
+                // For append, we need to check if we actually have new ROMs to add
+                if (romsBatch.length > 0) {
                 this.appendRoms(romsBatch);
                 // Increment page after successful append
                 this.currentPage++;
+                } else {
+                    // No more ROMs to append, update hasMoreItems
+                    this.hasMoreItems = false;
+                }
             } else {
                 this.renderRoms(romsBatch);
             }
@@ -682,18 +697,7 @@ class MainPage {
         observer.observe(this.elements.loadingIndicator);
     }
     
-    setupScrollFallback() {
-        window.addEventListener('scroll', () => {
-            if (this.hasMoreItems && !this.isLoading) {
-                const rect = this.elements.loadingIndicator.getBoundingClientRect();
-                const isVisible = rect.top <= window.innerHeight && rect.bottom >= 0;
-                
-                if (isVisible) {
-                    this.loadRomsBatch(true);
-                }
-            }
-        });
-    }
+
     
     handleSearch() {
         this.currentSearch = this.elements.searchInput.value.trim();
@@ -768,8 +772,6 @@ class MainPage {
     }
     
     applyViewPreference(view) {
-        console.log('applyViewPreference called with view:', view);
-        
         // Update view toggle buttons
         this.elements.viewToggleBtns.forEach(btn => {
             btn.classList.remove('active');
@@ -780,15 +782,11 @@ class MainPage {
         
         // Apply the view class to the grid
         this.elements.romGrid.className = `rom-grid ${view}-view`;
-        console.log('Applied view class:', this.elements.romGrid.className);
         
         // Only recreate cards if there are ROMs already displayed
         const existingCards = this.elements.romGrid.querySelectorAll('.rom-card');
         if (existingCards.length > 0) {
-            console.log('Recreating cards for view:', view);
             this.recreateCardsForView(view);
-        } else {
-            console.log('No existing cards to recreate');
         }
     }
     
@@ -801,10 +799,10 @@ class MainPage {
     }
     
     recreateCardsForView(view) {
-        // Get the currently displayed ROMs
+        // Get the currently displayed ROMs - only include ROMs that have actually been loaded
         const startIndex = 0;
-        const endIndex = this.currentPage * this.itemsPerPage;
-        const currentRoms = this.filteredRoms.slice(startIndex, endIndex);
+        const loadedRomsCount = (this.currentPage - 1) * this.itemsPerPage;
+        const currentRoms = this.filteredRoms.slice(startIndex, loadedRomsCount);
         
         // Store current scroll position
         const scrollTop = this.elements.romGrid.scrollTop;
@@ -908,9 +906,6 @@ class MainPage {
             if (response && response.success && response.data) {
                 this.favoriteRoms = Array.isArray(response.data) ? response.data : [];
                 this.filteredRoms = [...this.favoriteRoms];
-                
-                // Update total ROMs count for favorites
-                this.elements.totalRoms.textContent = this.formatRomCount(this.favoriteRoms.length);
                 
                 // Update favorites count
                 this.updateFavoritesCount();
@@ -1376,7 +1371,7 @@ class MainPage {
                     const response = await this.apiService.updateUserSettings({ download_path: newPath });
                     
                     if (response && response.success) {
-                        this.showNotification('Download path updated', 'success');
+                    this.showNotification('Download path updated', 'success');
                     } else {
                         this.showNotification('Failed to save download path', 'error');
                     }
@@ -1417,9 +1412,9 @@ class MainPage {
 
                 
                 // Settings saved successfully
-                
-                // Show success message
-                this.showNotification(`Theme changed to ${theme}`, 'success');
+            
+            // Show success message
+            this.showNotification(`Theme changed to ${theme}`, 'success');
             } else {
                 console.error('Failed to save theme to backend:', response);
                 this.showNotification('Failed to save theme to settings', 'error');
@@ -1704,10 +1699,10 @@ class MainPage {
         notification.className = `notification notification-${type}`;
         notification.innerHTML = `
             <div class="notification-header">
-                <div class="notification-content">
-                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
-                    <span>${message}</span>
-                </div>
+            <div class="notification-content">
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            </div>
                 <button class="notification-close" onclick="this.parentElement.parentElement.remove()">
                     <i class="fas fa-times"></i>
                 </button>
@@ -1744,7 +1739,7 @@ class MainPage {
         const timeoutId = setTimeout(() => {
             notification.style.opacity = '0';
             notification.style.transform = 'translateX(100%)';
-            setTimeout(() => {
+        setTimeout(() => {
                 if (notification.parentElement && notification.parentElement.contains(notification)) {
                     notification.remove();
                 }
@@ -1910,4 +1905,4 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Expose apiService globally for React components
     window.apiService = mainPage.apiService;
-}); 
+});

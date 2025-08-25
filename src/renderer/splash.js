@@ -425,16 +425,16 @@ class SplashScreen {
             
             return await this.startScrapingProcess();
         } catch (error) {
-            try {
-                const countResponse = await this.apiService.getRomsCount();
-                if (countResponse.success && countResponse.data.count > 0) {
-                    return true;
+                try {
+                    const countResponse = await this.apiService.getRomsCount();
+                    if (countResponse.success && countResponse.data.count > 0) {
+                        return true;
+                    }
+                } catch (countError) {
+                    // Count check failed, continue with error handling
                 }
-            } catch (countError) {
-                // Count check failed, continue with error handling
-            }
-            
-            throw new Error('Failed to initialize data');
+                
+                throw new Error('Failed to initialize data');
         }
     }
 
@@ -664,7 +664,7 @@ document.addEventListener('keydown', (e) => {
     }
     
     if (e.key === 'R' && e.ctrlKey && e.shiftKey) {
-
+        
         if (window.electronAPI && window.electronAPI.forceReload) {
             window.electronAPI.forceReload();
         }
