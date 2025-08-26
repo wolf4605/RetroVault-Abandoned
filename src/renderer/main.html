@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:* https://httpbin.org;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:* https://httpbin.org https://www.google.com https://www.cloudflare.com https://api.github.com;">
     <title>RetroVault - Main</title>
     <link rel="stylesheet" href="css/themes/midnight-dark.css" id="theme-stylesheet">
     <link rel="stylesheet" href="css/main.css">
@@ -323,19 +323,8 @@
                                     <div class="setting-description">Choose your preferred theme</div>
                                 </div>
                                 <div class="setting-control">
-                                    <select class="select-control" id="theme-select" onchange="mainPage.changeTheme(this.value)" title="Select theme">
-                                        <option value="midnight-dark">🌑 Midnight Dark</option>
-                                        <option value="forest-dark">🌲 Forest Dark</option>
-                                        <option value="amber-dark">🟠 Amber Dark</option>
-                                        <option value="slate-dark">⚫ Slate Dark</option>
-                                        <option value="rose-dark">🌹 Rose Dark</option>
-                                        <option value="pearl-light">⚪ Pearl Light</option>
-                                        <option value="sage-light">🌿 Sage Light</option>
-                                        <option value="sky-light">☁️ Sky Light</option>
-                                        <option value="cream-light">🥛 Cream Light</option>
-                                        <option value="lavender-light">💜 Lavender Light</option>
-                                        <option value="cyberpunk">🤖 Cyberpunk</option>
-                                        <option value="neon">✨ Neon</option>
+                                    <select class="select-control" id="theme-select" onchange="window.themeManager.changeTheme(this.value)" title="Select theme">
+                                        <option value="">Loading themes...</option>
                                     </select>
                                 </div>
                             </div>
@@ -473,7 +462,8 @@
         // Make theme switching available globally
         window.switchTheme = switchTheme;
     </script>
-                <script src="theme-manager.js"></script>
+                <script src="settings-service.js"></script>
+    <script src="theme-manager.js"></script>
     <script src="download-manager.js"></script>
     <script src="backend-manager.js"></script>
     <script src="internet-manager.js"></script>

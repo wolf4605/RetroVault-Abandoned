@@ -22,6 +22,8 @@ class MainPage {
         this.currentSettings = {};
         this.isRebuilding = false;
         
+
+        
         this.elements = {
             romGrid: document.getElementById('rom-grid'),
             loadingIndicator: document.getElementById('loading-indicator'),
@@ -39,6 +41,13 @@ class MainPage {
         this.setupEventListeners();
         await this.loadAppMetadata();
         await this.loadInitialData();
+        
+        // Load settings once at startup
+        await this.loadSettings();
+        
+        // Apply theme after settings are loaded
+        await this.loadAndApplyTheme();
+        
         await this.loadAllRoms();
         
         // Setup infinite scroll after loading data
@@ -46,11 +55,6 @@ class MainPage {
             this.setupInfiniteScroll();
             // Ensure loading indicator is visible for infinite scroll
             this.updateLoadingIndicatorVisibility();
-            
-            // Apply view preference after everything is loaded
-            if (window.viewToggleManager) {
-                window.viewToggleManager.applyCurrentView();
-            }
         }, 100);
     }
     
@@ -344,8 +348,7 @@ class MainPage {
         try {
             this.showLoading(true);
             
-            // Load settings first to get view preference
-            await this.loadSettings();
+            // Settings are already loaded in init()
             
             // Request all ROMs in a single call (no limit specified)
             const response = await this.apiService.request('/api/roms/', {
@@ -790,14 +793,12 @@ class MainPage {
             // Update current settings
             this.currentSettings.view_preference = view;
             
-            // Save view preference to backend
-            const response = await this.apiService.updateUserSettings({ view_preference: view });
-            
-            if (response && response.success) {
+            // Save view preference using centralized settings service
+            if (window.settingsService) {
+                await window.settingsService.updateSettings({ view_preference: view });
                 // View preference saved successfully
                 this.showNotification(`View changed to ${view}`, 'success');
             } else {
-                console.error('Failed to save view preference to backend:', response);
                 this.showNotification('Failed to save view preference', 'error');
             }
         } catch (error) {
@@ -1357,25 +1358,20 @@ class MainPage {
         this.loadDownloadedRoms();
     }
     
-    async loadSettings() {
+    async loadSettings(forceRefresh = false) {
         try {
-            // First try to get settings from main process (faster)
-            let settingsResponse = null;
-            if (window.electronAPI && window.electronAPI.getUserSettings) {
-                try {
-                    settingsResponse = await window.electronAPI.getUserSettings();
-                } catch (error) {
-                    console.warn('Could not load settings from main process:', error);
+            if (window.settingsService) {
+                // Use refreshIfStale to ensure we get fresh settings if cache is old
+                const settings = forceRefresh 
+                    ? await window.settingsService.getSettings(true)
+                    : await window.settingsService.refreshIfStale();
+                this.currentSettings = settings;
+                this.settingsLoaded = true;
+                
+                // Notify ViewToggleManager that settings are loaded
+                if (window.viewToggleManager) {
+                    await window.viewToggleManager.loadViewPreference();
                 }
-            }
-            
-            // Fallback to backend API if main process failed
-            if (!settingsResponse || !settingsResponse.success) {
-                settingsResponse = await this.apiService.getUserSettings();
-            }
-            
-            if (settingsResponse && settingsResponse.success && settingsResponse.data) {
-                this.currentSettings = settingsResponse.data;
                 
                 // Update UI with loaded settings
                 const downloadPathElement = document.getElementById('download-path');
@@ -1415,8 +1411,6 @@ class MainPage {
                 if (parallelDownloadsSelect) {
                     parallelDownloadsSelect.value = this.currentSettings.parallel_downloads || '2';
                 }
-                
-
             }
         } catch (error) {
             console.error('Error loading settings:', error);
@@ -1426,26 +1420,14 @@ class MainPage {
     
     async loadAndApplyTheme() {
         try {
-            // Load theme from backend settings
-            let settingsResponse = null;
-            if (window.electronAPI && window.electronAPI.getUserSettings) {
-                try {
-                    settingsResponse = await window.electronAPI.getUserSettings();
-                } catch (error) {
-                    console.warn('Could not load settings from main process:', error);
-                }
-            }
+            // Use already loaded settings from MainPage
+            let theme = this.currentSettings?.theme;
             
-            if (!settingsResponse || !settingsResponse.success) {
-                settingsResponse = await this.apiService.getUserSettings();
-            }
-            
-            if (settingsResponse && settingsResponse.success && settingsResponse.data && settingsResponse.data.theme) {
-                const theme = settingsResponse.data.theme;
-                
-                // Apply theme using the same method as splash screen
-                if (window.switchTheme) {
-                    window.switchTheme(theme);
+            if (theme) {
+                // Use theme manager's changeTheme method for consistent theme handling
+                // Don't show notification when loading theme from settings
+                if (window.themeManager && window.themeManager.changeTheme) {
+                    await window.themeManager.changeTheme(theme, false);
                 } else {
                     // Fallback: apply theme directly
                     document.documentElement.setAttribute('data-theme', theme);
@@ -1456,24 +1438,22 @@ class MainPage {
                         themeStylesheet.href = `css/themes/${theme}-theme.css?v=${Date.now()}`;
                     }
                 }
-                
-                // Update theme manager if available
-                if (window.themeManager) {
-                    window.themeManager.setTheme(theme);
-                }
-                
-                // Theme applied successfully
             } else {
-                // No theme found in settings, using default midnight dark theme
-                if (window.switchTheme) {
-                    window.switchTheme('midnight-dark');
+                // No theme found in settings, using default forest dark theme
+                if (window.themeManager && window.themeManager.changeTheme) {
+                    await window.themeManager.changeTheme('forest-dark', false);
+                } else {
+                    // Fallback: apply default theme directly
+                    document.documentElement.setAttribute('data-theme', 'forest-dark');
                 }
             }
         } catch (error) {
             console.error('Error loading theme:', error);
-            // Fallback to midnight dark theme
-            if (window.switchTheme) {
-                window.switchTheme('midnight-dark');
+            // Fallback to forest dark theme
+            if (window.themeManager && window.themeManager.changeTheme) {
+                await window.themeManager.changeTheme('forest-dark', false);
+            } else {
+                document.documentElement.setAttribute('data-theme', 'forest-dark');
             }
         }
     }
@@ -1487,11 +1467,16 @@ class MainPage {
                     if (pathDisplay) pathDisplay.textContent = newPath;
                     this.currentSettings.download_path = newPath;
                     
-                    // Save the new path directly to backend without showing duplicate notifications
-                    const response = await this.apiService.updateUserSettings({ download_path: newPath });
-                    
-                    if (response && response.success) {
-                    this.showNotification('Download path updated', 'success');
+                    // Save the new path using centralized settings service
+                    if (window.settingsService) {
+                        await window.settingsService.updateSettings({ download_path: newPath });
+                        
+                        // Update download manager's path
+                        if (window.downloadManager && window.downloadManager.updateDownloadPath) {
+                            await window.downloadManager.updateDownloadPath();
+                        }
+                        
+                        this.showNotification('Download path updated', 'success');
                     } else {
                         this.showNotification('Failed to save download path', 'error');
                     }
@@ -1505,45 +1490,7 @@ class MainPage {
         }
     }
     
-    async changeTheme(theme) {
-        try {
-    
-            
-            // Update current settings
-            this.currentSettings.theme = theme;
-            
-            // Apply theme immediately using theme manager if available
-            if (window.themeManager && window.themeManager.setTheme) {
-                await window.themeManager.setTheme(theme);
-            } else if (window.switchTheme) {
-                window.switchTheme(theme);
-            }
-            
-            // Update the theme selector to reflect the change
-            const themeSelect = document.getElementById('theme-select');
-            if (themeSelect) {
-                themeSelect.value = theme;
-            }
-            
-            // Save theme immediately to backend
-            const response = await this.apiService.updateUserSettings({ theme: theme });
-            
-            if (response && response.success) {
 
-                
-                // Settings saved successfully
-            
-            // Show success message
-            this.showNotification(`Theme changed to ${theme}`, 'success');
-            } else {
-                console.error('Failed to save theme to backend:', response);
-                this.showNotification('Failed to save theme to settings', 'error');
-            }
-        } catch (error) {
-            console.error('Error changing theme:', error);
-            this.showNotification('Failed to change theme', 'error');
-        }
-    }
     
     async changeSplashTheme(splashTheme) {
         try {
@@ -1552,11 +1499,9 @@ class MainPage {
             // Update current settings
             this.currentSettings.splash_theme = splashTheme;
             
-            // Save splash theme immediately to backend
-            const response = await this.apiService.updateUserSettings({ splash_theme: splashTheme });
-            
-                            if (response && response.success) {
-                    // Settings saved successfully
+            // Save splash theme using centralized settings service
+            if (window.settingsService) {
+                await window.settingsService.updateSettings({ splash_theme: splashTheme });
                 
                 // Show appropriate notification based on theme type
                 let themeName = splashTheme;
@@ -1568,7 +1513,6 @@ class MainPage {
                 // Show success message
                 this.showNotification(`Splash theme changed to ${themeName}`, 'success');
             } else {
-                console.error('Failed to save splash theme to backend:', response);
                 this.showNotification('Failed to save splash theme to settings', 'error');
             }
         } catch (error) {
@@ -1582,10 +1526,10 @@ class MainPage {
             // Update current settings
             this.currentSettings.view_preference = viewPreference;
             
-            // Save view preference immediately to backend
-            const response = await this.apiService.updateUserSettings({ view_preference: viewPreference });
-            
-            if (response && response.success) {
+            // Save view preference using centralized settings service
+            if (window.settingsService) {
+                await window.settingsService.updateSettings({ view_preference: viewPreference });
+                
                 // Show appropriate notification based on view type
                 let viewName = viewPreference;
                 if (viewPreference === 'grid') viewName = 'Grid View';
@@ -1594,7 +1538,6 @@ class MainPage {
                 // Show success message
                 this.showNotification(`Default view changed to ${viewName}`, 'success');
             } else {
-                console.error('Failed to save view preference to backend:', response);
                 this.showNotification('Failed to save view preference to settings', 'error');
             }
         } catch (error) {
@@ -1610,20 +1553,24 @@ class MainPage {
             // Update current settings
             this.currentSettings.download_threads = threads;
             
-            // Save download threads immediately to backend
-            const response = await this.apiService.updateUserSettings({ download_threads: threads });
-            
-            if (response && response.success) {
-                this.showNotification(`Download threads changed to ${threads}. App restart required for changes to take effect.`, 'warning');
+            // Save download threads using centralized settings service
+            if (window.settingsService) {
+                await window.settingsService.updateSettings({ download_threads: threads });
+                this.showNotification(`Download threads changed to ${threads}. Restarting aria2 with new settings...`, 'info');
                 
-                // Show restart prompt after a delay
-                setTimeout(() => {
-                    if (confirm(`Download threads have been changed to ${threads}. Would you like to restart the app now to apply the changes?`)) {
-                        this.restartApp();
+                // Force reload to apply new aria2 settings
+                if (window.electronAPI && window.electronAPI.forceReload) {
+                    try {
+                        this.showNotification('Reloading app to apply new download settings...', 'info');
+                        await window.electronAPI.forceReload();
+                    } catch (error) {
+                        console.error('Error force reloading app:', error);
+                        this.showNotification('Failed to reload app with new settings', 'error');
                     }
-                }, 2000);
+                } else {
+                    this.showNotification('Force reload functionality not available', 'error');
+                }
             } else {
-                console.error('Failed to save download threads to backend:', response);
                 this.showNotification('Failed to save download threads to settings', 'error');
             }
         } catch (error) {
@@ -1645,24 +1592,24 @@ class MainPage {
             // Update current settings
             this.currentSettings.parallel_downloads = downloads;
             
-            // Save parallel downloads immediately to backend
-            const response = await this.apiService.updateUserSettings({ parallel_downloads: downloads });
-            
-            if (response && response.success) {
-        
-                this.showNotification(`Parallel downloads changed to ${downloads}. App restart required for changes to take effect.`, 'warning');
+            // Save parallel downloads using centralized settings service
+            if (window.settingsService) {
+                await window.settingsService.updateSettings({ parallel_downloads: downloads });
+                this.showNotification(`Parallel downloads changed to ${downloads}. Restarting aria2 with new settings...`, 'info');
                 
-                // Show restart prompt after a delay
-                setTimeout(() => {
-                    if (confirm(`Parallel downloads have been changed to ${downloads}. Would you like to restart the app now to apply the changes?`)) {
-                
-                        this.restartApp();
-                    } else {
-                
+                // Force reload to apply new aria2 settings
+                if (window.electronAPI && window.electronAPI.forceReload) {
+                    try {
+                        this.showNotification('Reloading app to apply new download settings...', 'info');
+                        await window.electronAPI.forceReload();
+                    } catch (error) {
+                        console.error('Error force reloading app:', error);
+                        this.showNotification('Failed to reload app with new settings', 'error');
                     }
-                }, 2000);
+                } else {
+                    this.showNotification('Force reload functionality not available', 'error');
+                }
             } else {
-                console.error('Failed to save parallel downloads to backend:', response);
                 this.showNotification('Failed to save parallel downloads to settings', 'error');
             }
         } catch (error) {
@@ -1671,18 +1618,7 @@ class MainPage {
         }
     }
     
-    async restartApp() {
-        try {
-            if (window.electronAPI && window.electronAPI.restartFullApp) {
-                await window.electronAPI.restartFullApp();
-            } else {
-                this.showNotification('Restart functionality not available', 'error');
-            }
-        } catch (error) {
-            console.error('Error restarting app:', error);
-            this.showNotification('Failed to restart app', 'error');
-        }
-    }
+
     
     async saveSettings() {
         try {
@@ -1692,11 +1628,9 @@ class MainPage {
                 saveBtn.disabled = true;
             }
             
-            const response = await this.apiService.updateUserSettings(this.currentSettings);
-            
-            if (response && response.success) {
-                // Settings saved successfully
-                
+            // Save settings using centralized settings service
+            if (window.settingsService) {
+                await window.settingsService.updateSettings(this.currentSettings);
                 this.showNotification('Settings saved successfully', 'success');
             } else {
                 this.showNotification('Failed to save settings', 'error');
@@ -1735,15 +1669,14 @@ class MainPage {
     
     async forceReloadSettings() {
         try {
-    
-            
             // Show loading notification
             this.showNotification('Reloading settings...', 'info');
             
-            // Reload settings from backend
-            await this.loadSettings();
-            
-            // Settings refreshed in main process
+            // Invalidate cache and force reload settings
+            if (window.settingsService) {
+                window.settingsService.invalidateCache();
+            }
+            await this.loadSettings(true);
             
             // Apply current theme if theme manager is available
             if (this.currentSettings.theme && window.themeManager && window.themeManager.setTheme) {
@@ -2229,6 +2162,8 @@ class MainPage {
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     }
+    
+
 }
 
 // Create mainPage instance immediately
@@ -2240,8 +2175,7 @@ window.mainPage = mainPage;
 // Notification styles are now handled by css/14-notifications.css
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // Load and apply theme from backend settings
-    await mainPage.loadAndApplyTheme();
+    // Theme is already applied in MainPage.init() after settings are loaded
     
     // Expose showNotification globally for React components
     window.showNotification = (message, type = 'info') => {

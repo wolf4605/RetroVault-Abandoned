@@ -40,11 +40,19 @@ class DownloadManager {
     
     async loadSettings() {
         try {
-            const settings = await window.electronAPI.getUserSettings();
+            // Try to get settings from MainPage first (already loaded)
+            let settings = null;
+            if (window.mainPage && window.mainPage.currentSettings) {
+                settings = window.mainPage.currentSettings;
+                // Settings loaded from MainPage
+            } else if (window.settingsService) {
+                // Fallback to settings service if MainPage not available
+                settings = await window.settingsService.getSettings();
+            }
             
             // Get the absolute path for downloads
-            if (settings.success && settings.data && settings.data.download_path) {
-                this.downloadPath = settings.data.download_path;
+            if (settings && settings.download_path) {
+                this.downloadPath = settings.download_path;
             } else {
                 // Use default downloads folder
                 const defaultPathResult = await window.electronAPI.getDefaultDownloadPath();
@@ -75,6 +83,31 @@ class DownloadManager {
         }
     }
     
+    /**
+     * Update download path from current settings
+     */
+    async updateDownloadPath() {
+        try {
+            let settings = null;
+            
+            // Try to get settings from MainPage first
+            if (window.mainPage && window.mainPage.currentSettings) {
+                settings = window.mainPage.currentSettings;
+            } else if (window.settingsService) {
+                // Fallback to settings service
+                settings = await window.settingsService.getSettings();
+            }
+            
+            // Update download path if available
+            if (settings && settings.download_path) {
+                this.downloadPath = settings.download_path;
+                console.log('DownloadManager: Updated download path to:', this.downloadPath);
+            }
+        } catch (error) {
+            console.error('Failed to update download path:', error);
+        }
+    }
+    
     setupUI() {
         // Look for download elements in both old and new locations
         this.elements.downloadBtn = document.getElementById('titlebar-downloads-btn') || document.getElementById('download-btn');
@@ -82,15 +115,6 @@ class DownloadManager {
         this.elements.downloadPanel = document.getElementById('download-panel');
         this.elements.downloadList = document.getElementById('download-list');
         this.elements.downloadStatus = document.getElementById('download-status');
-        
-        // Debug: Log what elements were found
-        console.log('🔍 Download UI elements found:', {
-            downloadBtn: !!this.elements.downloadBtn,
-            downloadCount: !!this.elements.downloadCount,
-            downloadPanel: !!this.elements.downloadPanel,
-            downloadList: !!this.elements.downloadList,
-            downloadStatus: !!this.elements.downloadStatus
-        });
         
         // Check if all required elements are found
         const missingElements = [];
@@ -106,11 +130,9 @@ class DownloadManager {
             
             // Try again after a short delay in case DOM is still loading
             setTimeout(() => {
-                console.log('🔄 Retrying download UI setup...');
                 this.setupUI();
             }, 100);
         } else {
-            console.log('✅ All download UI elements found successfully');
             
             // Set up event delegation for download actions
             this.setupEventDelegation();
@@ -280,12 +302,13 @@ class DownloadManager {
         // Get thread count from settings (use cached value if available)
         let threadCount = 16; // Default fallback
         try {
-            const settings = await window.electronAPI.getUserSettings();
-            if (settings.success && settings.data) {
-                threadCount = settings.data.download_threads || 16;
-            } else {
-                console.warn('Settings response not successful:', settings);
+            let settings = null;
+            if (window.mainPage && window.mainPage.currentSettings) {
+                settings = window.mainPage.currentSettings;
+            } else if (window.settingsService) {
+                settings = await window.settingsService.getSettings();
             }
+            threadCount = settings?.download_threads || 16;
         } catch (error) {
             console.warn('Failed to get thread count from settings, using default:', error);
         }
@@ -640,6 +663,9 @@ class DownloadManager {
             this.showNotification(`"${filename}" is already being downloaded`, 'warning');
             return null;
         }
+        
+        // Ensure we have the latest download path
+        await this.updateDownloadPath();
         
         // Create temporary folder path for this download
         const tempFolderName = `temp_${downloadId}`;
@@ -1323,11 +1349,13 @@ class DownloadManager {
             
             if (result.success) {
                 // Get thread count from settings
-                const settings = await window.electronAPI.getUserSettings();
-                let threadCount = 16;
-                if (settings.success && settings.data) {
-                    threadCount = settings.data.download_threads || 16;
+                let settings = null;
+                if (window.mainPage && window.mainPage.currentSettings) {
+                    settings = window.mainPage.currentSettings;
+                } else if (window.settingsService) {
+                    settings = await window.settingsService.getSettings();
                 }
+                let threadCount = settings?.download_threads || 16;
                 // Optional: Display somewhere or log
                 // aria2 OK with configured threads
             } else {
@@ -1377,18 +1405,25 @@ class DownloadManager {
             const result = await window.electronAPI.aria2TestConnection();
             if (result.success) {
                 // Get thread count from settings
-                const settings = await window.electronAPI.getUserSettings();
-                let threadCount = 16;
-                if (settings.success && settings.data) {
-                    threadCount = settings.data.download_threads || 16;
+                let settings = null;
+                if (window.mainPage && window.mainPage.currentSettings) {
+                    settings = window.mainPage.currentSettings;
+                } else if (window.settingsService) {
+                    settings = await window.settingsService.getSettings();
                 }
+                let threadCount = settings?.download_threads || 16;
+                let parallelDownloads = settings?.parallel_downloads || 2;
                 
-                return {
+                const info = {
                     version: result.version,
                     threads: threadCount,
                     connections: threadCount,
+                    parallelDownloads: parallelDownloads,
                     status: 'ready'
                 };
+                
+                console.log('📊 Aria2 current configuration:', info);
+                return info;
             } else {
                 return {
                     status: 'error',
@@ -1424,7 +1459,6 @@ window.getAria2Info = async () => {
 let downloadManager;
 
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('🚀 Initializing download manager (DOMContentLoaded)');
     downloadManager = new DownloadManager();
     window.downloadManager = downloadManager; // Make it globally accessible
 });
@@ -1432,10 +1466,8 @@ document.addEventListener('DOMContentLoaded', () => {
 // Also initialize if DOM is already loaded
 if (document.readyState === 'loading') {
     // DOM is still loading, wait for DOMContentLoaded
-    console.log('⏳ DOM still loading, waiting for DOMContentLoaded...');
 } else {
     // DOM is already loaded, initialize immediately
-    console.log('🚀 Initializing download manager (DOM already loaded)');
     downloadManager = new DownloadManager();
     window.downloadManager = downloadManager;
 }

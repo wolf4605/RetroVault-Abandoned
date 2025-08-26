@@ -26,12 +26,7 @@ class ViewToggleManager {
         this.toggleIcon = document.getElementById('view-toggle-icon');
         this.romsContainer = document.querySelector('.rom-grid');
         
-        // Debug logging
-        console.log('ViewToggleManager setupElements:', {
-            toggleBtn: !!this.toggleBtn,
-            toggleIcon: !!this.toggleIcon,
-            romsContainer: !!this.romsContainer
-        });
+        // Setup elements
     }
 
     /**
@@ -39,8 +34,8 @@ class ViewToggleManager {
      */
     setupEventListeners() {
         if (this.toggleBtn) {
-            this.toggleBtn.addEventListener('click', () => {
-                this.toggleView();
+            this.toggleBtn.addEventListener('click', async () => {
+                await this.toggleView();
             });
         }
     }
@@ -48,18 +43,19 @@ class ViewToggleManager {
     /**
      * Toggle between grid and list view
      */
-    toggleView() {
+    async toggleView() {
         this.currentView = this.currentView === 'grid' ? 'list' : 'grid';
         this.updateView();
-        this.saveViewPreference();
+        await this.saveViewPreference();
+        
+        // Small delay to ensure settings are saved before any potential reload
+        await new Promise(resolve => setTimeout(resolve, 100));
     }
 
     /**
      * Update the view and UI
      */
     updateView() {
-        console.log('ViewToggleManager updateView - currentView:', this.currentView, 'romsContainer:', !!this.romsContainer);
-        
         if (!this.romsContainer) {
             console.warn('ViewToggleManager updateView - romsContainer not found');
             return;
@@ -67,12 +63,10 @@ class ViewToggleManager {
 
         // Update container class
         this.romsContainer.className = `rom-grid ${this.currentView}-view`;
-        console.log('ViewToggleManager updateView - updated container class:', this.romsContainer.className);
 
         // Update button state
         if (this.toggleBtn) {
             this.toggleBtn.classList.toggle('active', this.currentView === 'list');
-            console.log('ViewToggleManager updateView - button active state:', this.currentView === 'list');
         }
 
         // Update icon
@@ -80,7 +74,6 @@ class ViewToggleManager {
             this.toggleIcon.className = this.currentView === 'grid' 
                 ? 'fas fa-th-large' 
                 : 'fas fa-list';
-            console.log('ViewToggleManager updateView - updated icon:', this.toggleIcon.className);
         }
 
         // Update button title
@@ -94,10 +87,12 @@ class ViewToggleManager {
      */
     async saveViewPreference() {
         try {
-            if (window.electronAPI && window.electronAPI.updateUserSettings) {
-                await window.electronAPI.updateUserSettings({
+            if (window.settingsService) {
+                await window.settingsService.updateSettings({
                     view_preference: this.currentView
                 });
+            } else {
+                console.error('SettingsService not available');
             }
         } catch (error) {
             console.warn('Could not save view preference:', error);
@@ -109,16 +104,36 @@ class ViewToggleManager {
      */
     async loadViewPreference() {
         try {
-            if (window.electronAPI && window.electronAPI.getUserSettings) {
-                const settings = await window.electronAPI.getUserSettings();
-                console.log('ViewToggleManager loadViewPreference - settings:', settings);
+            // Wait for MainPage to be available and settings to be loaded
+            let attempts = 0;
+            const maxAttempts = 50; // 5 seconds max wait
+            
+            while (attempts < maxAttempts) {
+                if (window.mainPage && window.mainPage.currentSettings && window.mainPage.settingsLoaded) {
+                    const settings = window.mainPage.currentSettings;
+                    
+                    if (settings && settings.view_preference) {
+                        this.currentView = settings.view_preference;
+                        this.updateView();
+                        console.log('ViewToggleManager: Applied view preference from MainPage:', this.currentView);
+                        return;
+                    }
+                    break;
+                }
                 
-                if (settings && settings.success && settings.data && settings.data.view_preference) {
-                    this.currentView = settings.data.view_preference;
-                    console.log('ViewToggleManager - loaded preference:', this.currentView);
+                // Wait 100ms before next attempt
+                await new Promise(resolve => setTimeout(resolve, 100));
+                attempts++;
+            }
+            
+            // Fallback to settings service if MainPage not available
+            if (window.settingsService) {
+                const settings = await window.settingsService.getSettings();
+                
+                if (settings && settings.view_preference) {
+                    this.currentView = settings.view_preference;
                     this.updateView();
-                } else {
-                    console.log('ViewToggleManager - no saved preference found, using default:', this.currentView);
+                    console.log('ViewToggleManager: Applied view preference from SettingsService:', this.currentView);
                 }
             }
         } catch (error) {
@@ -152,7 +167,7 @@ class ViewToggleManager {
             this.romsContainer.classList.remove('grid-view', 'list-view');
             // Add current view class
             this.romsContainer.classList.add(`${this.currentView}-view`);
-            console.log('ViewToggleManager applyCurrentView - applied:', this.currentView);
+            // View applied
         }
     }
 }
@@ -164,8 +179,10 @@ window.viewToggleManager = new ViewToggleManager();
 document.addEventListener('DOMContentLoaded', () => {
     if (window.viewToggleManager) {
         window.viewToggleManager.init();
-        // Load saved preference after initialization
-        window.viewToggleManager.loadViewPreference();
+        // Load saved preference after initialization (will wait for MainPage settings)
+        setTimeout(() => {
+            window.viewToggleManager.loadViewPreference();
+        }, 100);
     }
 });
 
@@ -174,6 +191,9 @@ window.addEventListener('load', () => {
     if (window.viewToggleManager) {
         // Retry setup elements in case they weren't available during DOMContentLoaded
         window.viewToggleManager.setupElements();
-        window.viewToggleManager.loadViewPreference();
+        // Load saved preference after initialization (will wait for MainPage settings)
+        setTimeout(() => {
+            window.viewToggleManager.loadViewPreference();
+        }, 100);
     }
 });

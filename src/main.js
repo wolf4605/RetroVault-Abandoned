@@ -16,43 +16,45 @@ try {
 
 let mainWindow;
 let backendProcess = null;
-let userSettings = null;
 let processes = new Map(); // Global processes map for aria2c
 let aria2Process = null; // aria2 background process
 let aria2Client = null; // aria2.js client
 let downloadThreads = 16; // Default thread count
 
+// Settings are now handled by the renderer process
 
-// Function to load user settings from backend
-async function loadUserSettings() {
+// Function to pre-load settings before splash screen
+async function preloadSettings() {
   try {
+    console.log('Pre-loading settings before splash screen...');
     const response = await axios.get('http://localhost:8000/api/settings/user');
     if (response.data && response.data.success) {
-      userSettings = response.data.data;
-      // Update download threads from user settings
-      if (userSettings.download_threads) {
-        downloadThreads = userSettings.download_threads;
-      }
-      return userSettings;
+      console.log('Settings pre-loaded successfully');
+      return response.data.data;
+    } else {
+      console.warn('Failed to pre-load settings, using defaults');
+      return null;
     }
   } catch (error) {
-    console.warn('Could not load user settings, using defaults:', error.message);
-    // Return default settings if backend is not available
-    userSettings = {
-      theme: 'dark',
-      splash_theme: 'dark',
-      view_preference: 'grid',
-      download_path: path.join(app.getPath('downloads'), 'ROMs'),
-      language: 'en',
-      notification_duration: 5000,
-      download_threads: 16
-    };
-    downloadThreads = 16;
-    return userSettings;
+    console.warn('Could not pre-load settings, using defaults:', error.message);
+    return null;
   }
 }
 
-function createWindow() {
+// Function to load user settings from backend (now handled by renderer process)
+async function loadUserSettings(forceRefresh = false) {
+  // Settings are now handled by the renderer process through SettingsService
+  // This function is kept for backward compatibility but delegates to renderer
+  return null;
+}
+
+// Function to invalidate settings cache (now handled by renderer process)
+function invalidateSettingsCache() {
+  // Settings cache invalidation is now handled by the renderer process
+  console.log('Settings cache invalidation delegated to renderer process');
+}
+
+function createWindow(preloadedSettings = null) {
   // Read package.json for dynamic title
   let appTitle = 'ROM Downloader';
   try {
@@ -90,37 +92,23 @@ function createWindow() {
   // Start with splash screen
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
 
-  // Apply user theme to splash screen once it's loaded
+  // Pass preloaded settings to renderer process
   mainWindow.webContents.once('dom-ready', async () => {
-    if (userSettings && userSettings.theme) {
+    console.log('Splash screen DOM ready, passing preloaded settings to renderer process');
+    
+    if (preloadedSettings) {
       try {
-        // Wait a bit for the DOM to be fully ready
-        setTimeout(async () => {
-          console.log('Initial window creation - userSettings:', userSettings);
-          if (userSettings && userSettings.splash_theme) {
-            console.log('Initial window creation - applying splash theme:', userSettings.splash_theme);
-            await mainWindow.webContents.executeJavaScript(`
-              if (window.applySplashThemeFromMain) {
-                // Apply the user's splash theme setting
-                window.applySplashThemeFromMain('${userSettings.splash_theme}');
-              } else if (window.switchSplashTheme) {
-                // Fallback to switchSplashTheme
-                window.switchSplashTheme('${userSettings.splash_theme}');
-              } else if (window.switchTheme) {
-                // Fallback: map main theme to splash theme
-                const isLightTheme = '${userSettings.theme}'.includes('light') || '${userSettings.theme}' === 'light';
-                const splashTheme = isLightTheme ? 'light' : 'dark';
-                window.switchTheme('${userSettings.theme}');
-              } else {
-                console.warn('switchTheme function not available');
-              }
-            `);
+        await mainWindow.webContents.executeJavaScript(`
+          // Initialize SettingsService with preloaded settings
+          if (window.settingsService) {
+            window.settingsService.initializeWithSettings(${JSON.stringify(preloadedSettings)});
+            console.log('SettingsService initialized with preloaded settings');
           } else {
-            console.log('Initial window creation - no splash theme found in userSettings');
+            console.warn('SettingsService not available in renderer process');
           }
-        }, 100);
+        `);
       } catch (error) {
-        console.warn('Could not apply splash theme to splash screen:', error);
+        console.warn('Could not pass preloaded settings to renderer:', error);
       }
     }
   });
@@ -155,55 +143,34 @@ function createWindow() {
   });
 }
 
-// Force reload function - only reloads the frontend, keeps backend running
+// Force reload function - reloads the frontend and restarts aria2 service
 async function forceReloadApp() {
-  console.log('Force reloading frontend...');
+  console.log('Force reloading frontend and restarting aria2 service...');
   
-  // Refetch latest settings from backend
-  try {
-    await loadUserSettings();
-    console.log('Settings refreshed:', userSettings);
-  } catch (error) {
-    console.warn('Could not refresh settings:', error);
-  }
+  // Stop aria2 service first
+  console.log('Stopping aria2 service...');
+  stopAria2Service();
+  
+  // Settings are now handled by the renderer process
   
   // Reload the main window to splash screen
   if (mainWindow) {
     console.log('Reloading main window to splash screen...');
     mainWindow.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
     
-    // Apply user splash theme to splash screen once it's loaded
+    // Theme application is now handled by the renderer process
     mainWindow.webContents.once('dom-ready', async () => {
-      console.log('Splash screen DOM ready, userSettings:', userSettings);
-      if (userSettings && userSettings.splash_theme) {
-        console.log('Applying splash theme from main process:', userSettings.splash_theme);
-        try {
-          // Wait a bit for the DOM to be fully ready
-          setTimeout(async () => {
-            await mainWindow.webContents.executeJavaScript(`
-              if (window.applySplashThemeFromMain) {
-                // Apply the user's splash theme setting
-                window.applySplashThemeFromMain('${userSettings.splash_theme}');
-              } else if (window.switchSplashTheme) {
-                // Fallback to switchSplashTheme
-                window.switchSplashTheme('${userSettings.splash_theme}');
-              } else if (window.switchTheme) {
-                // Fallback: map main theme to splash theme
-                const isLightTheme = '${userSettings.theme}'.includes('light') || '${userSettings.theme}' === 'light';
-                const splashTheme = isLightTheme ? 'light' : 'dark';
-                window.switchTheme('${userSettings.theme}');
-              } else {
-                console.warn('switchTheme function not available');
-              }
-            `);
-          }, 100);
-        } catch (error) {
-          console.warn('Could not apply splash theme to splash screen after force reload:', error);
-        }
-      } else {
-        console.log('No splash theme found in userSettings:', userSettings);
-      }
+      console.log('Splash screen DOM ready after force reload, theme will be applied by renderer process');
     });
+  }
+  
+  // Restart aria2 service with current settings
+  console.log('Restarting aria2 service...');
+  try {
+    await startAria2Service();
+    console.log('aria2 service restarted successfully');
+  } catch (error) {
+    console.error('Failed to restart aria2 service:', error);
   }
   
   // Note: Backend is kept running for better performance
@@ -268,18 +235,17 @@ app.whenReady().then(async () => {
     }
     
     if (backendReady) {
-      try {
-        await loadUserSettings();
-        console.log('User settings loaded:', userSettings);
-      } catch (error) {
-        console.warn('Could not load user settings, using defaults:', error);
-      }
+      // Pre-load settings before creating the window
+      console.log('Backend ready, pre-loading settings...');
+      
+      // Pre-load settings
+      const preloadedSettings = await preloadSettings();
       
       // Start aria2 service
       await startAria2Service();
       
       // Create window after everything is ready
-      createWindow();
+      createWindow(preloadedSettings);
     }
   };
   
@@ -511,24 +477,9 @@ ipcMain.handle('navigate-to-main', async () => {
     mainWindow.loadFile(mainPath);
     console.log('Navigation to main completed');
     
-    // Apply user theme to main application once it's loaded
+    // Theme application is now handled by the renderer process
     mainWindow.webContents.once('dom-ready', async () => {
-      if (userSettings && userSettings.theme) {
-        try {
-          // Wait a bit for the DOM to be fully ready
-          setTimeout(async () => {
-            await mainWindow.webContents.executeJavaScript(`
-              if (window.switchTheme) {
-                window.switchTheme('${userSettings.theme}');
-              } else {
-                console.warn('switchTheme function not available in main application');
-              }
-            `);
-          }, 100);
-        } catch (error) {
-          console.warn('Could not apply theme to main application:', error);
-        }
-      }
+      console.log('Main application DOM ready, theme will be applied by renderer process');
     });
   } catch (error) {
     console.error('Navigation to main failed:', error);
@@ -621,6 +572,8 @@ ipcMain.handle('force-reload', () => {
   return { success: true };
 });
 
+
+
 // Window controls
 ipcMain.handle('minimize-window', async () => {
   try {
@@ -667,9 +620,16 @@ ipcMain.handle('close-window', async () => {
 // Get user settings handler
 ipcMain.handle('get-user-settings', async () => {
   try {
-    // Always refresh settings from backend to ensure we have the latest values
-    await loadUserSettings();
-    return { success: true, data: userSettings };
+    // Fetch settings from backend
+    const response = await axios.get('http://localhost:8000/api/settings/user');
+    
+    if (response.data && response.data.success) {
+      console.log('Settings fetched successfully from backend');
+      return { success: true, data: response.data.data };
+    } else {
+      console.error('Failed to fetch settings from backend');
+      return { success: false, error: 'Backend fetch failed' };
+    }
   } catch (error) {
     console.error('Error getting user settings:', error);
     return { success: false, error: error.message };
@@ -679,17 +639,15 @@ ipcMain.handle('get-user-settings', async () => {
 // Update user settings handler
 ipcMain.handle('update-user-settings', async (event, settings) => {
   try {
-    // Update local settings
-    userSettings = { ...userSettings, ...settings };
-    
-    // Send update to backend
+    // Send settings update to backend
     const response = await axios.post('http://localhost:8000/api/settings/user', settings);
     
     if (response.data && response.data.success) {
-      console.log('User settings updated successfully:', settings);
+      console.log('Settings updated successfully in backend');
       return { success: true, data: response.data.data };
     } else {
-      throw new Error('Backend update failed');
+      console.error('Failed to update settings in backend');
+      return { success: false, error: 'Backend update failed' };
     }
   } catch (error) {
     console.error('Error updating user settings:', error);
@@ -700,26 +658,16 @@ ipcMain.handle('update-user-settings', async (event, settings) => {
 // Refresh user settings handler
 ipcMain.handle('refresh-user-settings', async () => {
   try {
-    await loadUserSettings();
-    console.log('Settings refreshed via IPC:', userSettings);
+    // Fetch fresh settings from backend
+    const response = await axios.get('http://localhost:8000/api/settings/user');
     
-    // Apply updated theme to current window if theme changed
-    if (userSettings && userSettings.theme && mainWindow) {
-      try {
-        await mainWindow.webContents.executeJavaScript(`
-          if (window.switchTheme) {
-            window.switchTheme('${userSettings.theme}');
-            console.log('Theme updated in current window: ${userSettings.theme}');
-          } else {
-            console.warn('switchTheme function not available in current window');
-          }
-        `);
-      } catch (error) {
-        console.warn('Could not apply updated theme to current window:', error);
-      }
+    if (response.data && response.data.success) {
+      console.log('Settings refreshed successfully from backend');
+      return { success: true, data: response.data.data };
+    } else {
+      console.error('Failed to refresh settings from backend');
+      return { success: false, error: 'Backend refresh failed' };
     }
-    
-    return { success: true, data: userSettings };
   } catch (error) {
     console.error('Error refreshing user settings:', error);
     return { success: false, error: error.message };
@@ -811,8 +759,6 @@ ipcMain.handle('kill-process', async (event, processId) => {
 
 async function startAria2Service() {
   try {
-  
-    
     // Check if aria2.js library is available
     if (!Aria2) {
       throw new Error('aria2.js library is not available');
@@ -832,6 +778,24 @@ async function startAria2Service() {
       fs.writeFileSync(sessionFile, '');
     }
     
+    // Get current settings from backend for aria2 configuration
+    let downloadThreads = 16; // Default value
+    let parallelDownloads = 2; // Default value
+    let downloadPath = path.join(app.getPath('downloads'), 'ROMs'); // Default path
+    
+    try {
+      const response = await axios.get('http://localhost:8000/api/settings/user');
+      if (response.data && response.data.success && response.data.data) {
+        const settings = response.data.data;
+        downloadThreads = settings.download_threads || 16;
+        parallelDownloads = settings.parallel_downloads || 2;
+        downloadPath = settings.download_path || path.join(app.getPath('downloads'), 'ROMs');
+        console.log(`aria2 starting with settings: threads=${downloadThreads}, parallel=${parallelDownloads}, path=${downloadPath}`);
+      }
+    } catch (error) {
+      console.warn('Could not fetch settings for aria2, using defaults:', error.message);
+    }
+    
     // Start aria2 as background process with RPC enabled
     const aria2Args = [
       '--enable-rpc',
@@ -841,7 +805,7 @@ async function startAria2Service() {
       '--save-session=aria2.session',
       '--input-file=aria2.session',
       '--continue=true',         // resume downloads
-      `--max-concurrent-downloads=${userSettings.parallel_downloads || 2}`,
+      `--max-concurrent-downloads=${parallelDownloads}`,
       `--max-connection-per-server=${downloadThreads}`,
       '--save-session-interval=10',
       '--min-split-size=1M',
@@ -851,7 +815,7 @@ async function startAria2Service() {
       '--timeout=30',
       '--connect-timeout=30',
       '--no-conf',               // Don't load config file
-      `--dir=${userSettings.download_path || path.join(app.getPath('downloads'), 'ROMs')}`  // Use download path from settings
+      `--dir=${downloadPath}`
     ];
     
 
@@ -907,6 +871,13 @@ async function startAria2Service() {
     await aria2Client.open();
     // Test connection
     const version = await aria2Client.getVersion();
+    
+    // Log aria2 startup configuration
+    console.log('🚀 Aria2 started with configuration:');
+    console.log(`   - Threads: ${downloadThreads}`);
+    console.log(`   - Parallel downloads: 2`);
+    console.log(`   - Version: ${version.version}`);
+    console.log(`   - Download path: ${path.join(app.getPath('downloads'), 'ROMs')}`);
     
     // Set up before-quit handler to save aria2 session
     app.on('before-quit', async (event) => {

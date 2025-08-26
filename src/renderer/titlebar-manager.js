@@ -109,13 +109,29 @@ class TitleBarManager {
      * Open settings
      */
     openSettings() {
-        // Trigger settings tab click if it exists
-        const settingsTab = document.querySelector('[data-tab="settings"]');
-        if (settingsTab) {
-            settingsTab.click();
+        // Hide all content sections first
+        const contentSections = document.querySelectorAll('.content-section');
+        contentSections.forEach(section => {
+            section.style.display = 'none';
+        });
+        
+        // Show settings section
+        const settingsSection = document.getElementById('settings-section');
+        if (settingsSection) {
+            settingsSection.style.display = 'block';
+            
+            // Update page title
+            this.updateTitle('Settings');
+            
+            // Update active state in sidebar if needed
+            const sidebarLinks = document.querySelectorAll('.sidebar-nav a');
+            sidebarLinks.forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            console.log('Settings section opened');
         } else {
-            // Fallback: show settings modal or navigate to settings
-            console.log('Settings functionality not available');
+            console.log('Settings section not found');
         }
     }
 

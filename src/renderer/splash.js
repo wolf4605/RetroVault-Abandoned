@@ -117,6 +117,75 @@ class SplashScreen {
         }
     }
     
+    async loadAndApplySplashTheme() {
+        try {
+            // Try to get settings from electronAPI first (most reliable during splash)
+            let settings = null;
+            
+            if (window.electronAPI && window.electronAPI.getUserSettings) {
+                try {
+                    const settingsResponse = await window.electronAPI.getUserSettings();
+                    if (settingsResponse && settingsResponse.success && settingsResponse.data) {
+                        settings = settingsResponse.data;
+                    }
+                } catch (error) {
+                    console.warn('Could not load settings from electronAPI:', error);
+                }
+            }
+            
+            // Fallback to SettingsService if electronAPI failed
+            if (!settings && window.settingsService) {
+                try {
+                    settings = await window.settingsService.getSettings();
+                } catch (error) {
+                    console.warn('Could not load settings from SettingsService:', error);
+                }
+            }
+            
+            if (settings && settings.splash_theme) {
+                // Apply the splash theme
+                const splashTheme = settings.splash_theme;
+                this.applySplashTheme(splashTheme);
+            } else {
+                // No splash theme found in settings, using default premium splash screen
+                this.applySplashTheme('dark'); // Default to premium dark
+            }
+        } catch (error) {
+            console.warn('Could not load user settings for splash theme:', error);
+            // Fall back to premium splash screen
+            this.applySplashTheme('dark');
+        }
+    }
+    
+    applySplashTheme(splashTheme) {
+        try {
+            const splashStylesheet = document.getElementById('splash-stylesheet');
+            if (!splashStylesheet) {
+                console.warn('Splash stylesheet element not found');
+                return;
+            }
+            
+            let cssFile = '';
+            if (splashTheme === 'light') {
+                cssFile = `css/splash-premium-light.css?v=${Date.now()}`;
+            } else if (splashTheme === 'dark') {
+                cssFile = `css/splash-premium.css?v=${Date.now()}`;
+            } else if (splashTheme === 'legacy-light') {
+                cssFile = `css/splash-light.css?v=${Date.now()}`;
+            } else if (splashTheme === 'legacy-dark') {
+                cssFile = `css/splash-dark.css?v=${Date.now()}`;
+            } else {
+                // Default to premium dark
+                cssFile = `css/splash-premium.css?v=${Date.now()}`;
+            }
+            
+            splashStylesheet.href = cssFile;
+            console.log('Splash theme applied:', splashTheme);
+        } catch (error) {
+            console.error('Error applying splash theme:', error);
+        }
+    }
+    
     setupEventListeners() {
         // Add any event listeners if needed
     }
@@ -131,6 +200,9 @@ class SplashScreen {
         
         // Load app metadata first
         await this.loadAppMetadata();
+        
+        // Load and apply splash theme using SettingsService
+        await this.loadAndApplySplashTheme();
         
         this.updateUI();
         

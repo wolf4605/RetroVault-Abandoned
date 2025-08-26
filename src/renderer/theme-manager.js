@@ -21,6 +21,7 @@ class ThemeManager {
             await this.loadThemes();
             this.setupThemeSelector();
             this.loadSavedTheme();
+            this.populateSettingsThemeSelect();
         } catch (error) {
             console.error('Error initializing theme manager:', error);
             // Ensure we have at least fallback themes
@@ -29,6 +30,7 @@ class ThemeManager {
             }
             this.setupThemeSelector();
             this.loadSavedTheme();
+            this.populateSettingsThemeSelect();
         }
     }
 
@@ -47,13 +49,16 @@ class ThemeManager {
             // Log successful and failed theme loads
             const successful = results.filter(r => r.status === 'fulfilled').length;
             const failed = results.filter(r => r.status === 'rejected').length;
-            console.log(`Theme loading complete: ${successful} successful, ${failed} failed`);
+            // Theme loading complete
             
             // If no themes were loaded, try a fallback approach
             if (this.themes.size === 0) {
                 console.warn('No themes loaded, trying fallback approach...');
                 await this.loadFallbackThemes();
             }
+            
+            // Populate settings theme select after themes are loaded
+            this.populateSettingsThemeSelect();
         } catch (error) {
             console.error('Error loading themes:', error);
             // Try fallback approach
@@ -70,7 +75,6 @@ class ThemeManager {
             const response = await fetch('css/themes/index.json');
             if (response.ok) {
                 const index = await response.json();
-                console.log(`Loaded theme index with ${index.themes.length} themes`);
                 return index.themes || [];
             }
         } catch (error) {
@@ -118,7 +122,6 @@ class ThemeManager {
             }
         }
 
-        console.log(`Found ${existingThemes.length} theme files:`, existingThemes);
         return existingThemes;
     }
 
@@ -535,7 +538,7 @@ class ThemeManager {
 
         // Add click handler
         option.addEventListener('click', async () => {
-            await this.setTheme(theme.id);
+            await this.changeTheme(theme.id);
             this.hideDropdown();
         });
 
@@ -571,38 +574,70 @@ class ThemeManager {
         }
     }
 
-    /**
-     * Set the current theme
-     */
-    async setTheme(themeId) {
-        // If themes haven't been loaded yet, try to load them first
-        if (this.themes.size === 0) {
-            await this.loadThemes();
-        }
-        
-        // If still no themes, load fallback themes
-        if (this.themes.size === 0) {
-            console.warn('No themes loaded, loading fallback themes...');
-            this.loadFallbackThemes();
-        }
-        
-        if (!this.themes.has(themeId)) {
-            console.warn(`Theme ${themeId} not found. Available themes:`, Array.from(this.themes.keys()));
-            // Fall back to a default theme
-            const fallbackTheme = 'forest-dark';
-            themeId = fallbackTheme;
-        }
 
-        this.currentTheme = themeId;
-        document.documentElement.setAttribute('data-theme', themeId);
-        
-        // Save to localStorage
-        localStorage.setItem('retrovault-theme', themeId);
-        
-        // Update dropdown
-        this.populateDropdown();
-        
-        // Note: Backend saving is handled by main.js to avoid duplication
+
+    /**
+     * Change theme and save to backend
+     * @param {string} themeId - Theme ID to change to
+     * @param {boolean} showNotification - Whether to show notification (default: true)
+     */
+    async changeTheme(themeId, showNotification = true) {
+        try {
+            // If themes haven't been loaded yet, try to load them first
+            if (this.themes.size === 0) {
+                await this.loadThemes();
+            }
+            
+            // If still no themes, load fallback themes
+            if (this.themes.size === 0) {
+                console.warn('No themes loaded, loading fallback themes...');
+                this.loadFallbackThemes();
+            }
+            
+            if (!this.themes.has(themeId)) {
+                console.warn(`Theme ${themeId} not found. Available themes:`, Array.from(this.themes.keys()));
+                // Fall back to a default theme
+                const fallbackTheme = 'forest-dark';
+                themeId = fallbackTheme;
+            }
+
+            // Apply theme immediately
+            this.currentTheme = themeId;
+            document.documentElement.setAttribute('data-theme', themeId);
+            
+            // Save to localStorage
+            localStorage.setItem('retrovault-theme', themeId);
+            
+            // Update dropdowns
+            this.populateDropdown();
+            this.populateSettingsThemeSelect();
+            
+            // Update MainPage settings if available
+            if (window.mainPage && window.mainPage.currentSettings) {
+                window.mainPage.currentSettings.theme = themeId;
+            }
+            
+            // Save to backend via settings service
+            if (window.settingsService) {
+                await window.settingsService.updateSettings({ theme: themeId });
+                console.log('ThemeManager: Theme saved to backend:', themeId);
+                
+                // Show success notification only if requested and MainPage is available
+                if (showNotification && window.mainPage && window.mainPage.showNotification) {
+                    window.mainPage.showNotification(`Theme changed to ${themeId}`, 'success');
+                }
+            } else {
+                console.warn('SettingsService not available, theme not saved to backend');
+                if (showNotification && window.mainPage && window.mainPage.showNotification) {
+                    window.mainPage.showNotification('Failed to save theme to settings', 'error');
+                }
+            }
+        } catch (error) {
+            console.error('ThemeManager: Error changing theme:', error);
+            if (showNotification && window.mainPage && window.mainPage.showNotification) {
+                window.mainPage.showNotification('Failed to change theme', 'error');
+            }
+        }
     }
 
     /**
@@ -618,15 +653,16 @@ class ThemeManager {
         }
         
         if (savedTheme && this.themes.has(savedTheme)) {
-            this.setTheme(savedTheme);
+            // Use our own changeTheme method without notification (loading saved theme)
+            this.changeTheme(savedTheme, false);
         } else {
             // If saved theme doesn't exist, clear it and use default
             if (savedTheme) {
                 console.warn(`Saved theme "${savedTheme}" not available, clearing from localStorage`);
                 localStorage.removeItem('retrovault-theme');
             }
-            // Default to forest dark theme
-            this.setTheme('forest-dark');
+            // Default to forest dark theme without notification (loading default)
+            this.changeTheme('forest-dark', false);
         }
     }
 
@@ -649,6 +685,64 @@ class ThemeManager {
      */
     getThemesByType(type) {
         return Array.from(this.themes.values()).filter(theme => theme.type === type);
+    }
+
+    /**
+     * Populate the settings page theme select dropdown
+     */
+    populateSettingsThemeSelect() {
+        const themeSelect = document.getElementById('theme-select');
+        if (!themeSelect) return;
+
+        // Clear existing options
+        themeSelect.innerHTML = '';
+
+        // Group themes by type
+        const darkThemes = [];
+        const lightThemes = [];
+
+        for (const theme of this.themes.values()) {
+            if (theme.type === 'dark') {
+                darkThemes.push(theme);
+            } else {
+                lightThemes.push(theme);
+            }
+        }
+
+        // Add dark themes
+        if (darkThemes.length > 0) {
+            const darkOptgroup = document.createElement('optgroup');
+            darkOptgroup.label = 'Dark Themes';
+            
+            darkThemes.forEach(theme => {
+                const option = document.createElement('option');
+                option.value = theme.id;
+                option.textContent = `${theme.emoji || '🌑'} ${theme.name}`;
+                darkOptgroup.appendChild(option);
+            });
+            
+            themeSelect.appendChild(darkOptgroup);
+        }
+
+        // Add light themes
+        if (lightThemes.length > 0) {
+            const lightOptgroup = document.createElement('optgroup');
+            lightOptgroup.label = 'Light Themes';
+            
+            lightThemes.forEach(theme => {
+                const option = document.createElement('option');
+                option.value = theme.id;
+                option.textContent = `${theme.emoji || '☀️'} ${theme.name}`;
+                lightOptgroup.appendChild(option);
+            });
+            
+            themeSelect.appendChild(lightOptgroup);
+        }
+
+        // Set the current theme as selected
+        if (this.currentTheme) {
+            themeSelect.value = this.currentTheme;
+        }
     }
 }
 

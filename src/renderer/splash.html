@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:* https://httpbin.org;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:* https://httpbin.org https://www.google.com https://www.cloudflare.com https://api.github.com;">
     <title>RetroVault - Loading</title>
     <link rel="stylesheet" href="css/themes/midnight-dark.css" id="theme-stylesheet">
     <link rel="stylesheet" href="css/splash-premium.css" id="splash-stylesheet">
@@ -52,51 +52,65 @@
         // Load user settings and apply splash theme on page load
         async function loadAndApplySplashTheme() {
             try {
+                // Try to get settings from electronAPI first (most reliable during splash)
+                let settings = null;
+                
                 if (window.electronAPI && window.electronAPI.getUserSettings) {
-                    const settingsResponse = await window.electronAPI.getUserSettings();
-                    if (settingsResponse.success && settingsResponse.data && settingsResponse.data.splash_theme) {
-                        // Determine if splash theme is light or dark
-                        const splashTheme = settingsResponse.data.splash_theme;
-                        if (splashTheme === 'light') {
-                            // Apply light premium splash screen
-                            const splashStylesheet = document.getElementById('splash-stylesheet');
-                            if (splashStylesheet) {
-                                splashStylesheet.href = `css/splash-premium-light.css?v=${Date.now()}`;
-                            }
-                        } else if (splashTheme === 'dark') {
-                            // Apply premium splash screen (default)
-                            const splashStylesheet = document.getElementById('splash-stylesheet');
-                            if (splashStylesheet) {
-                                splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
-                            }
-                        } else if (splashTheme === 'legacy-light') {
-                            // Apply legacy light splash screen
-                            const splashStylesheet = document.getElementById('splash-stylesheet');
-                            if (splashStylesheet) {
-                                splashStylesheet.href = `css/splash-light.css?v=${Date.now()}`;
-                            }
-                        } else if (splashTheme === 'legacy-dark') {
-                            // Apply legacy dark splash screen
-                            const splashStylesheet = document.getElementById('splash-stylesheet');
-                            if (splashStylesheet) {
-                                splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
-                            }
-                        } else {
-                            // Default to premium dark
-                            const splashStylesheet = document.getElementById('splash-stylesheet');
-                            if (splashStylesheet) {
-                                splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
-                            }
+                    try {
+                        const settingsResponse = await window.electronAPI.getUserSettings();
+                        if (settingsResponse && settingsResponse.success && settingsResponse.data) {
+                            settings = settingsResponse.data;
+                        }
+                    } catch (error) {
+                        console.warn('Could not load settings from electronAPI:', error);
+                    }
+                }
+                
+                // Fallback to SettingsService if electronAPI failed
+                if (!settings && window.settingsService) {
+                    try {
+                        settings = await window.settingsService.getSettings();
+                    } catch (error) {
+                        console.warn('Could not load settings from SettingsService:', error);
+                    }
+                }
+                
+                if (settings && settings.splash_theme) {
+                    // Determine if splash theme is light or dark
+                    const splashTheme = settings.splash_theme;
+                    if (splashTheme === 'light') {
+                        // Apply light premium splash screen
+                        const splashStylesheet = document.getElementById('splash-stylesheet');
+                        if (splashStylesheet) {
+                            splashStylesheet.href = `css/splash-premium-light.css?v=${Date.now()}`;
+                        }
+                    } else if (splashTheme === 'dark') {
+                        // Apply premium splash screen (default)
+                        const splashStylesheet = document.getElementById('splash-stylesheet');
+                        if (splashStylesheet) {
+                            splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
+                        }
+                    } else if (splashTheme === 'legacy-light') {
+                        // Apply legacy light splash screen
+                        const splashStylesheet = document.getElementById('splash-stylesheet');
+                        if (splashStylesheet) {
+                            splashStylesheet.href = `css/splash-light.css?v=${Date.now()}`;
+                        }
+                    } else if (splashTheme === 'legacy-dark') {
+                        // Apply legacy dark splash screen
+                        const splashStylesheet = document.getElementById('splash-stylesheet');
+                        if (splashStylesheet) {
+                            splashStylesheet.href = `css/splash-dark.css?v=${Date.now()}`;
                         }
                     } else {
-                        // No splash theme found in settings, using default premium splash screen
+                        // Default to premium dark
                         const splashStylesheet = document.getElementById('splash-stylesheet');
                         if (splashStylesheet) {
                             splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
                         }
                     }
                 } else {
-                    // electronAPI not available, using default premium splash screen
+                    // No splash theme found in settings, using default premium splash screen
                     const splashStylesheet = document.getElementById('splash-stylesheet');
                     if (splashStylesheet) {
                         splashStylesheet.href = `css/splash-premium.css?v=${Date.now()}`;
@@ -112,15 +126,52 @@
             }
         }
         
-        // Don't automatically apply splash theme on page load
-        // Let the main process apply it to ensure we get the latest settings
-        // The main process will call applySplashThemeFromMain or switchSplashTheme
+        // Try to apply splash theme immediately if settings are preloaded
+        document.addEventListener('DOMContentLoaded', () => {
+            // Try to apply splash theme immediately if settings are already loaded
+            if (!window.applySplashThemeImmediately()) {
+                // If no preloaded settings, load them asynchronously
+                setTimeout(() => {
+                    loadAndApplySplashTheme();
+                }, 100);
+            }
+        });
         
         // Also apply splash theme when main process calls switchSplashTheme
         window.applySplashThemeFromMain = function(splashTheme) {
             if (splashTheme) {
-        
                 switchSplashTheme(splashTheme);
+            }
+        };
+        
+        // Function to apply splash theme from SettingsService
+        window.applySplashThemeFromSettings = async function() {
+            try {
+                if (window.settingsService) {
+                    const settings = await window.settingsService.getSettings();
+                    if (settings && settings.splash_theme) {
+                        switchSplashTheme(settings.splash_theme);
+                    }
+                }
+            } catch (error) {
+                console.warn('Could not apply splash theme from settings:', error);
+            }
+        };
+        
+        // Function to apply splash theme immediately if settings are already loaded
+        window.applySplashThemeImmediately = function() {
+            try {
+                if (window.settingsService && window.settingsService.settingsCache) {
+                    const settings = window.settingsService.settingsCache;
+                    if (settings && settings.splash_theme) {
+                        switchSplashTheme(settings.splash_theme);
+                        return true;
+                    }
+                }
+                return false;
+            } catch (error) {
+                console.warn('Could not apply splash theme immediately:', error);
+                return false;
             }
         };
         
@@ -144,7 +195,7 @@
             switchSplashTheme(splashTheme);
         };
         
-        // Note: Splash theme settings are handled by main.js to avoid duplication
+        // Note: Splash theme settings are now handled by SettingsService for centralized management
     </script>
 </head>
 <body>
@@ -243,6 +294,7 @@
         </div>
     </div>
 
+    <script src="settings-service.js"></script>
     <script type="module" src="splash.js"></script>
 </body>
 </html>

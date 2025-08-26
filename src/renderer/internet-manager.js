@@ -9,7 +9,12 @@ class InternetManager {
         this.statusCallbacks = [];
         this.statusElement = null;
         this.internetStatusElement = null;
-        this.testUrl = 'https://httpbin.org/get'; // Reliable test endpoint
+        this.testUrls = [
+            'https://www.google.com/favicon.ico',
+            'https://www.cloudflare.com/favicon.ico',
+            'https://httpbin.org/get',
+            'https://api.github.com/zen'
+        ]; // Multiple fallback endpoints
     }
 
     /**
@@ -85,7 +90,15 @@ class InternetManager {
                 this.statusElement.className = 'status-indicator connecting';
             }
             
-            const isConnected = await this.testConnection();
+            // Try the actual connection test
+            let isConnected = await this.testConnection();
+            
+            // If connection test fails, fall back to browser's online status
+            if (!isConnected && navigator.onLine) {
+                console.log('Connection test failed but browser reports online, using browser status');
+                isConnected = true;
+            }
+            
             const wasOnline = this.isOnline;
             this.isOnline = isConnected;
             this.lastCheck = new Date();
@@ -108,24 +121,35 @@ class InternetManager {
     }
 
     /**
-     * Test actual internet connection
+     * Test actual internet connection with multiple fallback URLs
      */
     async testConnection() {
-        try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-            
-            const response = await fetch(this.testUrl, {
-                method: 'GET',
-                signal: controller.signal,
-                cache: 'no-cache'
-            });
-            
-            clearTimeout(timeoutId);
-            return response.ok;
-        } catch (error) {
-            return false;
+        // Try external endpoints
+        for (const url of this.testUrls) {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout per URL
+                
+                const response = await fetch(url, {
+                    method: 'GET',
+                    signal: controller.signal,
+                    cache: 'no-cache'
+                });
+                
+                clearTimeout(timeoutId);
+                
+                if (response.ok) {
+                    console.log(`Internet check successful using: ${url}`);
+                    return true;
+                }
+            } catch (error) {
+                console.log(`Internet check failed for ${url}:`, error.message);
+                continue; // Try next URL
+            }
         }
+        
+        console.log('All internet check endpoints failed');
+        return false;
     }
 
     /**
@@ -201,30 +225,28 @@ class InternetManager {
      * Handle status click
      */
     async handleStatusClick() {
-        if (!this.isOnline) {
-            // Show connecting state
-            if (this.statusElement) {
-                this.statusElement.className = 'status-indicator connecting';
+        // Show connecting state
+        if (this.statusElement) {
+            this.statusElement.className = 'status-indicator connecting';
+        }
+        
+        // Test connection
+        const result = await this.checkConnection();
+        
+        if (!result.success) {
+            // Show error notification
+            if (window.mainPage && window.mainPage.showNotification) {
+                window.mainPage.showNotification('Failed to test internet connection', 'error');
             }
-            
-            // Test connection
-            const result = await this.checkConnection();
-            
-            if (!result.success) {
-                // Show error notification
-                if (window.mainPage && window.mainPage.showNotification) {
-                    window.mainPage.showNotification('Failed to test internet connection', 'error');
-                }
-            } else if (result.isOnline) {
-                // Show success notification
-                if (window.mainPage && window.mainPage.showNotification) {
-                    window.mainPage.showNotification('Internet connection restored!', 'success');
-                }
+        } else if (result.isOnline) {
+            // Show success notification
+            if (window.mainPage && window.mainPage.showNotification) {
+                window.mainPage.showNotification('Internet connection restored!', 'success');
             }
         } else {
-            // Show connection info
+            // Show offline notification
             if (window.mainPage && window.mainPage.showNotification) {
-                window.mainPage.showNotification('Internet connection is working', 'info');
+                window.mainPage.showNotification('No internet connection detected', 'error');
             }
         }
     }

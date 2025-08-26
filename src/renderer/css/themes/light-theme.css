@@ -1,5 +1,10 @@
-/* Light Theme Variables */
 [data-theme="light"] {
+    /* Theme Metadata */
+    --themeType: "light";
+    --themeName: "Light Theme";
+    --themeDescription: "Clean and modern light theme with soft colors";
+    
+    /* Background Colors - Soft and Clean */
     /* Background Colors - Soft and Clean */
     --bg-primary: #fafbfc;
     --bg-secondary: #f1f5f9;
