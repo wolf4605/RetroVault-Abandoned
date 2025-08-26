@@ -121,17 +121,25 @@
     transform: scale(1.05);
 }
 
-.download-btn.queued {
-    background: var(--accent-color);
-    color: white;
-    animation: pulse 2s infinite;
+.download-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
 }
 
-@keyframes pulse {
-    0% { opacity: 1; }
-    50% { opacity: 0.7; }
-    100% { opacity: 1; }
+.download-btn:disabled:hover {
+    transform: none;
+    border-color: var(--accent-color);
 }
+
+.download-btn.downloading {
+    background: var(--accent-color) !important;
+    border-color: var(--accent-color) !important;
+    color: white !important;
+    opacity: 0.8;
+}
+
+
 
 .rom-info {
     padding: 0.75rem 0;

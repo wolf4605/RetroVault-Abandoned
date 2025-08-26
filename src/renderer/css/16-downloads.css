@@ -189,6 +189,15 @@
     color: #2ea043;
 }
 
+.download-item-btn.redownload-btn {
+    color: var(--accent-color);
+}
+
+.download-item-btn.redownload-btn:hover {
+    color: #1f6feb;
+    background: rgba(31, 111, 235, 0.1);
+}
+
 
 
 /* Progress Bar */

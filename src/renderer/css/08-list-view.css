@@ -19,8 +19,8 @@
     cursor: pointer;
     box-shadow: var(--card-glass-shadow, none) !important;
     position: relative;
-    backdrop-filter: var(--card-glass-blur, blur(8px)) !important;
     -webkit-backdrop-filter: var(--card-glass-blur, blur(8px)) !important;
+    backdrop-filter: var(--card-glass-blur, blur(8px)) !important;
 }
 
 .rom-grid.list-view .rom-card:hover {
@@ -38,6 +38,7 @@
     padding: 6px !important;
     margin-bottom: 1px !important;
     border-radius: 6px !important;
+    position: relative !important;
 }
 
 /* Image */
@@ -46,7 +47,7 @@
     width: 80px;
     height: 80px;
     border-radius: 3px;
-    overflow: hidden;
+    overflow: visible; /* Changed from hidden to allow platform badge to show */
     position: relative;
 }
 
@@ -68,12 +69,19 @@
     flex: 1 !important;
     min-width: 0 !important;
     display: flex !important;
-    flex-direction: column !important;
-    align-items: left !important;
-    justify-content: left !important;
+    align-items: center !important;
+    justify-content: space-between !important;
     gap: 12px !important;
     padding: 0 !important;
     margin: 0 !important;
+}
+
+/* Content wrapper */
+.rom-grid.list-view .rom-content {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
 }
 
 
@@ -90,9 +98,12 @@
     flex: 0 1 auto !important;
     min-width: 0 !important;
     max-width: 500px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
 }
 
-/* Platform Badge */
+/* Platform Badge - moved next to title */
 .rom-grid.list-view .rom-platform-badge {
     position: static !important;
     font-size: 10px !important;
@@ -104,6 +115,11 @@
     backdrop-filter: none !important;
     border: none !important;
     flex-shrink: 0 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    display: inline-block !important;
+    margin-left: 8px !important;
+    vertical-align: middle !important;
 }
 
 /* Year and Size */
@@ -149,10 +165,10 @@
     align-items: center !important;
 }
 
-/* Overlay Actions */
+/* Overlay Actions - now in card content area */
 .rom-grid.list-view .rom-overlay {
     display: flex !important;
-    gap: 2px !important;
+    gap: 6px !important;
     align-items: center !important;
     margin: 0 !important;
     position: static !important;
@@ -161,30 +177,88 @@
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     z-index: 3 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    min-width: 50px !important;
+    min-height: 24px !important;
+    flex-shrink: 0 !important;
 }
 
-.rom-grid.list-view .rom-overlay .favorite-btn,
 .rom-grid.list-view .rom-overlay .download-btn {
-    width: 24px !important;
-    height: 24px !important;
-    background: var(--bg-tertiary, #21262d) !important;
-    border: 1px solid var(--border-color, #30363d) !important;
-    border-radius: 3px !important;
-    color: var(--text-secondary, #7d8590) !important;
+    width: 80px !important;
+    height: 28px !important;
+    background: rgba(0, 0, 0, 0.8) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-radius: 4px !important;
+    color: white !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
     transition: all 0.2s ease !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
     margin: 0 !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    backdrop-filter: blur(4px) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+.rom-grid.list-view .rom-overlay .favorite-btn {
+    width: 28px !important;
+    height: 28px !important;
+    background: rgba(0, 0, 0, 0.8) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-radius: 4px !important;
+    color: white !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    font-size: 12px !important;
+    margin: 0 !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    backdrop-filter: blur(4px) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
 }
 
-.rom-grid.list-view .rom-overlay .favorite-btn:hover,
-.rom-grid.list-view .rom-overlay .download-btn:hover {
-    background: var(--bg-secondary, #161b22) !important;
-    border-color: var(--border-color-hover, #484f58) !important;
+/* Download button with accent color background */
+.rom-grid.list-view .rom-overlay .download-btn {
+    background: var(--accent-color) !important;
+    border: 1px solid var(--accent-color) !important;
+    color: white !important;
+}
+
+.rom-grid.list-view .rom-overlay .favorite-btn:hover {
+    background: rgba(0, 0, 0, 0.8) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
     color: var(--text-primary, #f0f6fc) !important;
+}
+
+.rom-grid.list-view .rom-overlay .download-btn:hover {
+    border-color: var(--accent-color) !important;
+    transform: scale(1.05) !important;
+}
+
+.rom-grid.list-view .rom-overlay .download-btn:disabled {
+    opacity: 0.6 !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+}
+
+.rom-grid.list-view .rom-overlay .download-btn:disabled:hover {
+    transform: none !important;
+    border-color: var(--accent-color) !important;
+}
+
+.rom-grid.list-view .rom-overlay .download-btn.downloading {
+    background: var(--accent-color) !important;
+    border-color: var(--accent-color) !important;
+    color: white !important;
+    opacity: 0.8 !important;
 }
 
 .rom-grid.list-view .rom-overlay .favorite-btn.favorited {

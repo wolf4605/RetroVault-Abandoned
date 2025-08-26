@@ -929,22 +929,46 @@ class MainPage {
                 return;
             }
             
+            // Check if ROM is already being downloaded
+            if (window.downloadManager.isRomDownloading(romId)) {
+                this.showNotification('ROM is already being downloaded', 'warning');
+                return;
+            }
+            
+            // Disable the download button immediately
+            const downloadBtn = document.querySelector(`[data-rom-id="${romId}"].download-btn`);
+            if (downloadBtn) {
+                downloadBtn.disabled = true;
+                downloadBtn.classList.add('downloading');
+                downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                downloadBtn.title = 'Downloading...';
+            }
+            
             // Add to download queue
             const downloadId = await window.downloadManager.downloadROM(rom);
             
-            // Update the download button to show it's queued
-            const downloadBtn = document.querySelector(`[data-rom-id="${romId}"].download-btn`);
-            if (downloadBtn) {
-                downloadBtn.classList.add('queued');
-                downloadBtn.innerHTML = '<i class="fas fa-clock"></i>';
-                downloadBtn.title = 'Queued for download';
+            // If download failed to start, re-enable the button
+            if (!downloadId) {
+                if (downloadBtn) {
+                    downloadBtn.disabled = false;
+                    downloadBtn.classList.remove('downloading');
+                    downloadBtn.innerHTML = '<i class="fas fa-download"></i>';
+                    downloadBtn.title = 'Download ROM';
+                }
             }
-            
-            // Notification is already shown by download manager
             
         } catch (error) {
             console.error('Failed to add ROM to download queue:', error);
             this.showNotification('Failed to add ROM to download queue', 'error');
+            
+            // Re-enable the download button on error
+            const downloadBtn = document.querySelector(`[data-rom-id="${romId}"].download-btn`);
+            if (downloadBtn) {
+                downloadBtn.disabled = false;
+                downloadBtn.classList.remove('downloading');
+                downloadBtn.innerHTML = '<i class="fas fa-download"></i>';
+                downloadBtn.title = 'Download ROM';
+            }
         }
     }
     

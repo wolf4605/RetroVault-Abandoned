@@ -9,6 +9,7 @@ class DownloadManager {
         this.queue = []; // Queue of pending downloads
         this.activeDownloads = []; // Array of currently active downloads (tracked from aria2)
         this.downloadPath = '';
+        this.downloadingRoms = new Set(); // Set of ROM IDs that are being downloaded (queued, downloading, or paused)
         
         // UI Elements
         this.elements = {
@@ -168,6 +169,16 @@ class DownloadManager {
                 if (downloadItem) {
                     const downloadId = downloadItem.id.replace('download-', '');
                     this.removeDownload(downloadId);
+                }
+            } else if (target.classList.contains('redownload-btn') || 
+                       target.closest('.redownload-btn')) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const downloadItem = target.closest('.download-item');
+                if (downloadItem) {
+                    const downloadId = downloadItem.id.replace('download-', '');
+                    this.redownload(downloadId);
                 }
             }
         });
@@ -603,9 +614,11 @@ class DownloadManager {
                 return `<button class="download-item-btn completed-btn" title="Completed"><i class="fas fa-check"></i></button>
                         <button class="download-item-btn remove-btn" title="Remove from list"><i class="fas fa-times"></i></button>`;
             case 'cancelled':
-                return `<button class="download-item-btn remove-btn" title="Remove from list"><i class="fas fa-times"></i></button>`;
+                return `<button class="download-item-btn redownload-btn" title="Redownload"><i class="fas fa-redo"></i></button>
+                        <button class="download-item-btn remove-btn" title="Remove from list"><i class="fas fa-times"></i></button>`;
             case 'failed':
-                return `<button class="download-item-btn remove-btn" title="Remove from list"><i class="fas fa-times"></i></button>`;
+                return `<button class="download-item-btn redownload-btn" title="Redownload"><i class="fas fa-redo"></i></button>
+                        <button class="download-item-btn remove-btn" title="Remove from list"><i class="fas fa-times"></i></button>`;
             default:
                 return '';
         }
@@ -622,6 +635,16 @@ class DownloadManager {
             return null;
         }
         
+        // Check if ROM is already being downloaded
+        if (this.downloadingRoms.has(romData.id)) {
+            this.showNotification(`"${filename}" is already being downloaded`, 'warning');
+            return null;
+        }
+        
+        // Create temporary folder path for this download
+        const tempFolderName = `temp_${downloadId}`;
+        const tempFolderPath = `${this.downloadPath}/${tempFolderName}`;
+        
         const download = {
             id: downloadId,
             romId: romData.id,
@@ -635,11 +658,14 @@ class DownloadManager {
             startTime: null,
             endTime: null,
             error: null,
-            gid: null // aria2 gid
+            gid: null, // aria2 gid
+            tempFolderPath: tempFolderPath,
+            tempFolderName: tempFolderName
         };
         
         this.downloads.set(downloadId, download);
         this.queue.push(download);
+        this.downloadingRoms.add(romData.id); // Add to downloading set
         
         this.showNotification(`Added "${filename}" to download queue`, 'info');
         await this.updateUI();
@@ -655,17 +681,22 @@ class DownloadManager {
             const download = this.queue.shift();
     
             try {
+                // Create temporary folder for this download
+                await this.createTempFolder(download);
+                
                 // Add to aria2 without changing local status
                 const result = await window.electronAPI.aria2AddDownload({
                     url: download.url,
                     filename: download.filename,
-                    downloadPath: this.downloadPath
+                    downloadPath: download.tempFolderPath
                 });
     
                 if (!result.success) {
                     download.status = 'failed';
                     download.error = result.error || 'Failed to add download to aria2';
                     this.showNotification(`Failed to download "${download.filename}"`, 'error');
+                    // Clean up temp folder on failure
+                    await this.cleanupTempFolder(download);
                     await this.updateUI();
                     continue;
                 }
@@ -676,20 +707,22 @@ class DownloadManager {
                 download.status = 'failed';
                 download.error = err.message;
                 this.showNotification(`Failed to download "${download.filename}"`, 'error');
+                // Clean up temp folder on error
+                await this.cleanupTempFolder(download);
             }
         }
     }
     
     async startDownload(download) {
         try {
-            // Ensure the download directory exists
-            await window.electronAPI.ensureDirectoryExists(this.downloadPath);
+            // Create temporary folder for this download
+            await this.createTempFolder(download);
             
             // Add download to aria2 - keep your original IPC shape
             const result = await window.electronAPI.aria2AddDownload({
                 url: download.url,
                 filename: download.filename,
-                downloadPath: this.downloadPath
+                downloadPath: download.tempFolderPath
             });
             
             if (!result.success) {
@@ -751,6 +784,13 @@ class DownloadManager {
         // Update status
         download.status = 'cancelled';
         download.error = 'Cancelled by user';
+        this.downloadingRoms.delete(download.romId); // Remove from downloading set
+        
+        // Re-enable the download button
+        this.reenableDownloadButton(download.romId);
+        
+        // Clean up temp folder for cancelled download
+        await this.cleanupTempFolder(download);
         
         // Update the card to reflect the cancelled status
         const downloadItem = document.getElementById(`download-${download.id}`);
@@ -794,22 +834,137 @@ class DownloadManager {
         await this.updateUI();
     }
     
-    async cleanupPartialDownload(download) {
+    async redownload(downloadId) {
+        const download = this.downloads.get(downloadId);
+        if (!download) {
+            console.error('Download not found for ID:', downloadId);
+            return;
+        }
+        
+        // Only allow redownload of cancelled or failed downloads
+        if (!['cancelled', 'failed'].includes(download.status)) {
+            console.error('Cannot redownload - not in failed/cancelled state. Status:', download.status);
+            return;
+        }
+        
+        // Check if ROM is already being downloaded
+        if (this.downloadingRoms.has(download.romId)) {
+            this.showNotification(`"${download.filename}" is already being downloaded`, 'warning');
+            return;
+        }
+        
+        // Reset download data
+        download.status = 'queued';
+        download.progress = 0;
+        download.downloadedSize = '0 B';
+        download.totalSize = 'Unknown';
+        download.speed = '0 B/s';
+        download.startTime = null;
+        download.endTime = null;
+        download.error = null;
+        download.gid = null;
+        
+        // Create new temporary folder
+        const newDownloadId = this.generateId();
+        const tempFolderName = `temp_${newDownloadId}`;
+        const tempFolderPath = `${this.downloadPath}/${tempFolderName}`;
+        download.id = newDownloadId;
+        download.tempFolderPath = tempFolderPath;
+        download.tempFolderName = tempFolderName;
+        
+        // Remove old download from map and add new one
+        this.downloads.delete(downloadId);
+        this.downloads.set(newDownloadId, download);
+        
+        // Add to queue
+        this.queue.push(download);
+        this.downloadingRoms.add(download.romId);
+        
+        // Update the DOM element ID
+        const downloadItem = document.getElementById(`download-${downloadId}`);
+        if (downloadItem) {
+            downloadItem.id = `download-${newDownloadId}`;
+        }
+        
+        this.showNotification(`Re-added "${download.filename}" to download queue`, 'info');
+        await this.updateUI();
+        
+        // Process queue
+        await this.processQueue();
+    }
+    
+    async createTempFolder(download) {
         try {
-            const filePath = `${this.downloadPath}/${download.filename}`;
-            const aria2FilePath = `${filePath}.aria2`;
+            // Ensure the main download directory exists
+            await window.electronAPI.ensureDirectoryExists(this.downloadPath);
             
-            const cleanupResult = await window.electronAPI.apiRequest({
+            // Create the temporary folder for this download
+            await window.electronAPI.ensureDirectoryExists(download.tempFolderPath);
+            
+            console.log(`Created temp folder: ${download.tempFolderPath}`);
+        } catch (error) {
+            console.error('Failed to create temp folder:', error);
+            throw new Error(`Failed to create temporary folder: ${error.message}`);
+        }
+    }
+    
+    async cleanupTempFolder(download) {
+        try {
+            if (download.tempFolderPath) {
+                const cleanupResult = await window.electronAPI.apiRequest({
+                    method: 'POST',
+                    endpoint: '/api/cleanup-download-files',
+                    data: {
+                        files: [download.tempFolderPath]
+                    }
+                });
+                
+                if (cleanupResult.success) {
+                    console.log(`Cleaned up temp folder: ${download.tempFolderPath}`);
+                } else {
+                    console.error('Failed to cleanup temp folder via Python backend:', cleanupResult.error);
+                }
+            }
+        } catch (error) {
+            console.error('Failed to cleanup temp folder:', error);
+            // Don't throw error - cleanup failure shouldn't prevent other operations
+        }
+    }
+    
+    async moveCompletedDownload(download) {
+        try {
+            const tempFilePath = `${download.tempFolderPath}/${download.filename}`;
+            const finalFilePath = `${this.downloadPath}/${download.filename}`;
+            
+            // Move the completed file from temp folder to final location
+            const moveResult = await window.electronAPI.apiRequest({
                 method: 'POST',
-                endpoint: '/api/cleanup-download-files',
+                endpoint: '/api/move-file',
                 data: {
-                    files: [filePath, aria2FilePath]
+                    source: tempFilePath,
+                    destination: finalFilePath
                 }
             });
             
-            if (!cleanupResult.success) {
-                console.error('Failed to cleanup files via Python backend:', cleanupResult.error);
+            if (moveResult.success) {
+                console.log(`Moved completed download: ${tempFilePath} -> ${finalFilePath}`);
+                
+                // Clean up the temp folder after successful move
+                await this.cleanupTempFolder(download);
+            } else {
+                console.error('Failed to move completed download:', moveResult.error);
+                throw new Error(`Failed to move completed download: ${moveResult.error}`);
             }
+        } catch (error) {
+            console.error('Error moving completed download:', error);
+            throw error;
+        }
+    }
+    
+    async cleanupPartialDownload(download) {
+        try {
+            // Clean up the entire temp folder instead of individual files
+            await this.cleanupTempFolder(download);
         } catch (error) {
             console.error('Failed to cleanup partial download files:', error);
             // Don't throw error - cleanup failure shouldn't prevent cancellation
@@ -1087,11 +1242,31 @@ class DownloadManager {
             if (newStatus === 'completed') {
                 download.progress = 100;
                 download.endTime = Date.now();
-                this.showNotification(`Downloaded "${download.filename}" successfully`, 'success');
+                this.downloadingRoms.delete(download.romId); // Remove from downloading set
+                
+                // Re-enable the download button
+                this.reenableDownloadButton(download.romId);
+                
+                // Move the completed download from temp folder to final location
+                try {
+                    await this.moveCompletedDownload(download);
+                    this.showNotification(`Downloaded "${download.filename}" successfully`, 'success');
+                } catch (moveError) {
+                    console.error('Failed to move completed download:', moveError);
+                    this.showNotification(`Downloaded "${download.filename}" but failed to move to final location`, 'warning');
+                }
+                
                 this.processQueue(); // trigger next queued download
             } else if (newStatus === 'failed') {
                 download.error = aria2Download.errorMessage || 'Download failed';
+                this.downloadingRoms.delete(download.romId); // Remove from downloading set
+                
+                // Re-enable the download button
+                this.reenableDownloadButton(download.romId);
+                
                 this.showNotification(`Failed to download "${download.filename}"`, 'error');
+                // Clean up temp folder on failure
+                await this.cleanupTempFolder(download);
                 this.processQueue();
             }
 
@@ -1126,6 +1301,20 @@ class DownloadManager {
     
     generateId() {
         return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+    
+    isRomDownloading(romId) {
+        return this.downloadingRoms.has(romId);
+    }
+    
+    reenableDownloadButton(romId) {
+        const downloadBtn = document.querySelector(`[data-rom-id="${romId}"].download-btn`);
+        if (downloadBtn) {
+            downloadBtn.disabled = false;
+            downloadBtn.classList.remove('downloading');
+            downloadBtn.innerHTML = '<i class="fas fa-download"></i>';
+            downloadBtn.title = 'Download ROM';
+        }
     }
     
     async testAria2Connection() {
