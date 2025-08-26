@@ -75,16 +75,26 @@ class DownloadManager {
     }
     
     setupUI() {
-        this.elements.downloadBtn = document.getElementById('download-btn');
-        this.elements.downloadCount = document.getElementById('download-count');
+        // Look for download elements in both old and new locations
+        this.elements.downloadBtn = document.getElementById('titlebar-downloads-btn') || document.getElementById('download-btn');
+        this.elements.downloadCount = document.getElementById('titlebar-download-count') || document.getElementById('download-count');
         this.elements.downloadPanel = document.getElementById('download-panel');
         this.elements.downloadList = document.getElementById('download-list');
         this.elements.downloadStatus = document.getElementById('download-status');
         
+        // Debug: Log what elements were found
+        console.log('🔍 Download UI elements found:', {
+            downloadBtn: !!this.elements.downloadBtn,
+            downloadCount: !!this.elements.downloadCount,
+            downloadPanel: !!this.elements.downloadPanel,
+            downloadList: !!this.elements.downloadList,
+            downloadStatus: !!this.elements.downloadStatus
+        });
+        
         // Check if all required elements are found
         const missingElements = [];
-        if (!this.elements.downloadBtn) missingElements.push('download-btn');
-        if (!this.elements.downloadCount) missingElements.push('download-count');
+        if (!this.elements.downloadBtn) missingElements.push('download-btn (or titlebar-downloads-btn)');
+        if (!this.elements.downloadCount) missingElements.push('download-count (or titlebar-download-count)');
         if (!this.elements.downloadPanel) missingElements.push('download-panel');
         if (!this.elements.downloadList) missingElements.push('download-list');
         if (!this.elements.downloadStatus) missingElements.push('download-status');
@@ -92,11 +102,23 @@ class DownloadManager {
         if (missingElements.length > 0) {
             console.error('❌ Missing download UI elements:', missingElements.join(', '));
             console.error('Make sure the download panel HTML is loaded before initializing the download manager');
+            
+            // Try again after a short delay in case DOM is still loading
+            setTimeout(() => {
+                console.log('🔄 Retrying download UI setup...');
+                this.setupUI();
+            }, 100);
         } else {
-            // All download UI elements found successfully
+            console.log('✅ All download UI elements found successfully');
             
             // Set up event delegation for download actions
             this.setupEventDelegation();
+            
+            // Set up click outside to close panel
+            this.setupClickOutside();
+            
+            // Set up click handler for download dropdown
+            this.setupDownloadDropdownClick();
         }
     }
     
@@ -137,8 +159,69 @@ class DownloadManager {
                     const downloadId = downloadItem.id.replace('download-', '');
                     this.resumeDownload(downloadId);
                 }
+            } else if (target.classList.contains('remove-btn') || 
+                       target.closest('.remove-btn')) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const downloadItem = target.closest('.download-item');
+                if (downloadItem) {
+                    const downloadId = downloadItem.id.replace('download-', '');
+                    this.removeDownload(downloadId);
+                }
             }
         });
+    }
+
+    setupClickOutside() {
+        // Close panel when clicking outside
+        document.addEventListener('click', (e) => {
+            const downloadDropdown = document.getElementById('download-dropdown');
+            const titlebarDownloadBtn = document.getElementById('titlebar-downloads-btn');
+            
+            // Don't close if clicking on the titlebar download button
+            if (titlebarDownloadBtn && titlebarDownloadBtn.contains(e.target)) {
+                return;
+            }
+            
+            if (downloadDropdown && !downloadDropdown.contains(e.target)) {
+                this.closeDownloadPanel();
+            }
+        });
+    }
+
+    toggleDownloadPanel() {
+        if (this.elements.downloadPanel) {
+            const isVisible = this.elements.downloadPanel.classList.contains('show');
+            if (isVisible) {
+                this.closeDownloadPanel();
+            } else {
+                this.openDownloadPanel();
+            }
+        }
+    }
+
+    openDownloadPanel() {
+        if (this.elements.downloadPanel) {
+            this.elements.downloadPanel.classList.add('show');
+        }
+    }
+
+    closeDownloadPanel() {
+        if (this.elements.downloadPanel) {
+            this.elements.downloadPanel.classList.remove('show');
+        }
+    }
+
+    setupDownloadDropdownClick() {
+        const downloadDropdown = document.getElementById('download-dropdown');
+        if (downloadDropdown) {
+            downloadDropdown.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.toggleDownloadPanel();
+            });
+        }
     }
     
     // Throttled UI update to prevent flickering
@@ -173,8 +256,14 @@ class DownloadManager {
         
         // Update download count badge
         const downloadCount = document.getElementById('download-count');
+        const titlebarDownloadCount = document.getElementById('titlebar-download-count');
+        
         if (downloadCount) {
             downloadCount.textContent = totalDownloads;
+        }
+        
+        if (titlebarDownloadCount) {
+            titlebarDownloadCount.textContent = totalDownloads;
         }
         
         // Get thread count from settings (use cached value if available)
@@ -511,11 +600,12 @@ class DownloadManager {
                 return `<button class="download-item-btn resume-btn" title="Resume"><i class="fas fa-play"></i></button>
                         <button class="download-item-btn cancel-btn" title="Cancel"><i class="fas fa-trash"></i></button>`;
             case 'completed':
-                return `<button class="download-item-btn" title="Completed"><i class="fas fa-check"></i></button>`;
+                return `<button class="download-item-btn completed-btn" title="Completed"><i class="fas fa-check"></i></button>
+                        <button class="download-item-btn remove-btn" title="Remove from list"><i class="fas fa-times"></i></button>`;
             case 'cancelled':
-                return `<button class="download-item-btn cancel-btn" title="Remove"><i class="fas fa-trash"></i></button>`;
+                return `<button class="download-item-btn remove-btn" title="Remove from list"><i class="fas fa-times"></i></button>`;
             case 'failed':
-                return `<button class="download-item-btn cancel-btn" title="Remove"><i class="fas fa-trash"></i></button>`;
+                return `<button class="download-item-btn remove-btn" title="Remove from list"><i class="fas fa-times"></i></button>`;
             default:
                 return '';
         }
@@ -638,10 +728,10 @@ class DownloadManager {
                     try {
                         await window.electronAPI.aria2RemoveDownloadResult({ gid: download.gid });
                     } catch (resultError) {
-                        console.log('aria2 result removal not available, continuing...');
+                
                     }
                 } else {
-                    console.log('aria2RemoveDownloadResult not available (app restart required)');
+            
                 }
                 
                 // Clean up partially downloaded files
@@ -669,6 +759,38 @@ class DownloadManager {
         }
         
         this.showNotification(`Cancelled download of "${download.filename}"`, 'warning');
+        await this.updateUI();
+    }
+    
+    async removeDownload(downloadId) {
+        const download = this.downloads.get(downloadId);
+        if (!download) {
+            console.error('Download not found for ID:', downloadId);
+            return;
+        }
+        
+        // Only allow removal of completed, cancelled, or failed downloads
+        if (!['completed', 'cancelled', 'failed'].includes(download.status)) {
+            console.error('Cannot remove download - not in final state. Status:', download.status);
+            return;
+        }
+        
+        // Remove from downloads map
+        this.downloads.delete(downloadId);
+        
+        // Remove from queue if present
+        const queueIndex = this.queue.findIndex(d => d.id === downloadId);
+        if (queueIndex !== -1) {
+            this.queue.splice(queueIndex, 1);
+        }
+        
+        // Remove the DOM element
+        const downloadItem = document.getElementById(`download-${download.id}`);
+        if (downloadItem) {
+            downloadItem.remove();
+        }
+        
+        this.showNotification(`Removed "${download.filename}" from download list`, 'info');
         await this.updateUI();
     }
     
@@ -1113,6 +1235,7 @@ window.getAria2Info = async () => {
 let downloadManager;
 
 document.addEventListener('DOMContentLoaded', () => {
+    console.log('🚀 Initializing download manager (DOMContentLoaded)');
     downloadManager = new DownloadManager();
     window.downloadManager = downloadManager; // Make it globally accessible
 });
@@ -1120,8 +1243,10 @@ document.addEventListener('DOMContentLoaded', () => {
 // Also initialize if DOM is already loaded
 if (document.readyState === 'loading') {
     // DOM is still loading, wait for DOMContentLoaded
+    console.log('⏳ DOM still loading, waiting for DOMContentLoaded...');
 } else {
     // DOM is already loaded, initialize immediately
+    console.log('🚀 Initializing download manager (DOM already loaded)');
     downloadManager = new DownloadManager();
     window.downloadManager = downloadManager;
 }

@@ -9,6 +9,9 @@ A modern desktop application for downloading ROMs from multiple platforms, built
 - 🔄 **Real-time Scraping**: Automatic ROM database initialization
 - 📱 **Desktop App**: Native desktop experience with Electron
 - 🔧 **Modular Design**: Easy to customize and extend
+- ⚡ **Integrated Backend**: Backend runs as subprocess - no manual setup needed
+- 🟢 **Status Monitoring**: Visual backend status indicator with click-to-restart
+- 🔄 **Auto Recovery**: Backend automatically restarts if it crashes
 
 ## Prerequisites
 
@@ -39,36 +42,40 @@ Before running the app, make sure you have the following installed:
 
 ## Running the Desktop App
 
-### Method 1: Simple Start (Recommended)
+### Simple Start (Recommended)
 
 ```bash
 npm start
+# or
+npm run dev
 ```
 
 This will:
 
-- Start the backend server automatically
-- Launch the Electron desktop app
-- Show the splash screen with progress tracking
-- Navigate to the main app when ready
+- **Automatically start the backend** as a subprocess
+- **Launch the Electron desktop app**
+- **Show the splash screen** with progress tracking
+- **Navigate to the main app** when ready
+- **Monitor backend status** with visual indicator in header
 
-### Method 2: Development Mode
+### Backend-Only Mode (For Development)
 
-```bash
-npm run dev
-```
-
-This runs both backend and frontend in development mode with hot reloading.
-
-### Method 3: Manual Backend + Frontend
+If you need to run just the backend server for development:
 
 ```bash
-# Terminal 1: Start backend
-npm run start-backend
-
-# Terminal 2: Start frontend
-npm run start-frontend
+npm run backend-only
 ```
+
+This starts only the FastAPI backend server on `http://localhost:8000`.
+
+### Backend Status Monitoring
+
+The app now includes:
+
+- **Visual status indicator** in the header (green dot = online, red = offline)
+- **Click to restart** - Click the server icon to restart backend
+- **Automatic recovery** - Backend restarts if it crashes
+- **Process monitoring** - Shows backend PID and status
 
 ## App Structure
 
@@ -87,7 +94,8 @@ ROM_Downloader/
 │       ├── splash-config.js # Configuration
 │       ├── notification-system.js # Notification system
 │       ├── notification.css # Notification styles
-│       └── api-service.js   # API communication
+│       ├── api-service.js   # API communication
+│       └── backend-manager.js # Backend process management
 ├── backend/                 # FastAPI backend
 ├── package.json            # Node.js dependencies
 └── README.md              # This file

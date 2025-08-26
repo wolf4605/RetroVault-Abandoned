@@ -59,7 +59,7 @@ echo.
 echo To run the desktop app:
 echo   npm start
 echo.
-echo To run in development mode:
-echo   npm run dev
+echo The backend will start automatically as a subprocess!
 echo.
+pause
 pause

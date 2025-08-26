@@ -40,13 +40,14 @@ class ThemeManager {
             // Get all CSS files in the themes directory
             const themeFiles = await this.getThemeFiles();
             
-
-            
             // Load themes in parallel for better performance
             const loadPromises = themeFiles.map(file => this.loadThemeFile(file));
-            await Promise.allSettled(loadPromises);
-
-
+            const results = await Promise.allSettled(loadPromises);
+            
+            // Log successful and failed theme loads
+            const successful = results.filter(r => r.status === 'fulfilled').length;
+            const failed = results.filter(r => r.status === 'rejected').length;
+            console.log(`Theme loading complete: ${successful} successful, ${failed} failed`);
             
             // If no themes were loaded, try a fallback approach
             if (this.themes.size === 0) {
@@ -64,22 +65,61 @@ class ThemeManager {
      * Get list of theme files from the themes directory
      */
     async getThemeFiles() {
-        // In a real implementation, this would scan the themes directory
-        // For now, we'll return the known theme files
-        return [
-            'css/themes/midnight-dark.css',
+        // First, try to get the list from index.json for better performance
+        try {
+            const response = await fetch('css/themes/index.json');
+            if (response.ok) {
+                const index = await response.json();
+                console.log(`Loaded theme index with ${index.themes.length} themes`);
+                return index.themes || [];
+            }
+        } catch (error) {
+            console.log('No theme index found, using dynamic discovery...');
+        }
+
+        // Fallback: Define all possible theme files that might exist
+        const possibleThemeFiles = [
+            // Dark themes
+            'css/themes/rose-dark.css',
+            'css/themes/ocean-dark.css',
+            'css/themes/amber-warm.css',
+            'css/themes/cyberpunk-neon.css',
+            'css/themes/forest-nature.css',
+            'css/themes/sunset-warm.css',
             'css/themes/forest-dark.css',
             'css/themes/amber-dark.css',
+            'css/themes/midnight-dark.css',
             'css/themes/slate-dark.css',
-            'css/themes/rose-dark.css',
+            'css/themes/cyberpunk.css',
+            'css/themes/neon.css',
+            
+            // Light themes
+            'css/themes/light-theme.css',
+            'css/themes/modern-light.css',
             'css/themes/pearl-light.css',
             'css/themes/sage-light.css',
             'css/themes/sky-light.css',
             'css/themes/cream-light.css',
-            'css/themes/lavender-light.css',
-            'css/themes/cyberpunk.css',
-            'css/themes/neon.css'
+            'css/themes/lavender-light.css'
         ];
+
+        // Check which theme files actually exist by trying to fetch them
+        const existingThemes = [];
+        
+        for (const themeFile of possibleThemeFiles) {
+            try {
+                const response = await fetch(themeFile, { method: 'HEAD' });
+                if (response.ok) {
+                    existingThemes.push(themeFile);
+                }
+            } catch (error) {
+                // Theme file doesn't exist, skip it
+                continue;
+            }
+        }
+
+        console.log(`Found ${existingThemes.length} theme files:`, existingThemes);
+        return existingThemes;
     }
 
     /**
@@ -150,8 +190,8 @@ class ThemeManager {
                 id: 'rose-dark',
                 type: 'dark',
                 name: 'Rose Dark',
-                description: 'Elegant rose tones with dark background',
-                cssContent: '[data-theme="rose-dark"] { --bg-primary: #1a0a0f; --text-primary: #ffe8f0; }'
+                description: 'Elegant deep rose and burgundy tones with glass morphism',
+                cssContent: '[data-theme="rose-dark"] { --bg-primary: #0f0a0f; --text-primary: #f8f0f8; }'
             },
             {
                 id: 'cyberpunk',
@@ -166,6 +206,41 @@ class ThemeManager {
                 name: 'Neon',
                 description: 'Bright neon colors on dark background',
                 cssContent: '[data-theme="neon"] { --bg-primary: #000000; --text-primary: #ff00ff; }'
+            },
+            {
+                id: 'ocean-dark',
+                type: 'dark',
+                name: 'Ocean Dark',
+                description: 'Deep ocean blues with modern glass morphism',
+                cssContent: '[data-theme="ocean-dark"] { --bg-primary: #0a0f1a; --text-primary: #f0f8ff; }'
+            },
+            {
+                id: 'amber-warm',
+                type: 'dark',
+                name: 'Amber Warm',
+                description: 'Warm amber and golden tones with elegant glass morphism',
+                cssContent: '[data-theme="amber-warm"] { --bg-primary: #1a0f0a; --text-primary: #fff8f0; }'
+            },
+            {
+                id: 'cyberpunk-neon',
+                type: 'dark',
+                name: 'Cyberpunk Neon',
+                description: 'Vibrant cyberpunk aesthetic with neon accents and glass morphism',
+                cssContent: '[data-theme="cyberpunk-neon"] { --bg-primary: #0a0a0f; --text-primary: #f0f0ff; }'
+            },
+            {
+                id: 'forest-nature',
+                type: 'dark',
+                name: 'Forest Nature',
+                description: 'Earthy forest greens with natural glass morphism',
+                cssContent: '[data-theme="forest-nature"] { --bg-primary: #0a1a0a; --text-primary: #f0f8f0; }'
+            },
+            {
+                id: 'sunset-warm',
+                type: 'dark',
+                name: 'Sunset Warm',
+                description: 'Beautiful sunset gradients with warm glass morphism',
+                cssContent: '[data-theme="sunset-warm"] { --bg-primary: #1a0a1a; --text-primary: #fff8f0; }'
             },
             {
                 id: 'pearl-light',
@@ -201,6 +276,20 @@ class ThemeManager {
                 name: 'Lavender Light',
                 description: 'Soft lavender theme',
                 cssContent: '[data-theme="lavender-light"] { --bg-primary: #f8f4ff; --text-primary: #5b4b8a; }'
+            },
+            {
+                id: 'light',
+                type: 'light',
+                name: 'Modern Light',
+                description: 'Clean modern design with fresh colors and glass morphism',
+                cssContent: '[data-theme="light"] { --bg-primary: #fafbfc; --text-primary: #0f172a; }'
+            },
+            {
+                id: 'modern-light',
+                type: 'light',
+                name: 'Modern Light',
+                description: 'Clean modern design with fresh colors and glass morphism',
+                cssContent: '[data-theme="modern-light"] { --bg-primary: #f8fafc; --text-primary: #0f172a; }'
             }
         ];
         

@@ -2,34 +2,34 @@
     /* Theme Metadata */
     --themeType: "dark";
     --themeName: "Rose Dark";
-    --themeDescription: "Deep rose and burgundy tones for elegance";
+    --themeDescription: "Elegant deep rose and burgundy tones with glass morphism";
     
-    /* Core Colors */
-    --bg-primary: #1a0a0f;
-    --bg-secondary: #2d1a1f;
-    --bg-tertiary: #3d2a2f;
-    --text-primary: #f8f0f2;
-    --text-secondary: #d4c8ca;
-    --text-muted: #a89a9c;
-    --border-color: #4d3a3f;
+    /* Core Colors - Enhanced Rose Palette */
+    --bg-primary: #0f0a0f;
+    --bg-secondary: #1a0f1a;
+    --bg-tertiary: #2a1a2a;
+    --text-primary: #f8f0f8;
+    --text-secondary: #d4c8d4;
+    --text-muted: #a89aa8;
+    --border-color: #3d2a3d;
     --accent-color: #ec4899;
     --accent-secondary: #db2777;
-    --hover-bg: rgba(77, 58, 63, 0.3);
-    --card-bg: transparent;
-    --sidebar-bg: #2d1a1f;
-    --header-bg: #2d1a1f;
+    --hover-bg: rgba(236, 72, 153, 0.15);
+    --card-bg: rgba(26, 15, 26, 0.4);
+    --sidebar-bg: rgba(26, 15, 26, 0.8);
+    --header-bg: rgba(26, 15, 26, 0.9);
     
     /* Component Colors */
-    --button-bg: #3d2a2f;
-    --button-hover-bg: #4d3a3f;
-    --button-text: #f8f0f2;
-    --input-bg: #3d2a2f;
-    --input-border: #4d3a3f;
+    --button-bg: rgba(42, 26, 42, 0.8);
+    --button-hover-bg: rgba(61, 42, 61, 0.9);
+    --button-text: #f8f0f8;
+    --input-bg: rgba(42, 26, 42, 0.8);
+    --input-border: #3d2a3d;
     --input-focus-border: #ec4899;
-    --shadow-color: rgba(0, 0, 0, 0.4);
-    --overlay-bg: rgba(0, 0, 0, 0.8);
-    --tooltip-bg: #3d2a2f;
-    --tooltip-border: #4d3a3f;
+    --shadow-color: rgba(0, 0, 0, 0.5);
+    --overlay-bg: rgba(15, 10, 15, 0.9);
+    --tooltip-bg: rgba(42, 26, 42, 0.95);
+    --tooltip-border: #3d2a3d;
     
     /* Semantic Colors */
     --success-color: #10b981;
@@ -41,14 +41,31 @@
     --gradient-start: #ec4899;
     --gradient-end: #db2777;
     
-    /* Glass Morphism */
-    --glass-bg: rgba(61, 42, 47, 0.6);
-    --glass-border: rgba(77, 58, 63, 0.2);
+    /* Enhanced Glass Morphism */
+    --glass-bg: rgba(42, 26, 42, 0.3);
+    --glass-border: rgba(236, 72, 153, 0.2);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    --glass-blur: blur(20px);
+    
+    /* Card Glass Effects */
+    --card-glass-bg: rgba(26, 15, 26, 0.25);
+    --card-glass-border: rgba(236, 72, 153, 0.15);
+    --card-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    --card-glass-blur: blur(12px);
     
     /* Scrollbar Colors */
     --scrollbar-track: transparent;
-    --scrollbar-thumb: #ec4899;
-    --scrollbar-thumb-hover: #db2777;
-    --scrollbar-thumb-active: #be185d;
-    --scrollbar-border: #1a0a0f;
+    --scrollbar-thumb: rgba(236, 72, 153, 0.6);
+    --scrollbar-thumb-hover: rgba(219, 39, 119, 0.8);
+    --scrollbar-thumb-active: rgba(190, 24, 93, 0.9);
+    --scrollbar-border: #0f0a0f;
+    
+    /* Placeholder Image Filters */
+    --placeholder-saturation: 0.4;
+    --placeholder-brightness: 0.6;
+    --placeholder-contrast: 1.3;
+    
+    /* Logo Filters */
+    --logo-filter: brightness(0.9) saturate(1.2);
+    --logo-hover-filter: brightness(1.1) saturate(1.4);
 }

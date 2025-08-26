@@ -6,14 +6,13 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "concurrently \"npm run start-backend\" \"npm run start-frontend\"",
-    "start-backend": "cd backend &&python -m uvicorn main:app --reload --port 8000",
-    "start-frontend": "electron .",
+    "dev": "electron .",
     "build": "electron-builder",
-    "install-deps": "npm install;cd backend;pip install -r requirements.txt",
+    "install-deps": "npm install && cd backend && pip install -r requirements.txt",
     "setup": "npm run install-deps",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "backend-only": "cd backend && python -m uvicorn main:app --reload --port 8000"
   },
   "keywords": [
     "rom",
@@ -25,7 +24,6 @@
   "author": "Wolf4605",
   "license": "MIT",
   "devDependencies": {
-    "concurrently": "9.2.0",
     "electron": "37.3.1",
     "electron-builder": "26.0.12"
   },

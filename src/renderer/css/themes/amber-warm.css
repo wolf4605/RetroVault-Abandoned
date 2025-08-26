@@ -1,0 +1,71 @@
+[data-theme="amber-warm"] {
+    /* Theme Metadata */
+    --themeType: "dark";
+    --themeName: "Amber Warm";
+    --themeDescription: "Warm amber and golden tones with elegant glass morphism";
+    
+    /* Core Colors - Warm Amber Palette */
+    --bg-primary: #1a0f0a;
+    --bg-secondary: #2a1a0f;
+    --bg-tertiary: #3a2a1a;
+    --text-primary: #fff8f0;
+    --text-secondary: #f0d8b8;
+    --text-muted: #c0a080;
+    --border-color: #4a3a2a;
+    --accent-color: #f59e0b;
+    --accent-secondary: #d97706;
+    --hover-bg: rgba(245, 158, 11, 0.15);
+    --card-bg: rgba(42, 26, 15, 0.4);
+    --sidebar-bg: rgba(42, 26, 15, 0.8);
+    --header-bg: rgba(42, 26, 15, 0.9);
+    
+    /* Component Colors */
+    --button-bg: rgba(58, 42, 26, 0.8);
+    --button-hover-bg: rgba(74, 58, 42, 0.9);
+    --button-text: #fff8f0;
+    --input-bg: rgba(58, 42, 26, 0.8);
+    --input-border: #4a3a2a;
+    --input-focus-border: #f59e0b;
+    --shadow-color: rgba(0, 0, 0, 0.5);
+    --overlay-bg: rgba(26, 15, 10, 0.9);
+    --tooltip-bg: rgba(58, 42, 26, 0.95);
+    --tooltip-border: #4a3a2a;
+    
+    /* Semantic Colors */
+    --success-color: #10b981;
+    --error-color: #ef4444;
+    --warning-color: #f59e0b;
+    --info-color: #3b82f6;
+    
+    /* Gradient Colors */
+    --gradient-start: #f59e0b;
+    --gradient-end: #d97706;
+    
+    /* Enhanced Glass Morphism */
+    --glass-bg: rgba(58, 42, 26, 0.3);
+    --glass-border: rgba(245, 158, 11, 0.2);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    --glass-blur: blur(20px);
+    
+    /* Card Glass Effects */
+    --card-glass-bg: rgba(42, 26, 15, 0.25);
+    --card-glass-border: rgba(245, 158, 11, 0.15);
+    --card-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    --card-glass-blur: blur(12px);
+    
+    /* Scrollbar Colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: rgba(245, 158, 11, 0.6);
+    --scrollbar-thumb-hover: rgba(217, 119, 6, 0.8);
+    --scrollbar-thumb-active: rgba(194, 65, 12, 0.9);
+    --scrollbar-border: #1a0f0a;
+    
+    /* Placeholder Image Filters */
+    --placeholder-saturation: 0.5;
+    --placeholder-brightness: 0.7;
+    --placeholder-contrast: 1.2;
+    
+    /* Logo Filters */
+    --logo-filter: brightness(0.9) saturate(1.3);
+    --logo-hover-filter: brightness(1.1) saturate(1.5);
+}

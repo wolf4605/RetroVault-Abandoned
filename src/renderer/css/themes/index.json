@@ -1,0 +1,25 @@
+{
+  "themes": [
+    "css/themes/rose-dark.css",
+    "css/themes/ocean-dark.css",
+    "css/themes/amber-warm.css",
+    "css/themes/cyberpunk-neon.css",
+    "css/themes/forest-nature.css",
+    "css/themes/sunset-warm.css",
+    "css/themes/forest-dark.css",
+    "css/themes/amber-dark.css",
+    "css/themes/midnight-dark.css",
+    "css/themes/slate-dark.css",
+    "css/themes/cyberpunk.css",
+    "css/themes/neon.css",
+    "css/themes/light-theme.css",
+    "css/themes/modern-light.css",
+    "css/themes/pearl-light.css",
+    "css/themes/sage-light.css",
+    "css/themes/sky-light.css",
+    "css/themes/cream-light.css",
+    "css/themes/lavender-light.css"
+  ],
+  "lastUpdated": "2024-01-01",
+  "version": "1.0"
+}

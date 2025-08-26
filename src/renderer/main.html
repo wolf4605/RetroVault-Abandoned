@@ -11,6 +11,55 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+    <!-- Custom Title Bar -->
+    <div class="titlebar">
+        <div class="titlebar-left">
+            <!-- App logo -->
+            <div class="app-logo" title="RetroVault">
+                <img src="../assets/icon.png" alt="RetroVault" class="logo-icon">
+            </div>
+        </div>
+        <div class="titlebar-center">
+            <!-- App title will be set dynamically -->
+            <span id="titlebar-title">RetroVault</span>
+        </div>
+        <div class="titlebar-right">
+            <!-- Status indicators -->
+            <div class="status-indicators">
+                <!-- Internet connection indicator -->
+                <div class="internet-status" id="titlebar-internet-status" title="Internet Connection">
+                    <i class="fas fa-wifi"></i>
+                    <span class="status-indicator" id="titlebar-internet-indicator"></span>
+                </div>
+                <!-- Backend status indicator -->
+                <div class="backend-status" id="titlebar-backend-status" title="Backend Status">
+                    <i class="fas fa-server"></i>
+                    <span class="status-indicator" id="titlebar-status-indicator"></span>
+                </div>
+            </div>
+            <!-- Downloads button -->
+            <button class="titlebar-downloads-btn" id="titlebar-downloads-btn" title="Downloads">
+                <i class="fas fa-download"></i>
+                <span class="download-count" id="titlebar-download-count">0</span>
+            </button>
+            <!-- Settings button -->
+            <button class="titlebar-settings-btn" id="titlebar-settings-btn" title="Settings">
+                <i class="fas fa-cog"></i>
+            </button>
+            <div class="window-controls">
+                <button class="window-control-btn minimize" id="minimize-btn" title="Minimize">
+                    <i class="fas fa-window-minimize"></i>
+                </button>
+                <button class="window-control-btn maximize" id="maximize-btn" title="Maximize">
+                    <i class="fas fa-window-maximize"></i>
+                </button>
+                <button class="window-control-btn close" id="close-btn" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
     <div class="app-container">
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
@@ -46,12 +95,6 @@
                             <span>Platforms</span>
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-tab="settings" data-tooltip="Settings">
-                            <i class="fas fa-cog"></i>
-                            <span>Settings</span>
-                        </a>
-                    </li>
                 </ul>
             </nav>
             
@@ -85,10 +128,6 @@
                 <div class="header-right">
                     <!-- Download dropdown -->
                     <div class="download-dropdown" id="download-dropdown">
-                        <button class="download-btn" id="download-btn" title="Downloads">
-                            <i class="fas fa-download"></i>
-                            <span class="download-count" id="download-count">0</span>
-                        </button>
                         <div class="download-panel" id="download-panel">
                             <div class="download-header">
                                 <h3>Downloads</h3>
@@ -99,22 +138,16 @@
                             </div>
                         </div>
                     </div>
+                    <!-- View toggle -->
+                    <button class="view-toggle-btn" id="view-toggle-btn" title="Toggle View">
+                        <i class="fas fa-th-large" id="view-toggle-icon"></i>
+                    </button>
                     <!-- Theme selector will be dynamically added here by theme-manager.js -->
-                    
-
                     
                 </div>
             </header>
 
-            <!-- Floating View Toggle -->
-            <div class="view-toggle">
-                <button class="view-btn active" data-view="grid" title="Grid View">
-                    <i class="fas fa-th-large"></i>
-                </button>
-                <button class="view-btn" data-view="list" title="List View">
-                    <i class="fas fa-list"></i>
-                </button>
-            </div>
+
 
             <!-- Content Sections -->
             <div class="content-body">
@@ -438,8 +471,12 @@
         // Make theme switching available globally
         window.switchTheme = switchTheme;
     </script>
-    <script src="theme-manager.js"></script>
-    <script type="module" src="main.js"></script>
+                <script src="theme-manager.js"></script>
     <script src="download-manager.js"></script>
+    <script src="backend-manager.js"></script>
+    <script src="internet-manager.js"></script>
+    <script src="titlebar-manager.js"></script>
+    <script src="view-toggle-manager.js"></script>
+    <script type="module" src="main.js"></script>
 </body>
 </html>

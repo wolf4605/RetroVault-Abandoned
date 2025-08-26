@@ -1,0 +1,397 @@
+/* Custom Title Bar Styles */
+.titlebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 30px;
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1rem;
+    z-index: 1000;
+    -webkit-app-region: drag; /* Makes the title bar draggable */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+.titlebar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    -webkit-app-region: no-drag;
+}
+
+/* App logo */
+.app-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    -webkit-app-region: no-drag;
+}
+
+.app-logo:hover {
+    transform: scale(1.1);
+}
+
+.logo-icon {
+    width: 20px;
+    height: 20px;
+    filter: var(--logo-filter);
+    transition: all 0.2s ease;
+}
+
+.app-logo:hover .logo-icon {
+    filter: var(--logo-hover-filter);
+}
+
+.titlebar-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    font-weight: 500;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    pointer-events: none;
+}
+
+.titlebar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    -webkit-app-region: no-drag;
+}
+
+/* Status indicators container */
+.status-indicators {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: 0.5rem;
+    -webkit-app-region: no-drag;
+}
+
+/* Downloads button in title bar */
+.titlebar-downloads-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 0.25rem;
+    transition: all 0.2s ease;
+    margin-right: 0.5rem;
+    -webkit-app-region: no-drag;
+    position: relative;
+}
+
+.titlebar-downloads-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    transform: scale(1.05);
+}
+
+.titlebar-downloads-btn .download-count {
+    position: absolute;
+    /* top: -2px; */
+    right: -10px;
+    background: var(--accent-color);
+    color: white;
+    font-size: 0.6rem;
+    font-weight: bold;
+    border-radius: 50%;
+    width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 14px;
+}
+
+.titlebar-downloads-btn i {
+    font-size: 0.875rem;
+    transition: transform 0.2s ease;
+}
+
+.titlebar-downloads-btn:hover i {
+    transform: scale(1.1);
+}
+
+/* Settings button in title bar */
+.titlebar-settings-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 0.25rem;
+    transition: all 0.2s ease;
+    margin-right: 0.5rem;
+    -webkit-app-region: no-drag;
+}
+
+.titlebar-settings-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    transform: scale(1.05);
+}
+
+.titlebar-settings-btn i {
+    font-size: 0.875rem;
+    transition: transform 0.2s ease;
+}
+
+.titlebar-settings-btn:hover i {
+    transform: rotate(90deg);
+}
+
+/* Status indicators in title bar */
+.titlebar .internet-status,
+.titlebar .backend-status {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.4rem;
+    border-radius: 0.25rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    -webkit-app-region: no-drag;
+}
+
+.titlebar .internet-status:hover,
+.titlebar .backend-status:hover {
+    background: var(--bg-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.titlebar .internet-status i,
+.titlebar .backend-status i {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.titlebar .status-indicator {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #666;
+    transition: background-color 0.3s ease;
+}
+
+/* Backend status indicator in title bar */
+.titlebar .backend-status .status-indicator.online {
+    background: #4CAF50;
+    box-shadow: 0 0 6px rgba(76, 175, 80, 0.5);
+}
+
+.titlebar .backend-status .status-indicator.offline {
+    background: #f44336;
+    box-shadow: 0 0 6px rgba(244, 67, 54, 0.5);
+}
+
+.titlebar .backend-status .status-indicator.connecting {
+    background: #ff9800;
+    box-shadow: 0 0 6px rgba(255, 152, 0, 0.5);
+    animation: pulse 1.5s infinite;
+}
+
+/* Internet status indicator in title bar */
+.titlebar .internet-status .status-indicator.online {
+    background: #4CAF50;
+    box-shadow: 0 0 6px rgba(76, 175, 80, 0.5);
+}
+
+.titlebar .internet-status .status-indicator.offline {
+    background: #f44336;
+    box-shadow: 0 0 6px rgba(244, 67, 54, 0.5);
+}
+
+.titlebar .internet-status .status-indicator.connecting {
+    background: #ff9800;
+    box-shadow: 0 0 6px rgba(255, 152, 0, 0.5);
+    animation: pulse 1.5s infinite;
+}
+
+/* Window controls */
+.window-controls {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border-radius: 0 8px 0 0;
+    overflow: hidden;
+    position: relative;
+    z-index: 1001;
+}
+
+.window-control-btn {
+    width: 46px;
+    height: 30px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    font-size: 0.875rem;
+    position: relative;
+}
+
+.window-control-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.window-control-btn.minimize:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.window-control-btn.maximize:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.window-control-btn.close:hover {
+    background: #e81123;
+    color: white;
+}
+
+.window-control-btn.close:hover i {
+    transform: scale(1.1);
+}
+
+.window-control-btn i {
+    transition: transform 0.2s ease;
+}
+
+/* Custom window control icons */
+.window-control-btn.minimize i::before {
+    content: '\f2d1'; /* fa-window-minimize */
+}
+
+.window-control-btn.maximize i::before {
+    content: '\f2d0'; /* fa-window-maximize */
+}
+
+.window-control-btn.restore i::before {
+    content: '\f2d2'; /* fa-window-restore */
+}
+
+.window-control-btn.close i::before {
+    content: '\f00d'; /* fa-times */
+}
+
+/* Adjust main content to account for title bar */
+.app-container {
+    padding-top: 30px; /* Height of title bar */
+}
+
+/* Ensure interactive elements are not draggable */
+.titlebar-left,
+.titlebar-right,
+.titlebar .internet-status,
+.titlebar .backend-status,
+.window-controls,
+.window-control-btn,
+.app-logo,
+.status-indicators,
+.titlebar-settings-btn,
+.titlebar-downloads-btn {
+    -webkit-app-region: no-drag;
+}
+
+/* Adjust header position */
+.content-header {
+    top: 30px; /* Below title bar */
+}
+
+/* Hide original status indicators in header when title bar is present */
+.titlebar ~ .app-container .header-right .internet-status,
+.titlebar ~ .app-container .header-right .backend-status {
+    display: none;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .titlebar {
+        padding: 0 0.5rem;
+    }
+    
+    .titlebar .internet-status,
+    .titlebar .backend-status {
+        padding: 0.2rem 0.3rem;
+        font-size: 0.65rem;
+    }
+    
+    .titlebar .status-indicator {
+        width: 4px;
+        height: 4px;
+    }
+    
+    .app-logo {
+        width: 25px;
+        height: 25px;
+    }
+    
+    .logo-icon {
+        width: 16px;
+        height: 16px;
+    }
+    
+    .status-indicators {
+        gap: 0.25rem;
+        margin-right: 0.25rem;
+    }
+    
+    .titlebar-settings-btn {
+        width: 25px;
+        height: 25px;
+        margin-right: 0.25rem;
+    }
+    
+    .titlebar-settings-btn i {
+        font-size: 0.75rem;
+    }
+    
+    .titlebar-downloads-btn {
+        width: 25px;
+        height: 25px;
+        margin-right: 0.25rem;
+    }
+    
+    .titlebar-downloads-btn i {
+        font-size: 0.75rem;
+    }
+    
+    .titlebar-downloads-btn .download-count {
+        width: 12px;
+        height: 12px;
+        font-size: 0.5rem;
+        min-width: 12px;
+    }
+}

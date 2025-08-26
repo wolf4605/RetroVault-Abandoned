@@ -46,6 +46,11 @@ class MainPage {
             this.setupInfiniteScroll();
             // Ensure loading indicator is visible for infinite scroll
             this.updateLoadingIndicatorVisibility();
+            
+            // Apply view preference after everything is loaded
+            if (window.viewToggleManager) {
+                window.viewToggleManager.applyCurrentView();
+            }
         }, 100);
     }
     
@@ -295,7 +300,7 @@ class MainPage {
                         this.showDownloadedSection();
                         break;
                     case 'platforms':
-                        // TODO: Implement platforms functionality
+                    
                         break;
                     default:
                         // Unknown tab
@@ -471,6 +476,11 @@ class MainPage {
     renderRoms(roms) {
         this.elements.romGrid.innerHTML = '';
         this.appendRoms(roms);
+        
+        // Apply current view after ROMs are rendered
+        if (window.viewToggleManager) {
+            window.viewToggleManager.applyCurrentView();
+        }
     }
     
     appendRoms(roms) {
@@ -485,6 +495,11 @@ class MainPage {
                 this.elements.romGrid.appendChild(card);
             }
         });
+        
+        // Apply current view after ROMs are appended
+        if (window.viewToggleManager) {
+            window.viewToggleManager.applyCurrentView();
+        }
     }
     
     createRomCard(rom) {
@@ -520,7 +535,7 @@ class MainPage {
             elements.img.src = rom.image_url;
             elements.img.alt = rom.name;
         } else {
-            elements.img.src = '../assets/placeholder.png';
+            elements.img.src = '../assets/placeholder.svg';
             elements.img.alt = 'No Image';
         }
         
@@ -586,72 +601,81 @@ class MainPage {
     }
     
     createListRomCard(rom) {
-        const card = document.createElement('div');
-        card.className = 'rom-card';
+        // Use the same template structure as grid view for consistency
+        const template = this.cardTemplate.content.cloneNode(true);
+        const card = template.querySelector('.rom-card');
+        
+        // Cache all DOM queries to avoid repeated lookups
+        const elements = {
+            img: card.querySelector('.rom-img'),
+            title: card.querySelector('.rom-title'),
+            platformBadge: card.querySelector('.rom-platform-badge'),
+            year: card.querySelector('.rom-year .year-text'),
+            size: card.querySelector('.rom-size .size-text'),
+            regionsContainer: card.querySelector('.rom-regions'),
+            languagesContainer: card.querySelector('.rom-languages'),
+            favoriteBtn: card.querySelector('.favorite-btn'),
+            downloadBtn: card.querySelector('.download-btn')
+        };
+        
+        // Handle image with placeholder fallback
+        if (rom.image_url && rom.image_url.trim() !== '') {
+            elements.img.src = rom.image_url;
+            elements.img.alt = rom.name;
+        } else {
+            elements.img.src = '../assets/placeholder.svg';
+            elements.img.alt = 'No Image';
+        }
         
         // Display clean name without .zip extension and region/language info
         const cleanName = this.getCleanRomName(rom.name, rom.regions, rom.languages);
+        elements.title.textContent = cleanName;
         
-        // Handle image with placeholder fallback
-        const imageSrc = (rom.image_url && rom.image_url.trim() !== '') ? rom.image_url : '../assets/placeholder.png';
-        
-        // Get platform for badge
+        // Set platform badge with automatic class assignment
         const platform = rom.platform || 'Unknown';
+        elements.platformBadge.textContent = platform;
+        
+        // Remove any existing platform badge classes
+        elements.platformBadge.className = elements.platformBadge.className.replace(/platform-badge-\w+/g, '');
+        
+        // Add the appropriate platform badge class
         const platformClass = this.getPlatformBadgeClass(platform);
+        elements.platformBadge.classList.add(platformClass);
         
-        // Create regions and languages HTML
-        const regionsHTML = rom.regions && rom.regions.length > 0 
-            ? rom.regions.map(region => `<span class="region-tag">${region}</span>`).join('')
-            : '';
-            
-        const languagesHTML = rom.languages && rom.languages.length > 0 
-            ? rom.languages.map(language => `<span class="language-tag">${language}</span>`).join('')
-            : '';
+        elements.year.textContent = rom.year || 'Unknown';
+        elements.size.textContent = this.formatFileSize(rom.size);
         
-        // Create the list view HTML structure similar to test.html
+        // Create regions and languages in batch
+        if (rom.regions && rom.regions.length > 0) {
+            const regionFragment = document.createDocumentFragment();
+            rom.regions.forEach(regionName => {
+                const regionTag = document.createElement('span');
+                regionTag.className = 'region-tag';
+                regionTag.textContent = regionName;
+                regionFragment.appendChild(regionTag);
+            });
+            elements.regionsContainer.appendChild(regionFragment);
+        }
         
-        card.innerHTML = `
-        <div class="rom-card-content">
-            <div class="rom-icon">
-                <img src="${imageSrc}" alt="${cleanName}" class="rom-img" onerror="this.src='../assets/placeholder.png';">
-            </div>
-            <div class="rom-details">
-                <div class="rom-header">
-                    <h3 class="rom-title">${cleanName}</h3>
-                    <div class="rom-platform-badge ${platformClass}">${platform}</div>
-                </div>
-                <div class="rom-meta">
-                    <span class="rom-size">
-                        <i class="fas fa-hdd"></i>
-                        ${this.formatFileSize(rom.size)}
-                    </span>
-                    <span class="rom-year">
-                        <i class="fas fa-calendar"></i>
-                        ${rom.year || 'Unknown'}
-                    </span>
-                </div>
-                <div class="rom-tags">
-                    <div class="region-tags">
-                        ${regionsHTML}
-                    </div>
-                    <div class="language-tags">
-                        ${languagesHTML}
-                    </div>
-                </div>
-            </div>
-            <div class="rom-actions">
-                <button class="action-btn favorite-btn ${rom.is_favorited ? 'favorited' : ''}" data-rom-id="${rom.id}" title="Favorite">
-                    <i class="fas fa-heart"></i>
-                </button>
-                <button class="action-btn download-btn" data-rom-id="${rom.id}" title="Download">
-                    <i class="fas fa-download"></i>
-                </button>
-            </div>
-        </div>
-        `;
+        if (rom.languages && rom.languages.length > 0) {
+            const languageFragment = document.createDocumentFragment();
+            rom.languages.forEach(languageName => {
+                const languageTag = document.createElement('span');
+                languageTag.className = 'language-tag';
+                languageTag.textContent = languageName;
+                languageFragment.appendChild(languageTag);
+            });
+            elements.languagesContainer.appendChild(languageFragment);
+        }
         
-
+        if (rom.is_favorited) {
+            elements.favoriteBtn.classList.add('favorited');
+        }
         
+        elements.favoriteBtn.setAttribute('data-rom-id', rom.id);
+        elements.downloadBtn.setAttribute('data-rom-id', rom.id);
+        
+        // Add animation
         card.style.opacity = '0';
         card.style.transform = 'translateY(20px)';
         
@@ -1601,16 +1625,16 @@ class MainPage {
             const response = await this.apiService.updateUserSettings({ parallel_downloads: downloads });
             
             if (response && response.success) {
-                console.log('🔄 Parallel downloads setting saved:', downloads);
+        
                 this.showNotification(`Parallel downloads changed to ${downloads}. App restart required for changes to take effect.`, 'warning');
                 
                 // Show restart prompt after a delay
                 setTimeout(() => {
                     if (confirm(`Parallel downloads have been changed to ${downloads}. Would you like to restart the app now to apply the changes?`)) {
-                        console.log('🔄 User confirmed app restart for parallel downloads setting');
+                
                         this.restartApp();
                     } else {
-                        console.log('⚠️ User declined app restart - parallel downloads setting will not take effect until next restart');
+                
                     }
                 }, 2000);
             } else {
@@ -2009,25 +2033,7 @@ class MainPage {
         }
     }
     
-    // Test function for enhanced notifications
-    testNotifications() {
 
-        
-        // Test different notification types with stacking
-        this.showNotification('This is a success notification!', 'success', 5000);
-        
-        setTimeout(() => {
-            this.showNotification('This is an error notification!', 'error', 4000);
-        }, 500);
-        
-        setTimeout(() => {
-            this.showNotification('This is an info notification!', 'info', 3000);
-        }, 1000);
-        
-        setTimeout(() => {
-            this.showNotification('This is a warning notification!', 'warning', 6000);
-        }, 1500);
-    }
     
     // Downloaded ROMs Methods
     loadDownloadedRoms() {
@@ -2220,12 +2226,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
     
-    // Expose test function globally
-    window.testNotifications = () => {
-        if (mainPage && mainPage.testNotifications) {
-            mainPage.testNotifications();
-        }
-    };
+
     
     // Expose apiService globally for React components
     window.apiService = mainPage.apiService;

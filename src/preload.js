@@ -19,9 +19,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
   restartBackend: () => ipcRenderer.invoke('restart-backend'),
   restartFullApp: () => ipcRenderer.invoke('restart-full-app'),
   checkBackendStatus: () => ipcRenderer.invoke('check-backend-status'),
+  getBackendInfo: () => ipcRenderer.invoke('get-backend-info'),
   
   // Force reload
   forceReload: () => ipcRenderer.invoke('force-reload'),
+  
+  // Window controls
+  minimizeWindow: () => ipcRenderer.invoke('minimize-window'),
+  toggleMaximize: () => ipcRenderer.invoke('toggle-maximize'),
+  closeWindow: () => ipcRenderer.invoke('close-window'),
+  onWindowStateChange: (callback) => {
+    ipcRenderer.on('window-state-changed', (event, isMaximized) => {
+      callback(isMaximized);
+    });
+    return () => ipcRenderer.removeListener('window-state-changed', callback);
+  },
   
   // File system
   selectDownloadDirectory: () => ipcRenderer.invoke('select-download-directory'),

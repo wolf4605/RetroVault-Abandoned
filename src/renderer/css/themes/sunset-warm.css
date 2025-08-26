@@ -1,0 +1,71 @@
+[data-theme="sunset-warm"] {
+    /* Theme Metadata */
+    --themeType: "dark";
+    --themeName: "Sunset Warm";
+    --themeDescription: "Beautiful sunset gradients with warm glass morphism";
+    
+    /* Core Colors - Sunset Palette */
+    --bg-primary: #1a0a1a;
+    --bg-secondary: #2a1a2a;
+    --bg-tertiary: #3a2a3a;
+    --text-primary: #fff8f0;
+    --text-secondary: #f0d8b8;
+    --text-muted: #c0a080;
+    --border-color: #4a3a4a;
+    --accent-color: #f97316;
+    --accent-secondary: #ea580c;
+    --hover-bg: rgba(249, 115, 22, 0.15);
+    --card-bg: rgba(42, 26, 42, 0.4);
+    --sidebar-bg: rgba(42, 26, 42, 0.8);
+    --header-bg: rgba(42, 26, 42, 0.9);
+    
+    /* Component Colors */
+    --button-bg: rgba(58, 42, 58, 0.8);
+    --button-hover-bg: rgba(74, 58, 74, 0.9);
+    --button-text: #fff8f0;
+    --input-bg: rgba(58, 42, 58, 0.8);
+    --input-border: #4a3a4a;
+    --input-focus-border: #f97316;
+    --shadow-color: rgba(0, 0, 0, 0.5);
+    --overlay-bg: rgba(26, 10, 26, 0.9);
+    --tooltip-bg: rgba(58, 42, 58, 0.95);
+    --tooltip-border: #4a3a4a;
+    
+    /* Semantic Colors */
+    --success-color: #10b981;
+    --error-color: #ef4444;
+    --warning-color: #f59e0b;
+    --info-color: #3b82f6;
+    
+    /* Gradient Colors */
+    --gradient-start: #f97316;
+    --gradient-end: #c084fc;
+    
+    /* Enhanced Glass Morphism */
+    --glass-bg: rgba(58, 42, 58, 0.3);
+    --glass-border: rgba(249, 115, 22, 0.2);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    --glass-blur: blur(20px);
+    
+    /* Card Glass Effects */
+    --card-glass-bg: rgba(42, 26, 42, 0.25);
+    --card-glass-border: rgba(249, 115, 22, 0.15);
+    --card-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    --card-glass-blur: blur(12px);
+    
+    /* Scrollbar Colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: rgba(249, 115, 22, 0.6);
+    --scrollbar-thumb-hover: rgba(234, 88, 12, 0.8);
+    --scrollbar-thumb-active: rgba(194, 65, 12, 0.9);
+    --scrollbar-border: #1a0a1a;
+    
+    /* Placeholder Image Filters */
+    --placeholder-saturation: 0.5;
+    --placeholder-brightness: 0.7;
+    --placeholder-contrast: 1.2;
+    
+    /* Logo Filters */
+    --logo-filter: brightness(0.9) saturate(1.3);
+    --logo-hover-filter: brightness(1.1) saturate(1.5);
+}

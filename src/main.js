@@ -8,7 +8,7 @@ const fs = require('fs');
 let Aria2;
 try {
   Aria2 = require('aria2');
-  console.log('aria2.js library loaded successfully');
+  
 } catch (error) {
   console.error('Failed to load aria2.js library:', error);
   Aria2 = null;
@@ -21,7 +21,7 @@ let processes = new Map(); // Global processes map for aria2c
 let aria2Process = null; // aria2 background process
 let aria2Client = null; // aria2.js client
 let downloadThreads = 16; // Default thread count
-let aria2DebugMode = false; // Toggle for aria2 debug output
+
 
 // Function to load user settings from backend
 async function loadUserSettings() {
@@ -75,13 +75,16 @@ function createWindow() {
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js')
     },
-    icon: path.join(__dirname, 'assets', 'icon.svg'),
+    icon: path.join(__dirname, 'assets', 'icon.png'),
     title: appTitle,
     show: false, // Don't show until ready
     center: true,
     resizable: true,
     minimizable: true,
-    maximizable: true
+    maximizable: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: false,
+    frame: false
   });
 
   // Start with splash screen
@@ -125,6 +128,19 @@ function createWindow() {
   // Show window when ready
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
+  });
+
+  // Handle window state changes
+  mainWindow.on('maximize', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('window-state-changed', true);
+    }
+  });
+
+  mainWindow.on('unmaximize', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('window-state-changed', false);
+    }
   });
 
   // Open DevTools in development
@@ -194,26 +210,21 @@ async function forceReloadApp() {
   console.log('Backend server kept running for faster reload');
 }
 
-// Full reload function - restarts both frontend and backend (for debugging)
+// Full reload function - restarts both frontend and backend
 function forceReloadAppWithBackend() {
-  console.log('Force reloading entire application (frontend + backend)...');
-  
   // Kill backend process if running
   if (backendProcess) {
-    console.log('Stopping backend process...');
     backendProcess.kill();
     backendProcess = null;
   }
   
   // Reload the main window to splash screen
   if (mainWindow) {
-    console.log('Reloading main window to splash screen...');
     mainWindow.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
   }
   
   // Restart backend server
   setTimeout(() => {
-    console.log('Restarting backend server...');
     startBackendServer();
   }, 1000);
 }
@@ -223,27 +234,57 @@ app.whenReady().then(async () => {
   console.log('Electron app is ready');
   
   // Start backend server first
-  startBackendServer();
+  const backendStarted = startBackendServer();
   
-  // Wait a moment for backend to start, then load settings
-  setTimeout(async () => {
+  if (!backendStarted) {
+    console.error('Failed to start backend server. Application may not function properly.');
+    // Still create window but show error in UI
+    createWindow();
+    return;
+  }
+  
+  // Wait for backend to be ready
+  let backendReady = false;
+  let attempts = 0;
+  const maxAttempts = 30; // 30 seconds timeout
+  
+  const checkBackend = async () => {
     try {
-      await loadUserSettings();
-      console.log('User settings loaded:', userSettings);
-      console.log('Download threads after loading settings:', downloadThreads);
-      console.log('Download path after loading settings:', userSettings.download_path);
+      const response = await axios.get('http://localhost:8000/health', { timeout: 2000 });
+      if (response.status === 200) {
+        backendReady = true;
+        console.log('Backend server is ready');
+      }
     } catch (error) {
-      console.warn('Could not load user settings, using defaults:', error);
+      attempts++;
+      if (attempts >= maxAttempts) {
+        console.error('Backend server failed to start within timeout period');
+        createWindow();
+        return;
+      }
+      // Retry after 1 second
+      setTimeout(checkBackend, 1000);
+      return;
     }
     
-    // Start aria2 service
-    console.log('Starting aria2 service in app initialization...');
-    await startAria2Service();
-    console.log('aria2 service startup completed');
-    
-    // Create window after settings are loaded
-    createWindow();
-  }, 2000); // Give backend time to start
+    if (backendReady) {
+      try {
+        await loadUserSettings();
+        console.log('User settings loaded:', userSettings);
+      } catch (error) {
+        console.warn('Could not load user settings, using defaults:', error);
+      }
+      
+      // Start aria2 service
+      await startAria2Service();
+      
+      // Create window after everything is ready
+      createWindow();
+    }
+  };
+  
+  // Start checking backend status
+  setTimeout(checkBackend, 1000);
 });
 
 app.on('window-all-closed', () => {
@@ -272,33 +313,109 @@ function startBackendServer() {
   const backendPath = path.join(__dirname, '..', 'backend');
   const pythonPath = process.platform === 'win32' ? 'python' : 'python3';
   
+  // Check if Python is available
+  try {
+    require('child_process').execSync(`${pythonPath} --version`, { stdio: 'pipe' });
+  } catch (error) {
+    console.error('Python not found. Please ensure Python is installed and in PATH.');
+    return false;
+  }
+  
+  // Check if backend directory exists
+  if (!require('fs').existsSync(backendPath)) {
+    console.error('Backend directory not found:', backendPath);
+    return false;
+  }
+  
+  // Check if requirements are installed
+  const requirementsPath = path.join(backendPath, 'requirements.txt');
+  if (require('fs').existsSync(requirementsPath)) {
+    try {
+      require('child_process').execSync(`${pythonPath} -c "import fastapi, uvicorn"`, { 
+        cwd: backendPath, 
+        stdio: 'pipe' 
+      });
+    } catch (error) {
+      console.warn('Backend dependencies not installed. Installing...');
+      try {
+        require('child_process').execSync(`${pythonPath} -m pip install -r requirements.txt`, { 
+          cwd: backendPath, 
+          stdio: 'pipe' 
+        });
+      } catch (installError) {
+        console.error('Failed to install backend dependencies:', installError.message);
+        return false;
+      }
+    }
+  }
+  
+  console.log('Starting backend server...');
+  
   backendProcess = spawn(pythonPath, ['-m', 'uvicorn', 'main:app', '--host', '0.0.0.0', '--port', '8000'], {
     cwd: backendPath,
-    stdio: 'pipe'
+    stdio: 'pipe',
+    env: { ...process.env, PYTHONPATH: backendPath }
   });
 
   backendProcess.stdout.on('data', (data) => {
-    console.log('Backend stdout:', data.toString());
+    const output = data.toString().trim();
+    if (output) {
+      console.log('Backend:', output);
+    }
   });
 
   backendProcess.stderr.on('data', (data) => {
-    console.log('Backend stderr:', data.toString());
+    const output = data.toString().trim();
+    if (output && !output.includes('INFO:') && !output.includes('WARNING:')) {
+      console.error('Backend Error:', output);
+    }
   });
 
   backendProcess.on('close', (code) => {
-    console.log('Backend process exited with code:', code);
+    if (code !== 0) {
+      console.error('Backend process exited with code:', code);
+    }
   });
 
   backendProcess.on('error', (error) => {
     console.error('Backend process error:', error);
   });
+  
+  return true;
 }
 
 function stopBackendServer() {
   if (backendProcess) {
-    backendProcess.kill();
-    backendProcess = null;
+    try {
+      // Try graceful shutdown first
+      backendProcess.kill('SIGTERM');
+      
+      // Force kill after 5 seconds if still running
+      setTimeout(() => {
+        if (backendProcess && !backendProcess.killed) {
+          backendProcess.kill('SIGKILL');
+        }
+      }, 5000);
+      
+      backendProcess = null;
+    } catch (error) {
+      console.error('Error stopping backend server:', error);
+    }
   }
+}
+
+// Function to restart backend server
+function restartBackendServer() {
+  console.log('Restarting backend server...');
+  stopBackendServer();
+  
+  // Wait a moment before restarting
+  setTimeout(() => {
+    const success = startBackendServer();
+    if (!success) {
+      console.error('Failed to restart backend server');
+    }
+  }, 1000);
 }
 
 // IPC handlers for communication with renderer process
@@ -428,10 +545,7 @@ ipcMain.handle('navigate-to-splash', () => {
 // Backend management handlers
 ipcMain.handle('restart-backend', () => {
   console.log('Backend restart requested via IPC');
-  stopBackendServer();
-  setTimeout(() => {
-    startBackendServer();
-  }, 1000);
+  restartBackendServer();
   return { success: true };
 });
 
@@ -445,10 +559,29 @@ ipcMain.handle('restart-full-app', () => {
 ipcMain.handle('check-backend-status', async () => {
   try {
     const response = await axios.get('http://localhost:8000/health', { timeout: 5000 });
-    return { success: true, status: response.status };
+    return { 
+      success: true, 
+      status: response.status,
+      data: response.data,
+      backendRunning: true
+    };
   } catch (error) {
-    return { success: false, error: error.message };
+    return { 
+      success: false, 
+      error: error.message,
+      backendRunning: false,
+      backendProcess: !!backendProcess
+    };
   }
+});
+
+// Get backend process info
+ipcMain.handle('get-backend-info', () => {
+  return {
+    running: !!backendProcess,
+    pid: backendProcess ? backendProcess.pid : null,
+    killed: backendProcess ? backendProcess.killed : null
+  };
 });
 
 // Get app metadata from package.json
@@ -488,6 +621,49 @@ ipcMain.handle('force-reload', () => {
   return { success: true };
 });
 
+// Window controls
+ipcMain.handle('minimize-window', async () => {
+  try {
+    if (mainWindow) {
+      mainWindow.minimize();
+      return { success: true };
+    }
+    return { success: false, error: 'Main window not found' };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('toggle-maximize', async () => {
+  try {
+    if (mainWindow) {
+      if (mainWindow.isMaximized()) {
+        mainWindow.unmaximize();
+      } else {
+        mainWindow.maximize();
+      }
+      // Notify renderer of state change
+      mainWindow.webContents.send('window-state-changed', mainWindow.isMaximized());
+      return { success: true, isMaximized: mainWindow.isMaximized() };
+    }
+    return { success: false, error: 'Main window not found' };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('close-window', async () => {
+  try {
+    if (mainWindow) {
+      mainWindow.close();
+      return { success: true };
+    }
+    return { success: false, error: 'Main window not found' };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
 // Get user settings handler
 ipcMain.handle('get-user-settings', async () => {
   try {
@@ -507,7 +683,7 @@ ipcMain.handle('update-user-settings', async (event, settings) => {
     userSettings = { ...userSettings, ...settings };
     
     // Send update to backend
-    const response = await axios.put('http://localhost:8000/api/settings/user', settings);
+    const response = await axios.post('http://localhost:8000/api/settings/user', settings);
     
     if (response.data && response.data.success) {
       console.log('User settings updated successfully:', settings);
@@ -631,14 +807,11 @@ ipcMain.handle('kill-process', async (event, processId) => {
 });
 
 // aria2 Service Management
-function setAria2DebugMode(enabled) {
-  aria2DebugMode = enabled;
-  console.log(`aria2 debug mode: ${enabled ? 'enabled' : 'disabled'}`);
-}
+
 
 async function startAria2Service() {
   try {
-    console.log('Starting aria2 service...');
+  
     
     // Check if aria2.js library is available
     if (!Aria2) {
@@ -647,7 +820,6 @@ async function startAria2Service() {
     
     // Get absolute path to aria2c.exe in bin folder
     const aria2cPath = path.join(__dirname, 'bin', 'aria2c.exe');
-    console.log('aria2c path:', aria2cPath);
     
     // Check if aria2c.exe exists
     if (!fs.existsSync(aria2cPath)) {
@@ -658,7 +830,6 @@ async function startAria2Service() {
     const sessionFile = path.join(__dirname, '..', 'aria2.session');
     if (!fs.existsSync(sessionFile)) {
       fs.writeFileSync(sessionFile, '');
-      console.log('Created empty aria2.session file');
     }
     
     // Start aria2 as background process with RPC enabled
@@ -683,10 +854,7 @@ async function startAria2Service() {
       `--dir=${userSettings.download_path || path.join(app.getPath('downloads'), 'ROMs')}`  // Use download path from settings
     ];
     
-    console.log('Starting aria2c with args:', aria2Args);
-    console.log('Using download threads:', downloadThreads);
-    console.log('Using parallel downloads:', userSettings.parallel_downloads || 2);
-    console.log('Using download path:', userSettings.download_path || path.join(app.getPath('downloads'), 'ROMs'));
+
     
     aria2Process = spawn(aria2cPath, aria2Args, {
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -695,10 +863,7 @@ async function startAria2Service() {
     });
     
             aria2Process.stdout.on('data', (data) => {
-          const output = data.toString().trim();
-          if (output) {
-            console.log(`aria2c: ${output}`);
-          }
+          // aria2c output handled silently
         });
         
         aria2Process.stderr.on('data', (data) => {
@@ -709,7 +874,6 @@ async function startAria2Service() {
         });
     
     aria2Process.on('close', (code) => {
-      console.log(`aria2c exited with code ${code}`);
       aria2Process = null;
       aria2Client = null;
     });
@@ -721,7 +885,6 @@ async function startAria2Service() {
     });
     
     // Wait for aria2 to start
-    console.log('Waiting for aria2 to start...');
     await new Promise(resolve => setTimeout(resolve, 3000));
     
     // Check if process is still running
@@ -729,9 +892,7 @@ async function startAria2Service() {
       throw new Error('aria2 process failed to start or was killed');
     }
     
-    console.log('aria2 process started successfully, PID:', aria2Process.pid);
-    
-    console.log('Initializing aria2.js client...');
+
     
     // Initialize aria2.js client
     aria2Client = new Aria2({
@@ -744,12 +905,8 @@ async function startAria2Service() {
     
     // Open websocket connection
     await aria2Client.open();
-    console.log('✅ Connected to aria2c via aria2.js');
-    
     // Test connection
     const version = await aria2Client.getVersion();
-    console.log('aria2 version:', version);
-    console.log('aria2 service started successfully');
     
     // Set up before-quit handler to save aria2 session
     app.on('before-quit', async (event) => {
@@ -757,9 +914,7 @@ async function startAria2Service() {
 
       event.preventDefault(); // stop Electron from quitting immediately
       try {
-        console.log('🔄 Saving aria2 session before quit...');
         await aria2Client.call('saveSession');
-        console.log('✅ aria2 session saved');
       } catch (err) {
         console.error('⚠️ Failed to save aria2 session:', err);
       } finally {
@@ -781,7 +936,7 @@ async function startAria2Service() {
 
 function stopAria2Service() {
   if (aria2Process) {
-    console.log('Stopping aria2 service...');
+
     aria2Process.kill('SIGTERM');
     aria2Process = null;
     aria2Client = null;
@@ -802,7 +957,7 @@ ipcMain.handle('aria2-add-download', async (event, { url, filename, downloadPath
     };
     
     const gid = await aria2Client.addUri([url], options);
-    console.log('Added download to aria2:', gid);
+
     
     return { success: true, gid: gid };
   } catch (error) {
@@ -836,7 +991,7 @@ ipcMain.handle('aria2-pause-download', async (event, { gid }) => {
     // Ensure gid is a string
     const gidString = String(gid);
     await aria2Client.pause(gidString);
-    console.log('Paused download:', gidString);
+
     
     return { success: true };
   } catch (error) {
@@ -854,7 +1009,7 @@ ipcMain.handle('aria2-resume-download', async (event, { gid }) => {
     // Ensure gid is a string
     const gidString = String(gid);
     await aria2Client.unpause(gidString);
-    console.log('Resumed download:', gidString);
+
     
     return { success: true };
   } catch (error) {
@@ -872,7 +1027,7 @@ ipcMain.handle('aria2-remove-download', async (event, { gid }) => {
     // Ensure gid is a string
     const gidString = String(gid);
     await aria2Client.remove(gidString);
-    console.log('Removed download:', gidString);
+
     
     return { success: true };
   } catch (error) {
@@ -899,11 +1054,11 @@ ipcMain.handle('aria2-remove-download-result', async (event, { gid }) => {
         await aria2Client.call('aria2.purgeDownloadResult', gidString);
       } catch (purgeError) {
         // If neither method exists, just log it and continue
-        console.log('Download result removal not supported by aria2.js, continuing without cleanup');
+    
       }
     }
     
-    console.log('Removed download result:', gidString);
+
     
     return { success: true };
   } catch (error) {
@@ -932,7 +1087,7 @@ ipcMain.handle('delete-file', async (event, filePath) => {
     if (fs.existsSync(targetPath)) {
       // For files with special characters, use Windows command directly
       if (process.platform === 'win32' && /[@#$%^&*()+=<>:"|?]/.test(targetPath)) {
-        console.log('File has special characters, using Windows del command...');
+    
         try {
           const { execSync } = require('child_process');
           
@@ -941,14 +1096,14 @@ ipcMain.handle('delete-file', async (event, filePath) => {
           
           // Verify the file was actually deleted
           if (!fs.existsSync(targetPath)) {
-            console.log('Successfully deleted file using Windows del command:', targetPath);
+
             return { success: true };
           } else {
-            console.log('Windows del command reported success but file still exists:', targetPath);
+            
             return { success: false, error: 'File still exists after deletion attempt' };
           }
         } catch (execError) {
-          console.log('Windows del command failed:', execError.message);
+          
           return { success: false, error: `Windows del command failed: ${execError.message}` };
         }
       } else {
@@ -1029,24 +1184,15 @@ ipcMain.handle('aria2-tell-status', async (event, gid) => {
 // Test aria2 connection
 ipcMain.handle('aria2-test-connection', async () => {
   try {
-    console.log('aria2 test connection requested');
-    console.log('aria2Client available:', !!aria2Client);
-    console.log('aria2Process available:', !!aria2Process);
-    
     if (!aria2Client) {
-      console.log('aria2 client not available, checking process...');
       if (!aria2Process) {
-        console.log('aria2 process not available');
         return { success: false, error: 'aria2 service is not available' };
       } else {
-        console.log('aria2 process available but client not initialized');
         return { success: false, error: 'aria2 client not initialized' };
       }
     }
     
-    console.log('Testing aria2 connection...');
     const version = await aria2Client.getVersion();
-    console.log('aria2 version retrieved:', version);
     return { success: true, version: version };
   } catch (error) {
     console.error('aria2 connection test failed:', error);

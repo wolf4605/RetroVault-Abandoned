@@ -14,17 +14,23 @@
 }
 
 .rom-card {
-    background: transparent;
-    border: none;
-    border-radius: 0;
+    background: var(--card-glass-bg, rgba(255, 255, 255, 0.05));
+    border: 1px solid var(--card-glass-border, rgba(255, 255, 255, 0.1));
+    border-radius: 8px;
     overflow: hidden;
-    transition: all 0.2s ease;
+    transition: all 0.3s ease;
     position: relative;
     cursor: pointer;
+    backdrop-filter: var(--card-glass-blur, blur(12px));
+    -webkit-backdrop-filter: var(--card-glass-blur, blur(12px));
+    box-shadow: var(--card-glass-shadow, 0 4px 16px rgba(0, 0, 0, 0.1));
 }
 
 .rom-card:hover {
     transform: scale(1.02);
+    background: var(--card-glass-bg, rgba(255, 255, 255, 0.08));
+    border-color: var(--card-glass-border, rgba(255, 255, 255, 0.15));
+    box-shadow: var(--card-glass-shadow, 0 8px 24px rgba(0, 0, 0, 0.15));
 }
 
 .rom-image {
@@ -45,26 +51,30 @@
     transition: transform 0.3s ease;
 }
 
+/* Placeholder image filters for theme adaptation */
+.rom-img[src*="placeholder.svg"] {
+    filter: 
+        saturate(var(--placeholder-saturation, 1)) 
+        brightness(var(--placeholder-brightness, 1)) 
+        contrast(var(--placeholder-contrast, 1));
+}
+
 .rom-overlay {
     position: absolute;
     bottom: 0.5rem;
     right: 0.5rem;
     display: flex;
     gap: 0.25rem;
-    opacity: 0;
+    opacity: 1;
     z-index: 3;
     transition: opacity 0.2s ease;
-}
-
-.rom-card:hover .rom-overlay {
-    opacity: 1;
 }
 
 .favorite-btn {
     width: 28px;
     height: 28px;
-    background: var(--overlay-bg);
-    border: none;
+    background: rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 4px;
     color: var(--text-secondary);
     cursor: pointer;
@@ -73,6 +83,8 @@
     align-items: center;
     justify-content: center;
     font-size: 0.75rem;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
 }
 
 .favorite-btn:hover {
@@ -88,21 +100,25 @@
 .download-btn {
     width: 28px;
     height: 28px;
-    background: var(--overlay-bg);
-    border: none;
-    border-radius: 4px;
-    color: var(--text-secondary);
+    background: var(--accent-color) !important;
+    border: 1px solid var(--accent-color) !important;
+    border-radius: 4px !important;
+    color: white !important;
     cursor: pointer;
     transition: all 0.2s ease;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 0.75rem;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
 }
 
 .download-btn:hover {
     background: var(--accent-color);
+    border-color: var(--accent-color);
     color: white;
+    transform: scale(1.05);
 }
 
 .download-btn.queued {

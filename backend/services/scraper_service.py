@@ -811,7 +811,7 @@ class ScraperService:
                                     else:
                                         logger.warning(f"Failed to create ROM: {rom_data.name}")
                                 else:
-                                    logger.debug(f"ROM already exists: {rom_data.name}")
+                                    pass
                         
                         logger.info(f"Page {page}: Found {len(page_roms)} new ROMs")
                         

@@ -15,30 +15,30 @@
         
         // Function to switch splash theme with compatibility support
         function switchSplashTheme(splashTheme) {
-            console.log('switchSplashTheme called with:', splashTheme);
+    
             try {
                 const splashStylesheet = document.getElementById('splash-stylesheet');
                 if (splashStylesheet) {
                     if (splashTheme === 'light') {
                         const cssFile = `css/splash-premium-light.css?v=${Date.now()}`;
-                        console.log('Applying light premium splash theme:', cssFile);
+        
                         splashStylesheet.href = cssFile;
                     } else if (splashTheme === 'dark') {
                         const cssFile = `css/splash-premium.css?v=${Date.now()}`;
-                        console.log('Applying dark premium splash theme:', cssFile);
+        
                         splashStylesheet.href = cssFile;
                     } else if (splashTheme === 'legacy-light') {
                         const cssFile = `css/splash-light.css?v=${Date.now()}`;
-                        console.log('Applying legacy light splash theme:', cssFile);
+        
                         splashStylesheet.href = cssFile;
                     } else if (splashTheme === 'legacy-dark') {
                         const cssFile = `css/splash-dark.css?v=${Date.now()}`;
-                        console.log('Applying legacy dark splash theme:', cssFile);
+        
                         splashStylesheet.href = cssFile;
                     } else {
                         // Default to premium dark
                         const cssFile = `css/splash-premium.css?v=${Date.now()}`;
-                        console.log('Applying default premium dark splash theme:', cssFile);
+        
                         splashStylesheet.href = cssFile;
                     }
                 } else {
@@ -119,7 +119,7 @@
         // Also apply splash theme when main process calls switchSplashTheme
         window.applySplashThemeFromMain = function(splashTheme) {
             if (splashTheme) {
-                console.log('Applying splash theme from main process:', splashTheme);
+        
                 switchSplashTheme(splashTheme);
             }
         };

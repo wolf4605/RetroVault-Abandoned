@@ -1,62 +1,79 @@
 /* Light Theme Variables */
 [data-theme="light"] {
-    /* Background Colors */
-    --bg-primary: #ffffff;
-    --bg-secondary: #f8fafc;
-    --bg-tertiary: #f1f5f9;
+    /* Background Colors - Soft and Clean */
+    --bg-primary: #fafbfc;
+    --bg-secondary: #f1f5f9;
+    --bg-tertiary: #e2e8f0;
     
-    /* Text Colors */
-    --text-primary: #1e293b;
-    --text-secondary: #64748b;
-    --text-muted: #94a3b8;
+    /* Text Colors - Enhanced Contrast */
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
     
-    /* Border Colors */
-    --border-color: #e2e8f0;
-    --border-primary: #e2e8f0;
-    --border-secondary: #f1f5f9;
+    /* Border Colors - Subtle and Refined */
+    --border-color: #cbd5e1;
+    --border-primary: #cbd5e1;
+    --border-secondary: #e2e8f0;
     
-    /* Accent Colors */
-    --accent-color: #7c3aed;
-    --accent-secondary: #3b82f6;
-    --accent-primary: #7c3aed;
-    --accent-success: #16a34a;
-    --accent-error: #dc2626;
-    --accent-warning: #d97706;
-    --accent-info: #2563eb;
+    /* Accent Colors - Vibrant Purple */
+    --accent-color: #8b5cf6;
+    --accent-secondary: #7c3aed;
+    --accent-primary: #8b5cf6;
+    --accent-success: #10b981;
+    --accent-error: #ef4444;
+    --accent-warning: #f59e0b;
+    --accent-info: #3b82f6;
     
     /* Interactive Colors */
-    --hover-bg: rgba(124, 58, 237, 0.1);
-    --active-bg: rgba(124, 58, 237, 0.2);
+    --hover-bg: rgba(139, 92, 246, 0.08);
+    --active-bg: rgba(139, 92, 246, 0.12);
     
     /* Component Colors */
-    --card-bg: #ffffff;
-    --sidebar-bg: #f8fafc;
-    --header-bg: #f8fafc;
-    --button-bg: #f1f5f9;
-    --button-hover-bg: #e2e8f0;
-    --button-text: #1e293b;
-    --input-bg: #ffffff;
-    --input-border: #e2e8f0;
-    --input-focus-border: #7c3aed;
+    --card-bg: rgba(255, 255, 255, 0.7);
+    --sidebar-bg: rgba(241, 245, 249, 0.9);
+    --header-bg: rgba(241, 245, 249, 0.95);
+    --button-bg: rgba(241, 245, 249, 0.8);
+    --button-hover-bg: rgba(226, 232, 240, 0.9);
+    --button-text: #0f172a;
+    --input-bg: rgba(255, 255, 255, 0.9);
+    --input-border: #cbd5e1;
+    --input-focus-border: #8b5cf6;
     
     /* Shadow and Overlay */
-    --shadow-color: rgba(0, 0, 0, 0.1);
-    --overlay-bg: rgba(0, 0, 0, 0.5);
-    --tooltip-bg: #1e293b;
-    --tooltip-border: #334155;
+    --shadow-color: rgba(0, 0, 0, 0.08);
+    --overlay-bg: rgba(0, 0, 0, 0.4);
+    --tooltip-bg: rgba(15, 23, 42, 0.95);
+    --tooltip-border: rgba(51, 65, 85, 0.8);
     
     /* Gradient Colors */
-    --gradient-start: #7c3aed;
-    --gradient-end: #3b82f6;
+    --gradient-start: #8b5cf6;
+    --gradient-end: #7c3aed;
     
-    /* Glass Morphism */
-    --glass-bg: rgba(255, 255, 255, 0.8);
-    --glass-border: rgba(226, 232, 240, 0.3);
+    /* Enhanced Glass Morphism */
+    --glass-bg: rgba(255, 255, 255, 0.6);
+    --glass-border: rgba(139, 92, 246, 0.15);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    --glass-blur: blur(20px);
+    
+    /* Card Glass Effects */
+    --card-glass-bg: rgba(255, 255, 255, 0.4);
+    --card-glass-border: rgba(139, 92, 246, 0.1);
+    --card-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    --card-glass-blur: blur(12px);
     
     /* Scrollbar Colors */
     --scrollbar-track: transparent;
-    --scrollbar-thumb: #cbd5e1;
-    --scrollbar-thumb-hover: #94a3b8;
-    --scrollbar-thumb-active: #64748b;
+    --scrollbar-thumb: rgba(139, 92, 246, 0.3);
+    --scrollbar-thumb-hover: rgba(124, 58, 237, 0.5);
+    --scrollbar-thumb-active: rgba(109, 40, 217, 0.7);
     --scrollbar-border: #f1f5f9;
+    
+    /* Placeholder Image Filters */
+    --placeholder-saturation: 0.9;
+    --placeholder-brightness: 1.2;
+    --placeholder-contrast: 0.8;
+    
+    /* Logo Filters */
+    --logo-filter: brightness(0.95) saturate(1.1);
+    --logo-hover-filter: brightness(1.05) saturate(1.3);
 }

@@ -46,13 +46,109 @@
     align-items: center;
     justify-content: center;
     flex: 1;
+    min-width: 0; /* Allow shrinking */
 }
 
 .header-right {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    width: 200px; /* Same width as header-left for balance */
+    min-width: 200px; /* Allow expansion if needed */
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.internet-status {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.internet-status:hover {
+    background: var(--bg-hover);
+}
+
+.internet-status i {
+    font-size: 1rem;
+    color: var(--text-secondary);
+}
+
+.backend-status {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.backend-status:hover {
+    background: var(--bg-hover);
+}
+
+.backend-status i {
+    font-size: 1rem;
+    color: var(--text-secondary);
+}
+
+/* Status indicators - shared styles */
+.status-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #666;
+    transition: background-color 0.3s ease;
+}
+
+/* Backend status indicator */
+.backend-status .status-indicator.online {
+    background: #4CAF50;
+    box-shadow: 0 0 8px rgba(76, 175, 80, 0.5);
+}
+
+.backend-status .status-indicator.offline {
+    background: #f44336;
+    box-shadow: 0 0 8px rgba(244, 67, 54, 0.5);
+}
+
+.backend-status .status-indicator.connecting {
+    background: #ff9800;
+    box-shadow: 0 0 8px rgba(255, 152, 0, 0.5);
+    animation: pulse 1.5s infinite;
+}
+
+/* Internet status indicator */
+.internet-status .status-indicator.online {
+    background: #2196F3;
+    box-shadow: 0 0 8px rgba(33, 150, 243, 0.5);
+}
+
+.internet-status .status-indicator.offline {
+    background: #f44336;
+    box-shadow: 0 0 8px rgba(244, 67, 54, 0.5);
+}
+
+.internet-status .status-indicator.connecting {
+    background: #ff9800;
+    box-shadow: 0 0 8px rgba(255, 152, 0, 0.5);
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
 }
 
 /* Sidebar Toggle Button (moved into top bar) */
@@ -104,6 +200,43 @@
 .theme-toggle:hover {
     background: var(--hover-bg);
     color: var(--text-primary);
+    transform: scale(1.1);
+}
+
+/* View toggle button */
+.view-toggle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 0.375rem;
+    transition: all 0.2s ease;
+    margin-right: 0.5rem;
+}
+
+.view-toggle-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    border-color: var(--accent-color);
+}
+
+.view-toggle-btn.active {
+    background: var(--accent-color);
+    color: white;
+    border-color: var(--accent-color);
+}
+
+.view-toggle-btn i {
+    font-size: 1rem;
+    transition: transform 0.2s ease;
+}
+
+.view-toggle-btn:hover i {
     transform: scale(1.1);
 }
 
