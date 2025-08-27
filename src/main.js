@@ -507,6 +507,19 @@ ipcMain.handle('restart-full-app', () => {
   return { success: true };
 });
 
+// Restart aria2 service with current settings
+ipcMain.handle('restart-aria2', async () => {
+  console.log('aria2 restart requested via IPC');
+  try {
+    await startAria2Service();
+    console.log('aria2 service restarted successfully');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to restart aria2 service:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 ipcMain.handle('check-backend-status', async () => {
   try {
     const response = await axios.get('http://localhost:8000/health', { timeout: 5000 });
@@ -759,6 +772,14 @@ ipcMain.handle('kill-process', async (event, processId) => {
 
 async function startAria2Service() {
   try {
+    // Stop existing aria2 process if running
+    if (aria2Process && !aria2Process.killed) {
+      console.log('Stopping existing aria2 process...');
+      stopAria2Service();
+      // Wait a moment for the process to fully stop
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    
     // Check if aria2.js library is available
     if (!Aria2) {
       throw new Error('aria2.js library is not available');
@@ -1167,6 +1188,112 @@ ipcMain.handle('aria2-test-connection', async () => {
     return { success: true, version: version };
   } catch (error) {
     console.error('aria2 connection test failed:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// Get aria2 download path
+ipcMain.handle('get-aria2-download-path', async () => {
+  try {
+    // Get current settings from backend for aria2 configuration
+    let downloadPath = path.join(app.getPath('downloads'), 'ROMs'); // Default path
+    
+    try {
+      const response = await axios.get('http://localhost:8000/api/settings/user');
+      if (response.data && response.data.success && response.data.data) {
+        const settings = response.data.data;
+        downloadPath = settings.download_path || path.join(app.getPath('downloads'), 'ROMs');
+      }
+    } catch (error) {
+      console.warn('Could not fetch settings for aria2 download path, using default:', error.message);
+    }
+    
+    return { success: true, path: downloadPath };
+  } catch (error) {
+    console.error('Failed to get aria2 download path:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// Read aria2.session file to restore persistent downloads
+ipcMain.handle('read-aria2-session', async () => {
+  try {
+    const sessionPath = path.join(process.cwd(), 'aria2.session');
+    
+    // Check if session file exists
+    if (!fs.existsSync(sessionPath)) {
+      return { success: true, downloads: [] };
+    }
+    
+    // Read the session file
+    const sessionContent = fs.readFileSync(sessionPath, 'utf8');
+    
+    if (!sessionContent.trim()) {
+      return { success: true, downloads: [] };
+    }
+    
+    // Parse the session file content
+    const downloads = [];
+    const lines = sessionContent.split('\n');
+    let currentDownload = null;
+    
+    for (const line of lines) {
+      const trimmedLine = line.trim();
+      
+      if (!trimmedLine) {
+        // Empty line, save current download if exists
+        if (currentDownload) {
+          downloads.push(currentDownload);
+          currentDownload = null;
+        }
+        continue;
+      }
+      
+      if (trimmedLine.startsWith('http')) {
+        // This is a URL line, start a new download
+        if (currentDownload) {
+          downloads.push(currentDownload);
+        }
+        currentDownload = { url: trimmedLine };
+      } else if (currentDownload && trimmedLine.includes('=')) {
+        // This is a parameter line
+        const [key, value] = trimmedLine.split('=', 2);
+        const trimmedKey = key.trim();
+        const trimmedValue = value.trim();
+        
+        switch (trimmedKey) {
+          case 'gid':
+            currentDownload.gid = trimmedValue;
+            break;
+          case 'out':
+            currentDownload.filename = trimmedValue;
+            break;
+          case 'dir':
+            currentDownload.directory = trimmedValue;
+            break;
+          case 'pause':
+            currentDownload.paused = trimmedValue === 'true';
+            break;
+          default:
+            // Store other parameters
+            if (!currentDownload.parameters) {
+              currentDownload.parameters = {};
+            }
+            currentDownload.parameters[trimmedKey] = trimmedValue;
+        }
+      }
+    }
+    
+    // Don't forget the last download
+    if (currentDownload) {
+      downloads.push(currentDownload);
+    }
+    
+    console.log(`Found ${downloads.length} downloads in aria2.session file`);
+    return { success: true, downloads: downloads };
+    
+  } catch (error) {
+    console.error('Failed to read aria2.session file:', error);
     return { success: false, error: error.message };
   }
 });

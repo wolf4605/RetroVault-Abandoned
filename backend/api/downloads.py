@@ -11,11 +11,24 @@ from fastapi import APIRouter, HTTPException
 
 from models.common import SuccessResponse
 from config.settings_manager import get_settings_manager
-
+from pydantic import BaseModel
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["Downloads"])
 
-from pydantic import BaseModel
+def resolve_download_path(download_path: str) -> Path:
+    """Resolve download path using the same logic as aria2"""
+    if not os.path.isabs(download_path):
+        # If it's a relative path, make it absolute relative to the app root directory
+        # This matches the logic used by aria2 in main.js
+        app_root = Path(__file__).parent.parent.parent  # Go up to app root
+        resolved_path = app_root / download_path
+        resolved_path = resolved_path.resolve()
+    else:
+        # If it's already absolute, ensure it's resolved
+        resolved_path = Path(download_path).resolve()
+    return resolved_path
+
+
 
 class CleanupFilesRequest(BaseModel):
     files: List[str]
@@ -35,12 +48,8 @@ async def cleanup_download_files(request: CleanupFilesRequest):
         settings_manager = await get_settings_manager()
         download_path = settings_manager.user_settings.download_path
         
-        # Convert to absolute path
-        if not os.path.isabs(download_path):
-            # If it's a relative path, make it absolute relative to the backend directory
-            download_path = os.path.abspath(download_path)
-        
-        downloads_dir = Path(download_path)
+        # Resolve download path using the same logic as aria2
+        downloads_dir = resolve_download_path(download_path)
         
         for file_path in request.files:
             try:
@@ -48,10 +57,29 @@ async def cleanup_download_files(request: CleanupFilesRequest):
                 path = Path(file_path)
                 
                 # Security check: ensure file is within downloads directory
-                if not path.resolve().is_relative_to(downloads_dir.resolve()):
+                path_resolved = path.resolve()
+                downloads_resolved = downloads_dir.resolve()
+                
+                # Check if path is within downloads directory
+                path_in_downloads = False
+                try:
+                    path_in_downloads = path_resolved.is_relative_to(downloads_resolved)
+                except ValueError:
+                    # If path is not relative to downloads, check if it's a temp folder
+                    # that might be from a restored download
+                    if "temp_" in str(path_resolved):
+                        # Check if the parent directory is within downloads
+                        try:
+                            path_parent = path_resolved.parent
+                            if path_parent.is_relative_to(downloads_resolved):
+                                path_in_downloads = True
+                        except ValueError:
+                            pass
+                
+                if not path_in_downloads:
                     logger.warning(f"Access denied: File path is outside downloads directory: {file_path}")
-                    logger.warning(f"Downloads dir: {downloads_dir.resolve()}")
-                    logger.warning(f"File path: {path.resolve()}")
+                    logger.warning(f"Downloads dir: {downloads_resolved}")
+                    logger.warning(f"File path: {path_resolved}")
                     failed_files.append({"file": file_path, "error": "Access denied: File outside downloads directory"})
                     continue
                 
@@ -120,23 +148,40 @@ async def move_file(request: MoveFileRequest):
         settings_manager = await get_settings_manager()
         download_path = settings_manager.user_settings.download_path
         
-        # Convert to absolute path
-        if not os.path.isabs(download_path):
-            # If it's a relative path, make it absolute relative to the backend directory
-            download_path = os.path.abspath(download_path)
-        
-        downloads_dir = Path(download_path)
+        # Resolve download path using the same logic as aria2
+        downloads_dir = resolve_download_path(download_path)
         
         # Convert paths to Path objects
         source_path = Path(request.source)
         dest_path = Path(request.destination)
         
         # Security check: ensure both paths are within downloads directory
-        if not source_path.resolve().is_relative_to(downloads_dir.resolve()):
+        # For source path, check if it's within downloads directory or if it's a temp folder within downloads
+        source_resolved = source_path.resolve()
+        dest_resolved = dest_path.resolve()
+        downloads_resolved = downloads_dir.resolve()
+        
+        # Check if source is within downloads directory
+        source_in_downloads = False
+        try:
+            source_in_downloads = source_resolved.is_relative_to(downloads_resolved)
+        except ValueError:
+            # If source is not relative to downloads, check if it's a temp folder
+            # that might be from a restored download
+            if "temp_" in str(source_resolved):
+                # Check if the parent directory is within downloads
+                try:
+                    source_parent = source_resolved.parent
+                    if source_parent.is_relative_to(downloads_resolved):
+                        source_in_downloads = True
+                except ValueError:
+                    pass
+        
+        if not source_in_downloads:
             logger.warning(f"Access denied: Source file path is outside downloads directory: {request.source}")
             raise HTTPException(status_code=403, detail="Access denied: Source file outside downloads directory")
         
-        if not dest_path.resolve().is_relative_to(downloads_dir.resolve()):
+        if not dest_resolved.is_relative_to(downloads_resolved):
             logger.warning(f"Access denied: Destination file path is outside downloads directory: {request.destination}")
             raise HTTPException(status_code=403, detail="Access denied: Destination file outside downloads directory")
         

@@ -50,6 +50,11 @@ class MainPage {
         
         await this.loadAllRoms();
         
+        // Restore downloads from aria2.session after ROMs are loaded
+        if (window.downloadManager) {
+            await window.downloadManager.restoreDownloadsFromSession();
+        }
+        
         // Setup infinite scroll after loading data
         setTimeout(() => {
             this.setupInfiniteScroll();
@@ -1558,17 +1563,48 @@ class MainPage {
                 await window.settingsService.updateSettings({ download_threads: threads });
                 this.showNotification(`Download threads changed to ${threads}. Restarting aria2 with new settings...`, 'info');
                 
-                // Force reload to apply new aria2 settings
-                if (window.electronAPI && window.electronAPI.forceReload) {
+                // Restart aria2 with new settings
+                if (window.electronAPI && window.electronAPI.restartAria2) {
                     try {
-                        this.showNotification('Reloading app to apply new download settings...', 'info');
-                        await window.electronAPI.forceReload();
+                        const result = await window.electronAPI.restartAria2();
+                        if (result.success) {
+                            this.showNotification('aria2 restarted successfully with new thread settings', 'success');
+                            
+                            // Wait a moment for aria2 to fully start
+                            await new Promise(resolve => setTimeout(resolve, 2000));
+                            
+                            // Test aria2 connection
+                            try {
+                                const testResult = await window.electronAPI.aria2TestConnection();
+                                if (testResult.success) {
+                                    console.log('aria2 connection test successful after restart');
+                                } else {
+                                    console.warn('aria2 connection test failed after restart:', testResult.error);
+                                }
+                            } catch (testError) {
+                                console.warn('aria2 connection test error after restart:', testError);
+                            }
+                            
+                            // Refresh settings to ensure we have the latest
+                            await this.loadSettings(true);
+                            
+                            // Update download manager with new settings
+                            if (window.downloadManager) {
+                                await window.downloadManager.loadSettings();
+                                
+                                // Wait a moment for aria2 to be fully ready, then restore downloads
+                                await new Promise(resolve => setTimeout(resolve, 1000));
+                                await window.downloadManager.restoreDownloadsFromSession();
+                            }
+                        } else {
+                            this.showNotification('Failed to restart aria2: ' + (result.error || 'Unknown error'), 'error');
+                        }
                     } catch (error) {
-                        console.error('Error force reloading app:', error);
-                        this.showNotification('Failed to reload app with new settings', 'error');
+                        console.error('Error restarting aria2:', error);
+                        this.showNotification('Failed to restart aria2 with new settings', 'error');
                     }
                 } else {
-                    this.showNotification('Force reload functionality not available', 'error');
+                    this.showNotification('aria2 restart functionality not available', 'error');
                 }
             } else {
                 this.showNotification('Failed to save download threads to settings', 'error');
@@ -1597,17 +1633,48 @@ class MainPage {
                 await window.settingsService.updateSettings({ parallel_downloads: downloads });
                 this.showNotification(`Parallel downloads changed to ${downloads}. Restarting aria2 with new settings...`, 'info');
                 
-                // Force reload to apply new aria2 settings
-                if (window.electronAPI && window.electronAPI.forceReload) {
+                // Restart aria2 with new settings
+                if (window.electronAPI && window.electronAPI.restartAria2) {
                     try {
-                        this.showNotification('Reloading app to apply new download settings...', 'info');
-                        await window.electronAPI.forceReload();
+                        const result = await window.electronAPI.restartAria2();
+                        if (result.success) {
+                            this.showNotification('aria2 restarted successfully with new parallel download settings', 'success');
+                            
+                            // Wait a moment for aria2 to fully start
+                            await new Promise(resolve => setTimeout(resolve, 2000));
+                            
+                            // Test aria2 connection
+                            try {
+                                const testResult = await window.electronAPI.aria2TestConnection();
+                                if (testResult.success) {
+                                    console.log('aria2 connection test successful after restart');
+                                } else {
+                                    console.warn('aria2 connection test failed after restart:', testResult.error);
+                                }
+                            } catch (testError) {
+                                console.warn('aria2 connection test error after restart:', testError);
+                            }
+                            
+                            // Refresh settings to ensure we have the latest
+                            await this.loadSettings(true);
+                            
+                            // Update download manager with new settings
+                            if (window.downloadManager) {
+                                await window.downloadManager.loadSettings();
+                                
+                                // Wait a moment for aria2 to be fully ready, then restore downloads
+                                await new Promise(resolve => setTimeout(resolve, 1000));
+                                await window.downloadManager.restoreDownloadsFromSession();
+                            }
+                        } else {
+                            this.showNotification('Failed to restart aria2: ' + (result.error || 'Unknown error'), 'error');
+                        }
                     } catch (error) {
-                        console.error('Error force reloading app:', error);
-                        this.showNotification('Failed to reload app with new settings', 'error');
+                        console.error('Error restarting aria2:', error);
+                        this.showNotification('Failed to restart aria2 with new settings', 'error');
                     }
                 } else {
-                    this.showNotification('Force reload functionality not available', 'error');
+                    this.showNotification('aria2 restart functionality not available', 'error');
                 }
             } else {
                 this.showNotification('Failed to save parallel downloads to settings', 'error');
@@ -1648,23 +1715,55 @@ class MainPage {
     }
     
     async resetSettings() {
-        if (confirm('Are you sure you want to reset all settings to defaults?')) {
-            try {
-                const response = await this.apiService.resetUserSettings();
-                if (response && response.success) {
-                    await this.loadSettings();
-                    
-                    // Settings refreshed in main process
-                    
-                    this.showNotification('Settings reset to defaults', 'success');
-                } else {
+        this.showConfirmationModal(
+            'Reset Settings',
+            'Are you sure you want to reset all settings to defaults?',
+            async () => {
+                try {
+                    const response = await this.apiService.resetUserSettings();
+                    if (response && response.success) {
+                        await this.loadSettings();
+                        
+                        // Apply current theme if theme manager is available
+                        if (this.currentSettings.theme && window.themeManager && window.themeManager.setTheme) {
+                            await window.themeManager.setTheme(this.currentSettings.theme);
+                        }
+                        
+                        // Restart aria2 with new default settings
+                        if (window.electronAPI && window.electronAPI.restartAria2) {
+                            try {
+                                this.showNotification('Restarting aria2 with default settings...', 'info');
+                                const result = await window.electronAPI.restartAria2();
+                                if (result.success) {
+                                    this.showNotification('aria2 restarted successfully with default settings', 'success');
+                                    
+                                    // Update download manager with new settings
+                                    if (window.downloadManager) {
+                                        await window.downloadManager.loadSettings();
+                                        
+                                        // Wait a moment for aria2 to be fully ready, then restore downloads
+                                        await new Promise(resolve => setTimeout(resolve, 1000));
+                                        await window.downloadManager.restoreDownloadsFromSession();
+                                    }
+                                } else {
+                                    this.showNotification('Failed to restart aria2: ' + (result.error || 'Unknown error'), 'error');
+                                }
+                            } catch (aria2Error) {
+                                console.error('Error restarting aria2:', aria2Error);
+                                this.showNotification('Failed to restart aria2 with default settings', 'error');
+                            }
+                        }
+                        
+                        this.showNotification('Settings reset to defaults', 'success');
+                    } else {
+                        this.showNotification('Failed to reset settings', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error resetting settings:', error);
                     this.showNotification('Failed to reset settings', 'error');
                 }
-            } catch (error) {
-                console.error('Error resetting settings:', error);
-                this.showNotification('Failed to reset settings', 'error');
             }
-        }
+        );
     }
     
     async forceReloadSettings() {
@@ -1693,26 +1792,30 @@ class MainPage {
     async rebuildDatabase() {
         if (this.isRebuilding) return;
         
-        if (confirm('This will rebuild the entire database. The app will become unresponsive during this process. Continue?')) {
-            this.isRebuilding = true;
-            this.showRebuildModal();
-            
-            try {
-                // Start the rebuild process
-                const response = await this.apiService.rebuildDatabase();
+        this.showConfirmationModal(
+            'Rebuild Database',
+            'This will rebuild the entire database. The app will become unresponsive during this process. Continue?',
+            async () => {
+                this.isRebuilding = true;
+                this.showRebuildModal();
                 
-                if (response && response.success) {
-                    this.showRebuildSuccess();
-                } else {
-                    this.showRebuildError('Failed to rebuild database');
+                try {
+                    // Start the rebuild process
+                    const response = await this.apiService.rebuildDatabase();
+                    
+                    if (response && response.success) {
+                        this.showRebuildSuccess();
+                    } else {
+                        this.showRebuildError('Failed to rebuild database');
+                    }
+                } catch (error) {
+                    console.error('Error rebuilding database:', error);
+                    this.showRebuildError('Failed to rebuild database. Please try again later.');
+                } finally {
+                    this.isRebuilding = false;
                 }
-            } catch (error) {
-                console.error('Error rebuilding database:', error);
-                this.showRebuildError('Failed to rebuild database. Please try again later.');
-            } finally {
-                this.isRebuilding = false;
             }
-        }
+        );
     }
     
     showRebuildModal() {
@@ -1817,6 +1920,66 @@ class MainPage {
     retryRebuild() {
         this.closeModal();
         this.rebuildDatabase();
+    }
+    
+    showConfirmationModal(title, message, onConfirm) {
+        const modal = document.getElementById('confirmation-modal');
+        const titleElement = document.getElementById('confirmation-title');
+        const messageElement = document.getElementById('confirmation-message');
+        const confirmBtn = document.getElementById('confirmation-confirm-btn');
+        
+        if (titleElement) titleElement.textContent = title;
+        if (messageElement) messageElement.textContent = message;
+        
+        // Set up the confirm button action
+        if (confirmBtn) {
+            // Remove any existing event listeners
+            const newConfirmBtn = confirmBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+            
+            // Add new event listener
+            newConfirmBtn.addEventListener('click', () => {
+                this.closeConfirmationModal();
+                if (onConfirm) onConfirm();
+            });
+        }
+        
+        // Add click outside to close functionality
+        const handleOutsideClick = (event) => {
+            if (event.target === modal) {
+                this.closeConfirmationModal();
+                modal.removeEventListener('click', handleOutsideClick);
+            }
+        };
+        
+        // Add keyboard support (Escape key to close)
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                this.closeConfirmationModal();
+                document.removeEventListener('keydown', handleKeyDown);
+            }
+        };
+        
+        if (modal) {
+            modal.style.display = 'block';
+            modal.addEventListener('click', handleOutsideClick);
+            document.addEventListener('keydown', handleKeyDown);
+        }
+    }
+    
+    closeConfirmationModal() {
+        const modal = document.getElementById('confirmation-modal');
+        if (modal) {
+            modal.style.display = 'none';
+            
+            // Clean up any remaining event listeners
+            const confirmBtn = document.getElementById('confirmation-confirm-btn');
+            if (confirmBtn) {
+                // Remove any existing event listeners by cloning
+                const newConfirmBtn = confirmBtn.cloneNode(true);
+                confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+            }
+        }
     }
     
     showNotification(message, type = 'info', duration = 3000) {

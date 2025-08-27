@@ -40,26 +40,30 @@ class DownloadManager {
     
     async loadSettings() {
         try {
-            // Try to get settings from MainPage first (already loaded)
-            let settings = null;
-            if (window.mainPage && window.mainPage.currentSettings) {
-                settings = window.mainPage.currentSettings;
-                // Settings loaded from MainPage
-            } else if (window.settingsService) {
-                // Fallback to settings service if MainPage not available
-                settings = await window.settingsService.getSettings();
-            }
-            
-            // Get the absolute path for downloads
-            if (settings && settings.download_path) {
-                this.downloadPath = settings.download_path;
+            // Get the aria2 download path directly to ensure consistency
+            const aria2PathResult = await window.electronAPI.getAria2DownloadPath();
+            if (aria2PathResult.success) {
+                this.downloadPath = aria2PathResult.path;
+                console.log('DownloadManager: Using aria2 download path:', this.downloadPath);
             } else {
-                // Use default downloads folder
-                const defaultPathResult = await window.electronAPI.getDefaultDownloadPath();
-                if (defaultPathResult.success) {
-                    this.downloadPath = defaultPathResult.path;
+                // Fallback to settings if aria2 path not available
+                let settings = null;
+                if (window.mainPage && window.mainPage.currentSettings) {
+                    settings = window.mainPage.currentSettings;
+                } else if (window.settingsService) {
+                    settings = await window.settingsService.getSettings();
+                }
+                
+                if (settings && settings.download_path) {
+                    this.downloadPath = settings.download_path;
                 } else {
-                    throw new Error('Failed to get default download path');
+                    // Use default downloads folder
+                    const defaultPathResult = await window.electronAPI.getDefaultDownloadPath();
+                    if (defaultPathResult.success) {
+                        this.downloadPath = defaultPathResult.path;
+                    } else {
+                        throw new Error('Failed to get default download path');
+                    }
                 }
             }
             
@@ -84,24 +88,148 @@ class DownloadManager {
     }
     
     /**
-     * Update download path from current settings
+     * Restore downloads from aria2.session file
+     */
+    async restoreDownloadsFromSession() {
+        try {
+            console.log('🔄 Restoring downloads from aria2.session file...');
+            
+            const result = await window.electronAPI.readAria2Session();
+            
+            if (!result.success) {
+                console.error('Failed to read aria2.session file:', result.error);
+                return;
+            }
+            
+            if (!result.downloads || result.downloads.length === 0) {
+                console.log('No downloads found in aria2.session file');
+                return;
+            }
+            
+            console.log(`Found ${result.downloads.length} downloads in session file`);
+            
+            // Get all ROMs data to match URLs with ROM information
+            let allRoms = [];
+            if (window.mainPage && window.mainPage.allRoms) {
+                allRoms = window.mainPage.allRoms;
+            } else {
+                // Try to get ROMs from API if not available in mainPage
+                try {
+                    const response = await window.electronAPI.apiRequest({
+                        method: 'GET',
+                        endpoint: '/api/roms/',
+                        params: {}
+                    });
+                    if (response.success && response.data) {
+                        allRoms = Array.isArray(response.data) ? response.data : [];
+                    }
+                } catch (error) {
+                    console.error('Failed to get ROMs for session restoration:', error);
+                }
+            }
+            
+            // Process each download from the session file
+            for (const sessionDownload of result.downloads) {
+                await this.restoreDownloadFromSession(sessionDownload, allRoms);
+            }
+            
+            console.log('✅ Download restoration completed');
+            
+        } catch (error) {
+            console.error('Failed to restore downloads from session:', error);
+        }
+    }
+    
+    /**
+     * Restore a single download from session data
+     */
+    async restoreDownloadFromSession(sessionDownload, allRoms) {
+        try {
+            // Find matching ROM by URL
+            const matchingRom = allRoms.find(rom => rom.url === sessionDownload.url);
+            
+            if (!matchingRom) {
+                console.warn(`No matching ROM found for URL: ${sessionDownload.url}`);
+                return;
+            }
+            
+            // Check if ROM is already being downloaded
+            if (this.downloadingRoms.has(matchingRom.id)) {
+                console.log(`ROM ${matchingRom.name} is already being downloaded, skipping restoration`);
+                return;
+            }
+            
+            // Create download object
+            const downloadId = this.generateId();
+            const filename = sessionDownload.filename || matchingRom.name || 'unknown.rom';
+            
+            // Extract temp folder name from directory path
+            let tempFolderName = '';
+            if (sessionDownload.directory) {
+                const pathParts = sessionDownload.directory.split(/[\\/]/);
+                tempFolderName = pathParts[pathParts.length - 1] || `temp_${downloadId}`;
+            } else {
+                tempFolderName = `temp_${downloadId}`;
+            }
+            
+            const download = {
+                id: downloadId,
+                romId: matchingRom.id,
+                filename: filename,
+                url: sessionDownload.url,
+                status: sessionDownload.paused ? 'paused' : 'queued',
+                progress: 0,
+                downloadedSize: '0 B',
+                totalSize: 'Unknown',
+                speed: '0 B/s',
+                startTime: null,
+                endTime: null,
+                error: null,
+                gid: sessionDownload.gid, // Use the GID from session file
+                tempFolderPath: sessionDownload.directory || `${this.downloadPath}/${tempFolderName}`,
+                tempFolderName: tempFolderName,
+                restoredFromSession: true // Flag to indicate this was restored
+            };
+            
+            // Add to downloads map
+            this.downloads.set(downloadId, download);
+            this.downloadingRoms.add(matchingRom.id);
+            
+            // Add to queue if not paused
+            if (!sessionDownload.paused) {
+                this.queue.push(download);
+            }
+            
+            console.log(`Restored download: ${filename} (GID: ${sessionDownload.gid})`);
+            
+        } catch (error) {
+            console.error('Failed to restore download from session:', error);
+        }
+    }
+    
+    /**
+     * Update download path from aria2 configuration
      */
     async updateDownloadPath() {
         try {
-            let settings = null;
-            
-            // Try to get settings from MainPage first
-            if (window.mainPage && window.mainPage.currentSettings) {
-                settings = window.mainPage.currentSettings;
-            } else if (window.settingsService) {
-                // Fallback to settings service
-                settings = await window.settingsService.getSettings();
-            }
-            
-            // Update download path if available
-            if (settings && settings.download_path) {
-                this.downloadPath = settings.download_path;
-                console.log('DownloadManager: Updated download path to:', this.downloadPath);
+            // Get the aria2 download path directly to ensure consistency
+            const aria2PathResult = await window.electronAPI.getAria2DownloadPath();
+            if (aria2PathResult.success) {
+                this.downloadPath = aria2PathResult.path;
+                console.log('DownloadManager: Updated download path to aria2 path:', this.downloadPath);
+            } else {
+                // Fallback to settings if aria2 path not available
+                let settings = null;
+                if (window.mainPage && window.mainPage.currentSettings) {
+                    settings = window.mainPage.currentSettings;
+                } else if (window.settingsService) {
+                    settings = await window.settingsService.getSettings();
+                }
+                
+                if (settings && settings.download_path) {
+                    this.downloadPath = settings.download_path;
+                    console.log('DownloadManager: Updated download path to settings path:', this.downloadPath);
+                }
             }
         } catch (error) {
             console.error('Failed to update download path:', error);
@@ -541,6 +669,7 @@ class DownloadManager {
                     // 1. It completed very quickly and aria2 removed it from lists
                     // 2. It failed and was removed
                     // 3. It's still starting up
+                    // 4. It was restored from session but aria2 hasn't picked it up yet
                     
                     if (download.status === 'starting') {
                         // The download was added but not yet active/waiting in aria2, assume queued
@@ -556,6 +685,13 @@ class DownloadManager {
                                 await this.updateDownloadFromAria2(download, tellResult.download);
                             } else {
                                 // If tellStatus fails, the download might have been removed/cancelled
+                                // For restored downloads, this might be normal if aria2 hasn't fully restored them yet
+                                if (download.restoredFromSession) {
+                                    // For restored downloads, keep them in their current status
+                                    // aria2 will pick them up when it's ready
+                                    continue;
+                                }
+                                
                                 download.status = 'failed';
                                 download.error = 'Download not found in aria2';
                                 const item = document.getElementById(`download-${download.id}`);
@@ -563,6 +699,13 @@ class DownloadManager {
                             }
                         } catch (error) {
                             console.error('Error checking tellStatus for missing download:', error);
+                            // For restored downloads, don't mark as failed immediately
+                            if (!download.restoredFromSession) {
+                                download.status = 'failed';
+                                download.error = 'Download not found in aria2';
+                                const item = document.getElementById(`download-${download.id}`);
+                                if (item) this.updateDownloadCardStatus(item, download);
+                            }
                         }
                     }
                 }
@@ -707,6 +850,12 @@ class DownloadManager {
             const download = this.queue.shift();
     
             try {
+                // Skip if this is a restored download that already has a GID
+                if (download.restoredFromSession && download.gid) {
+                    console.log(`Skipping restored download ${download.filename} - already has GID: ${download.gid}`);
+                    continue;
+                }
+                
                 // Create temporary folder for this download
                 await this.createTempFolder(download);
                 
@@ -961,6 +1110,8 @@ class DownloadManager {
         try {
             const tempFilePath = `${download.tempFolderPath}/${download.filename}`;
             const finalFilePath = `${this.downloadPath}/${download.filename}`;
+            
+            console.log(`Moving completed download: ${tempFilePath} -> ${finalFilePath}`);
             
             // Move the completed file from temp folder to final location
             const moveResult = await window.electronAPI.apiRequest({
@@ -1264,6 +1415,12 @@ class DownloadManager {
             }
             
             download.status = newStatus;
+            
+            // Clear restoredFromSession flag once aria2 has properly picked up the download
+            if (download.restoredFromSession && (newStatus === 'downloading' || newStatus === 'queued' || newStatus === 'paused')) {
+                download.restoredFromSession = false;
+                console.log(`Download ${download.filename} successfully restored from session`);
+            }
 
             if (newStatus === 'completed') {
                 download.progress = 100;

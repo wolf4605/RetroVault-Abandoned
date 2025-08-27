@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 class UserSettings:
     """User configuration settings"""
     download_path: str = "Downloads/ROMs"
-    theme: str = "dark"
+    theme: str = "forest-dark"
     splash_theme: str = "dark"
     view_preference: str = "grid"
     language: str = "en"
@@ -91,7 +91,7 @@ class AsyncSettingsManager:
                 if 'User' in self.config:
                     user_section = self.config['User']
                     self.user_settings.download_path = user_section.get('download_path', '')
-                    self.user_settings.theme = user_section.get('theme', 'dark')
+                    self.user_settings.theme = user_section.get('theme', 'forest-dark')
                     self.user_settings.splash_theme = user_section.get('splash_theme', 'dark')
                     self.user_settings.view_preference = user_section.get('view_preference', 'grid')
                     self.user_settings.language = user_section.get('language', 'en')
@@ -156,7 +156,7 @@ class AsyncSettingsManager:
             # Set up default configuration
             self.config['User'] = {
                 'download_path': 'Downloads/ROMs',
-                'theme': 'dark',
+                'theme': 'forest-dark',
                 'splash_theme': 'dark',
                 'view_preference': 'grid',
                 'language': 'en',

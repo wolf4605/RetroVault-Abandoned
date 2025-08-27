@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Backend management
   restartBackend: () => ipcRenderer.invoke('restart-backend'),
   restartFullApp: () => ipcRenderer.invoke('restart-full-app'),
+  restartAria2: () => ipcRenderer.invoke('restart-aria2'),
   checkBackendStatus: () => ipcRenderer.invoke('check-backend-status'),
   getBackendInfo: () => ipcRenderer.invoke('get-backend-info'),
   
@@ -62,6 +63,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   aria2GetWaitingDownloads: () => ipcRenderer.invoke('aria2-get-waiting-downloads'),
   aria2TellStatus: (gid) => ipcRenderer.invoke('aria2-tell-status', gid),
   aria2TestConnection: () => ipcRenderer.invoke('aria2-test-connection'),
+  readAria2Session: () => ipcRenderer.invoke('read-aria2-session'),
+  getAria2DownloadPath: () => ipcRenderer.invoke('get-aria2-download-path'),
   
   // File operations
   deleteFile: (filePath) => ipcRenderer.invoke('delete-file', filePath)
