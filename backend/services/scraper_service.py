@@ -17,7 +17,7 @@ from models.rom import ROM, ROMCreate
 from services.rom_service import ROMService
 from config.settings_manager import get_system_setting
 from config.rom_sources import (
-    get_myrient_urls, map_region, map_language, is_ignore_term
+    get_myrient_urls, map_region, map_language, map_platform, is_ignore_term
 )
 
 logger = logging.getLogger(__name__)
@@ -612,17 +612,53 @@ class ScraperService:
             logger.error(f"Error formatting date {date}: {e}")
             return datetime.now().strftime("%Y-%m-%d")
     
-    async def scrap_single_platform_with_session(self, session: aiohttp.ClientSession, url: str, platform: str) -> list[dict[str, str]]:
-        """Scrape a single platform URL using a shared session for better performance"""
+    async def scrap_single_platform_with_session(self, session: aiohttp.ClientSession, url: str, platform: str, max_retries: int = 2) -> list[dict[str, str]]:
+        """Scrape a single platform URL using a shared session for better performance with retry mechanism"""
         roms: list[dict[str, str]] = []
         
-        try:
-            async with session.get(url) as response:
-                if response.status != 200:
-                    logger.warning(f"Failed to fetch {url}: {response.status}")
+        for attempt in range(max_retries + 1):
+            try:
+                # Set timeout for the request to handle slow responses
+                timeout = aiohttp.ClientTimeout(total=30, connect=10)
+                async with session.get(url, timeout=timeout) as response:
+                    if response.status != 200:
+                        logger.warning(f"Failed to fetch {url}: HTTP {response.status}")
+                        return roms
+                    soup = BeautifulSoup(await response.text(), "html.parser")
+                # If we get here, the request was successful
+                break
+                
+            except asyncio.TimeoutError:
+                if attempt < max_retries:
+                    logger.warning(f"Connection timeout for {url} (attempt {attempt + 1}/{max_retries + 1}), retrying...")
+                    await asyncio.sleep(2 ** attempt)  # Exponential backoff
+                    continue
+                else:
+                    logger.warning(f"Connection timeout for {url} after {max_retries + 1} attempts - platform {platform} will be skipped")
                     return roms
-                soup = BeautifulSoup(await response.text(), "html.parser")
+            except aiohttp.ClientConnectorError as e:
+                if attempt < max_retries:
+                    logger.warning(f"Connection error for {url} (attempt {attempt + 1}/{max_retries + 1}), retrying...: {e}")
+                    await asyncio.sleep(2 ** attempt)  # Exponential backoff
+                    continue
+                else:
+                    logger.warning(f"Connection error for {url} after {max_retries + 1} attempts - platform {platform} will be skipped: {e}")
+                    return roms
 
+            except aiohttp.ClientError as e:
+                if attempt < max_retries:
+                    logger.warning(f"Client error for {url} (attempt {attempt + 1}/{max_retries + 1}), retrying...: {e}")
+                    await asyncio.sleep(2 ** attempt)  # Exponential backoff
+                    continue
+                else:
+                    logger.warning(f"Client error for {url} after {max_retries + 1} attempts - platform {platform} will be skipped: {e}")
+                    return roms
+            except Exception as e:
+                logger.error(f"Unexpected error processing {url} - platform {platform}: {e}")
+                return roms
+
+        # Process the successfully fetched content
+        try:
             table = soup.find("table", id="list")
             if not table:
                 logger.warning(f"No table found for {url}")
@@ -650,6 +686,10 @@ class ScraperService:
                     size = size_cell.text.strip()
                     date_str = date_cell.text.strip()
                     
+                    # Skip files that don't have .zip or .wbfs extensions
+                    if not (name.lower().endswith('.zip') or name.lower().endswith('.wbfs')):
+                        continue
+                    
                     # Create ROM object to parse regions and languages
                     rom_obj = ROMData({
                         "name": name,
@@ -667,7 +707,7 @@ class ScraperService:
                         "url": rom_obj.url,
                         "size": rom_obj.size,
                         "date": date,
-                        "platform": rom_obj.platform,
+                        "platform": map_platform(rom_obj.platform),
                         "regions": rom_obj.regions,
                         "languages": rom_obj.languages
                     }
@@ -678,7 +718,7 @@ class ScraperService:
                     continue
                     
         except Exception as e:
-            logger.error(f"Error processing {url}: {e}")
+            logger.error(f"Error processing content from {url} - platform {platform}: {e}")
         
         return roms
     
@@ -707,12 +747,22 @@ class ScraperService:
                 results = await asyncio.gather(*tasks, return_exceptions=True)
                 
                 # Process batch results
+                successful_platforms = 0
+                failed_platforms = 0
+                
                 for j, result in enumerate(results):
                     if isinstance(result, Exception):
-                        logger.error(f"Error in platform {batch[j][1]}: {result}")
-                    else:
+                        failed_platforms += 1
+                        logger.warning(f"Failed to scrape platform {batch[j][1]} ({batch[j][0]}): {result}")
+                    elif isinstance(result, list):
+                        successful_platforms += 1
                         all_roms.extend(result)
-                        logger.info(f"Scraped {len(result)} ROMs from {batch[j][1]}")
+                        logger.info(f"Successfully scraped {len(result)} ROMs from {batch[j][1]}")
+                    else:
+                        failed_platforms += 1
+                        logger.warning(f"Unexpected result type for platform {batch[j][1]}: {type(result)}")
+                
+                logger.info(f"Batch {i//batch_size + 1}: {successful_platforms} successful, {failed_platforms} failed platforms")
                 
                 # Small delay between batches to be respectful to the server
                 if i + batch_size < len(urls):
@@ -1074,7 +1124,7 @@ class ScraperService:
                                 languages=rom_data["languages"] if isinstance(rom_data["languages"], list) else [rom_data["languages"]],
                                 size=rom_data["size"],
                                 year=rom_data["date"][:4],  # Extract year from date
-                                platform=rom_data["platform"],
+                                platform=map_platform(rom_data["platform"]),
                                 date_uploaded=rom_data["date"],
                                 image_url="",  # Myrient doesn't have images
                                 url=rom_data["url"]
@@ -1222,7 +1272,7 @@ class ScraperService:
                         languages=rom_data["languages"] if isinstance(rom_data["languages"], list) else [rom_data["languages"]],
                         size=rom_data["size"],
                         year=rom_data["date"][:4],  # Extract year from date
-                        platform=rom_data["platform"],
+                        platform=map_platform(rom_data["platform"]),
                         date_uploaded=rom_data["date"],
                         image_url="",  # Myrient doesn't have images
                         url=rom_data["url"]

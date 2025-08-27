@@ -261,4 +261,51 @@
     display: block;
 }
 
+/* Platform tag styling */
+.rom-platform-tag {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin-top: 0.25rem;
+    margin-bottom: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    background: var(--bg-tertiary);
+    border-radius: 12px;
+    display: inline-block;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.8;
+}
 
+/* Downloaded button state */
+.download-btn.downloaded {
+    background: var(--success-color, #10b981);
+    color: white;
+    cursor: not-allowed;
+    opacity: 0.9;
+    border: none;
+    min-width: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.download-btn.downloaded i {
+    font-size: 0.875rem;
+    font-weight: bold;
+}
+
+.download-btn.downloaded:hover {
+    background: var(--success-color, #10b981);
+    transform: none;
+    box-shadow: none;
+}
+
+.download-btn.downloaded:active {
+    transform: none;
+}
+
+.download-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}

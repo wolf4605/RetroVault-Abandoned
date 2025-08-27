@@ -184,4 +184,17 @@ export class ApiService {
             throw error;
         }
     }
+
+    // Get downloaded files
+    async getDownloadedFiles() {
+        return this.request('/api/downloaded-files');
+    }
+
+    // Delete downloaded file
+    async deleteDownloadedFile(filePath) {
+        return this.request('/api/delete-downloaded-file', {
+            method: 'POST',
+            body: JSON.stringify({ file_path: filePath })
+        });
+    }
 }

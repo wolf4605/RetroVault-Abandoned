@@ -1434,6 +1434,13 @@ class DownloadManager {
                 try {
                     await this.moveCompletedDownload(download);
                     this.showNotification(`Downloaded "${download.filename}" successfully`, 'success');
+                    
+                    // Refresh downloaded files list to update download button states
+                    if (window.mainPage && window.mainPage.loadDownloadedRoms) {
+                        await window.mainPage.loadDownloadedRoms();
+                        // Regenerate ROM cards to update download button states
+                        window.mainPage.regenerateRomCards();
+                    }
                 } catch (moveError) {
                     console.error('Failed to move completed download:', moveError);
                     this.showNotification(`Downloaded "${download.filename}" but failed to move to final location`, 'warning');

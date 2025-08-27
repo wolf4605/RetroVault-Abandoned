@@ -6,15 +6,45 @@ Contains URLs and mappings for ROM scraping sources
 # All Myrient URLs as a list for batch processing
 # The full list of supported platforms comes from MYRIENT_ALL_URLS
 MYRIENT_ALL_URLS = [
-    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy%20Advance/", "GBA"),
-    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20DS%20(Decrypted)/", "NDS"),
-    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%203DS%20(Decrypted)/", "3DS"),
-    ("https://myrient.erista.me/files/No-Intro/Sony%20-%20PlayStation%20Portable/", "PSP"),
-    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%2064/", "N64"),
-    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System/", "SNES"),
-    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy%20Color/", "GBC"),
-    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy/", "GB"),
-    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20Entertainment%20System/", "NES")
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Family%20Computer%20Disk%20System%20(QD)/", "Nintendo QD"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Family%20Computer%20Disk%20System%20(FDS)/", "Nintendo FDS"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy%20Advance/", "Nintendo GBA"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy%20Color/", "Nintendo GBC"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Game%20Boy/", "Nintendo GB"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%2064%20(BigEndian)/", "Nintendo 64 (BigEndian)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%2064%20(ByteSwapped)/", "Nintendo 64 (ByteSwapped)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%2064DD/", "Nintendo 64DD"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20Entertainment%20System%20(Headerless)/", "Nintendo NES (Headerless)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20Entertainment%20System%20(Headered)/", "Nintendo NES (Headered)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System/", "Nintendo SNES"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Pokemon%20Mini/", "Nintendo Pokemon Mini"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Virtual%20Boy/", "Nintendo Virtual Boy"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20DS%20(Decrypted)/", "Nintendo DS (Decrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20DS%20(Encrypted)/", "Nintendo DS (Encrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20DS%20(Download%20Play)/", "Nintendo DS (Download Play)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20DSi%20(Decrypted)/", "Nintendo DSi (Decrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20DSi%20(Encrypted)/", "Nintendo DSi (Encrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%20DSi%20(Digital)/", "Nintendo DSi (Digital)"),
+    ("https://myrient.erista.me/files/Internet%20Archive/chadmaster/nds_apfix/apfix/", "Nintendo DS (Anti-Piracy Fixed)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%203DS%20(Decrypted)/", "Nintendo 3DS (Decrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%203DS%20(Encrypted)/", "Nintendo 3DS (Encrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20New%20Nintendo%203DS%20(Decrypted)/", "Nintendo New 3DS (Decrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20New%20Nintendo%203DS%20(Encrypted)/", "Nintendo New 3DS (Encrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%203DS%20(Digital)%20(Deprecated)/", "Nintendo 3DS (Digital)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20New%20Nintendo%203DS%20(Digital)%20(Deprecated)/", "Nintendo New 3DS (Digital)"),
+    ("https://myrient.erista.me/files/No-Intro/Unofficial%20-%20Nintendo%20-%20Nintendo%203DS%20(Digital)%20(Updates%20and%20DLC)%20(Decrypted)/", "Nintendo 3DS (Digital) (Updates and DLC) (Decrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Unofficial%20-%20Nintendo%20-%20Nintendo%203DS%20(Digital)%20(Updates%20and%20DLC)%20(Encrypted)/", "Nintendo 3DS (Digital) (Updates and DLC) (Encrypted)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%203DS%20(Digital)%20(CDN)/", "Nintendo 3DS (Digital) (CDN)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%203DS%20(Digital)%20(Pre-Install)/", "Nintendo 3DS (Digital) (Pre-Install)"),
+    ("https://myrient.erista.me/files/No-Intro/Nintendo%20-%20Nintendo%203DS%20(Digital)%20(Dev%20ROMs)/", "Nintendo 3DS (Digital) (Dev ROMs)"),
+    ("https://myrient.erista.me/files/Redump/Nintendo%20-%20GameCube%20-%20NKit%20RVZ%20[zstd-19-128k]/", "Nintendo GameCube (NKit RVZ)"),
+    ("https://myrient.erista.me/files/Internet%20Archive/Unknown/RedumpNintendoGameCubeAmerica/", "Nintendo GameCube"),
+    ("https://myrient.erista.me/files/Internet%20Archive/Unknown/RedumpNintendoGameCubeAmericaPart2/", "Nintendo GameCube"),
+    ("https://myrient.erista.me/files/Internet%20Archive/Unknown/RedumpNintendoGameCubeAmericaPart3/", "Nintendo GameCube"),
+    ("https://myrient.erista.me/files/Redump/Nintendo%20-%20Wii%20-%20NKit%20RVZ%20[zstd-19-128k]/", "Nintendo Wii (NKit RVZ)"),
+    ("https://myrient.erista.me/files/Internet%20Archive/kodi_amp_spmc_canada/WiiRomSetByGhostware/", "Nintendo Wii"),
+    ("https://myrient.erista.me/files/Internet%20Archive/kodi_amp_spmc_canada/WiiRomSetByGhostwarePart2/", "Nintendo Wii"),
+    ("https://myrient.erista.me/files/Internet%20Archive/kodi_amp_spmc_canada/WiiRomSetByGhostwarePart3/", "Nintendo Wii")
 ]
 
 # Cached platform list for O(1) access
@@ -44,6 +74,68 @@ REGION_MAP = {
 # Supported regions for validation - now loaded from Settings.ini
 SUPPORTED_REGIONS = {
     "USA", "Europe", "Germany", "Japan", "Korea", "Australia", "World"
+}
+
+# Platform mapping with abbreviations while preserving important bracket info
+PLATFORM_MAP = {
+    # Nintendo Family Computer Disk System
+    "Nintendo QD": "Nintendo FDS (QD)",
+    "Nintendo FDS": "Nintendo FDS",
+    
+    # Nintendo Game Boy series
+    "Nintendo GB": "Nintendo GB",
+    "Nintendo GBC": "Nintendo GBC", 
+    "Nintendo GBA": "Nintendo GBA",
+    
+    # Nintendo 64 series
+    "Nintendo 64 (BigEndian)": "Nintendo 64 (BigEndian)",
+    "Nintendo 64 (ByteSwapped)": "Nintendo 64 (ByteSwapped)",
+    "Nintendo 64DD": "Nintendo 64DD",
+    
+    # Nintendo Entertainment System
+    "Nintendo NES (Headerless)": "Nintendo NES (Headerless)",
+    "Nintendo NES (Headered)": "Nintendo NES (Headered)",
+    
+    # Super Nintendo
+    "Nintendo SNES": "Nintendo SNES",
+    
+    # Nintendo DS series
+    "Nintendo DS (Decrypted)": "Nintendo DS (Decrypted)",
+    "Nintendo DS (Encrypted)": "Nintendo DS (Encrypted)",
+    "Nintendo DS (Download Play)": "Nintendo DS (Download Play)",
+    "Nintendo DS (Anti-Piracy Fixed)": "Nintendo DS (AP Fixed)",
+    
+    # Nintendo DSi series
+    "Nintendo DSi (Decrypted)": "Nintendo DSi (Decrypted)",
+    "Nintendo DSi (Encrypted)": "Nintendo DSi (Encrypted)",
+    "Nintendo DSi (Digital)": "Nintendo DSi (Digital)",
+    
+    # Nintendo 3DS series
+    "Nintendo 3DS (Decrypted)": "Nintendo 3DS (Decrypted)",
+    "Nintendo 3DS (Encrypted)": "Nintendo 3DS (Encrypted)",
+    "Nintendo 3DS (Digital)": "Nintendo 3DS (Digital)",
+    "Nintendo 3DS (Digital) (CDN)": "Nintendo 3DS (Digital CDN)",
+    "Nintendo 3DS (Digital) (Pre-Install)": "Nintendo 3DS (Digital Pre-Install)",
+    "Nintendo 3DS (Digital) (Dev ROMs)": "Nintendo 3DS (Digital Dev)",
+    "Nintendo 3DS (Digital) (Updates and DLC) (Decrypted)": "Nintendo 3DS (Digital Updates DLC Decrypted)",
+    "Nintendo 3DS (Digital) (Updates and DLC) (Encrypted)": "Nintendo 3DS (Digital Updates DLC Encrypted)",
+    
+    # New Nintendo 3DS series
+    "Nintendo New 3DS (Decrypted)": "Nintendo New 3DS (Decrypted)",
+    "Nintendo New 3DS (Encrypted)": "Nintendo New 3DS (Encrypted)",
+    "Nintendo New 3DS (Digital)": "Nintendo New 3DS (Digital)",
+    
+    # Nintendo GameCube
+    "Nintendo GameCube (NKit RVZ)": "Nintendo GameCube (NKit RVZ)",
+    "Nintendo GameCube": "Nintendo GameCube",
+    
+    # Nintendo Wii
+    "Nintendo Wii (NKit RVZ)": "Nintendo Wii (NKit RVZ)",
+    "Nintendo Wii": "Nintendo Wii",
+    
+    # Other Nintendo platforms
+    "Nintendo Pokemon Mini": "Nintendo Pokemon Mini",
+    "Nintendo Virtual Boy": "Nintendo Virtual Boy"
 }
 
 # Language mapping for parsing ROM filenames
@@ -158,6 +250,10 @@ def map_language(language: str) -> str:
     if mapped not in SUPPORTED_LANGUAGES:
         return "N/A"
     return mapped
+
+def map_platform(platform: str) -> str:
+    """Map a platform name to a standardized platform name with abbreviations while preserving important bracket info"""
+    return PLATFORM_MAP.get(platform, platform)
 
 def is_ignore_term(term: str) -> bool:
     """Check if a term should be ignored during parsing"""

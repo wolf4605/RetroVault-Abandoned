@@ -22,6 +22,10 @@ class MainPage {
         this.currentSettings = {};
         this.isRebuilding = false;
         
+        // Downloaded files tracking
+        this.downloadedFiles = [];
+        this.downloadedFileNames = new Set();
+        
 
         
         this.elements = {
@@ -49,6 +53,9 @@ class MainPage {
         await this.loadAndApplyTheme();
         
         await this.loadAllRoms();
+        
+        // Load downloaded files to check download status
+        await this.loadDownloadedRoms();
         
         // Restore downloads from aria2.session after ROMs are loaded
         if (window.downloadManager) {
@@ -306,7 +313,7 @@ class MainPage {
                         this.showFavoritesSection();
                         break;
                     case 'downloaded':
-                        this.showDownloadedSection();
+                        await this.showDownloadedSection();
                         break;
                     case 'platforms':
                     
@@ -529,7 +536,7 @@ class MainPage {
         const elements = {
             img: card.querySelector('.rom-img'),
             title: card.querySelector('.rom-title'),
-            platformBadge: card.querySelector('.rom-platform-badge'),
+            platformTag: card.querySelector('.rom-platform-tag'),
             year: card.querySelector('.rom-year .year-text'),
             size: card.querySelector('.rom-size .size-text'),
             regionsContainer: card.querySelector('.rom-regions'),
@@ -551,16 +558,10 @@ class MainPage {
         const cleanName = this.getCleanRomName(rom.name, rom.regions, rom.languages);
         elements.title.textContent = cleanName;
         
-        // Set platform badge with automatic class assignment
+        // Set platform tag beneath the title
         const platform = rom.platform || 'Unknown';
-        elements.platformBadge.textContent = platform;
-        
-        // Remove any existing platform badge classes
-        elements.platformBadge.className = elements.platformBadge.className.replace(/platform-badge-\w+/g, '');
-        
-        // Add the appropriate platform badge class
-        const platformClass = this.getPlatformBadgeClass(platform);
-        elements.platformBadge.classList.add(platformClass);
+        elements.platformTag.textContent = platform;
+        elements.platformTag.className = 'rom-platform-tag';
         
         elements.year.textContent = rom.year || 'Unknown';
         elements.size.textContent = this.formatFileSize(rom.size);
@@ -590,6 +591,14 @@ class MainPage {
         
         if (rom.is_favorited) {
             elements.favoriteBtn.classList.add('favorited');
+        }
+        
+        // Check if ROM is already downloaded and disable download button
+        if (this.isRomDownloaded(rom)) {
+            elements.downloadBtn.disabled = true;
+            elements.downloadBtn.classList.add('downloaded');
+            elements.downloadBtn.innerHTML = '<i class="fas fa-check"></i>';
+            elements.downloadBtn.title = 'This ROM is already downloaded';
         }
         
         elements.favoriteBtn.setAttribute('data-rom-id', rom.id);
@@ -617,7 +626,7 @@ class MainPage {
         const elements = {
             img: card.querySelector('.rom-img'),
             title: card.querySelector('.rom-title'),
-            platformBadge: card.querySelector('.rom-platform-badge'),
+            platformTag: card.querySelector('.rom-platform-tag'),
             year: card.querySelector('.rom-year .year-text'),
             size: card.querySelector('.rom-size .size-text'),
             regionsContainer: card.querySelector('.rom-regions'),
@@ -639,16 +648,10 @@ class MainPage {
         const cleanName = this.getCleanRomName(rom.name, rom.regions, rom.languages);
         elements.title.textContent = cleanName;
         
-        // Set platform badge with automatic class assignment
+        // Set platform tag beneath the title
         const platform = rom.platform || 'Unknown';
-        elements.platformBadge.textContent = platform;
-        
-        // Remove any existing platform badge classes
-        elements.platformBadge.className = elements.platformBadge.className.replace(/platform-badge-\w+/g, '');
-        
-        // Add the appropriate platform badge class
-        const platformClass = this.getPlatformBadgeClass(platform);
-        elements.platformBadge.classList.add(platformClass);
+        elements.platformTag.textContent = platform;
+        elements.platformTag.className = 'rom-platform-tag';
         
         elements.year.textContent = rom.year || 'Unknown';
         elements.size.textContent = this.formatFileSize(rom.size);
@@ -678,6 +681,14 @@ class MainPage {
         
         if (rom.is_favorited) {
             elements.favoriteBtn.classList.add('favorited');
+        }
+        
+        // Check if ROM is already downloaded and disable download button
+        if (this.isRomDownloaded(rom)) {
+            elements.downloadBtn.disabled = true;
+            elements.downloadBtn.classList.add('downloaded');
+            elements.downloadBtn.innerHTML = '<i class="fas fa-check"></i>';
+            elements.downloadBtn.title = 'This ROM is already downloaded';
         }
         
         elements.favoriteBtn.setAttribute('data-rom-id', rom.id);
@@ -1145,8 +1156,8 @@ class MainPage {
     }
     
     getCleanRomName(fullName, regions = [], languages = []) {
-        // Remove .zip extension
-        let cleanName = fullName.replace(/\.zip$/i, '');
+        // Remove .zip and .wbfs extensions
+        let cleanName = fullName.replace(/\.(zip|wbfs)$/i, '');
         
         // Use the actual regions and languages data from the API to intelligently
         // remove only the parentheses that contain region/language information
@@ -1285,6 +1296,21 @@ class MainPage {
         return platformBadgeMap[platformKey] || 'platform-badge-unknown';
     }
     
+    isRomDownloaded(rom) {
+        if (!rom || !rom.name) return false;
+        
+        // Remove .zip and .wbfs extensions from ROM name for comparison
+        let romNameWithoutExt = rom.name;
+        if (rom.name.endsWith('.zip')) {
+            romNameWithoutExt = rom.name.slice(0, -4);
+        } else if (rom.name.endsWith('.wbfs')) {
+            romNameWithoutExt = rom.name.slice(0, -5);
+        }
+        const romNameLower = romNameWithoutExt.toLowerCase();
+        
+        return this.downloadedFileNames.has(romNameLower);
+    }
+    
     // Settings Methods
     showSettingsSection() {
         const romSection = document.getElementById('rom-section');
@@ -1344,7 +1370,7 @@ class MainPage {
         await this.loadFavoriteRoms();
     }
     
-    showDownloadedSection() {
+    async showDownloadedSection() {
         const romSection = document.getElementById('rom-section');
         const settingsSection = document.getElementById('settings-section');
         const downloadedSection = document.getElementById('downloaded-section');
@@ -1360,7 +1386,7 @@ class MainPage {
         }
         
         // Load downloaded ROMs data
-        this.loadDownloadedRoms();
+        await this.loadDownloadedRoms();
     }
     
     async loadSettings(forceRefresh = false) {
@@ -2156,21 +2182,91 @@ class MainPage {
 
     
     // Downloaded ROMs Methods
-    loadDownloadedRoms() {
+    async loadDownloadedRoms() {
         try {
-            // Get downloaded ROMs from download manager
+            console.log('🔄 Loading downloaded ROMs...');
+            
+            // Step 1: Fetch the download path from cache
+            let downloadPath = '';
             if (window.downloadManager) {
-                const downloadedRoms = window.downloadManager.getAllDownloads().filter(download => 
-                    download.status === 'completed'
+                downloadPath = window.downloadManager.downloadPath;
+            } else if (this.currentSettings && this.currentSettings.download_path) {
+                downloadPath = this.currentSettings.download_path;
+            } else {
+                console.error('Download path not available');
+                this.showEmptyDownloadedState();
+                return;
+            }
+            
+            console.log('📁 Download path:', downloadPath);
+            
+            // Step 2: Use the backend to fetch a list of all files inside the download path
+            const response = await this.apiService.getDownloadedFiles();
+            if (!response || !response.success || !response.data) {
+                console.error('Failed to fetch downloaded files from backend');
+                this.showEmptyDownloadedState();
+                return;
+            }
+            
+            const downloadedFiles = response.data.files || [];
+            console.log(`📄 Found ${downloadedFiles.length} files in download directory`);
+            
+            // Step 3: Remove the extension from the files received from the backend
+            const fileNamesWithoutExt = downloadedFiles.map(file => {
+                const filename = file.filename;
+                const lastDotIndex = filename.lastIndexOf('.');
+                return lastDotIndex !== -1 ? filename.substring(0, lastDotIndex) : filename;
+            });
+            
+            console.log('📝 File names without extensions:', fileNamesWithoutExt);
+            
+            // Step 4: Get ROMs list cached during startup and remove .zip and .wbfs from filenames
+            const allRoms = this.allRoms || [];
+            const romNamesWithoutExt = allRoms.map(rom => {
+                const romName = rom.name || '';
+                // Remove .zip or .wbfs extension if present
+                if (romName.endsWith('.zip')) {
+                    return romName.slice(0, -4);
+                } else if (romName.endsWith('.wbfs')) {
+                    return romName.slice(0, -5);
+                }
+                return romName;
+            });
+            
+            console.log(`🎮 Found ${allRoms.length} ROMs in cache`);
+            
+            // Step 5: Match the names in file list with the names from ROM list
+            const matchedDownloads = [];
+            
+            downloadedFiles.forEach((file, index) => {
+                const fileNameWithoutExt = fileNamesWithoutExt[index];
+                
+                // Find matching ROM
+                const matchingRomIndex = romNamesWithoutExt.findIndex(romName => 
+                    romName.toLowerCase() === fileNameWithoutExt.toLowerCase()
                 );
                 
-                this.updateDownloadedStats(downloadedRoms);
-                this.renderDownloadedRoms(downloadedRoms);
-                this.updateDownloadedCount(downloadedRoms.length);
-            } else {
-                console.warn('Download manager not available');
-                this.showEmptyDownloadedState();
-            }
+                if (matchingRomIndex !== -1) {
+                    const matchingRom = allRoms[matchingRomIndex];
+                    matchedDownloads.push({
+                        ...file,
+                        romData: matchingRom,
+                        displayName: matchingRom.name || file.filename
+                    });
+                }
+            });
+            
+            console.log(`✅ Matched ${matchedDownloads.length} downloaded files with ROM data`);
+            
+            // Store downloaded files for checking download status
+            this.downloadedFiles = matchedDownloads;
+            this.downloadedFileNames = new Set(fileNamesWithoutExt.map(name => name.toLowerCase()));
+            
+            // Update UI with matched downloads
+            this.updateDownloadedStats(matchedDownloads);
+            this.renderDownloadedRoms(matchedDownloads);
+            this.updateDownloadedCount(matchedDownloads.length);
+            
         } catch (error) {
             console.error('Error loading downloaded ROMs:', error);
             this.showEmptyDownloadedState();
@@ -2192,7 +2288,7 @@ class MainPage {
         
         if (totalSize) {
             const totalSizeBytes = downloadedRoms.reduce((sum, rom) => {
-                return sum + (rom.totalSizeBytes || 0);
+                return sum + (rom.size || 0);
             }, 0);
             totalSize.textContent = this.formatBytes(totalSizeBytes);
         }
@@ -2205,17 +2301,20 @@ class MainPage {
         
         if (!downloadedGrid) return;
         
-        // Keep the downloaded ROMs section hidden by default
-        if (downloadedRomsSection) {
-            downloadedRomsSection.style.display = 'none';
-        }
-        
         if (downloadedRoms.length === 0) {
+            // Hide the downloaded ROMs section and show empty state
+            if (downloadedRomsSection) {
+                downloadedRomsSection.style.display = 'none';
+            }
             downloadedGrid.style.display = 'none';
             if (noDownloaded) noDownloaded.style.display = 'block';
             return;
         }
         
+        // Show the downloaded ROMs section
+        if (downloadedRomsSection) {
+            downloadedRomsSection.style.display = 'block';
+        }
         downloadedGrid.style.display = 'grid';
         if (noDownloaded) noDownloaded.style.display = 'none';
         
@@ -2231,8 +2330,13 @@ class MainPage {
         const card = document.createElement('div');
         card.className = 'downloaded-rom-card';
         
-        const downloadDate = rom.endTime ? new Date(rom.endTime).toLocaleDateString() : 'Unknown';
-        const size = rom.totalSize || 'Unknown size';
+        const downloadDate = rom.modified ? new Date(rom.modified * 1000).toLocaleDateString() : 'Unknown';
+        const size = this.formatBytes(rom.size || 0);
+        const displayName = rom.displayName || rom.filename;
+        
+        // Get platform info from ROM data if available
+        const platform = rom.romData?.platform || 'Unknown';
+        const platformBadge = this.getPlatformBadge(platform);
         
         card.innerHTML = `
             <div class="downloaded-rom-image">
@@ -2240,20 +2344,41 @@ class MainPage {
                     <i class="fas fa-gamepad"></i>
                 </div>
                 <div class="downloaded-rom-badge">Downloaded</div>
+                ${platformBadge}
             </div>
             <div class="downloaded-rom-info">
-                <h4 class="downloaded-rom-title" title="${rom.filename}">${rom.filename}</h4>
+                <h4 class="downloaded-rom-title" title="${displayName}">${displayName}</h4>
                 <div class="downloaded-rom-details">
                     <span class="downloaded-rom-size">${size}</span>
                     <span class="downloaded-rom-date">${downloadDate}</span>
+                    <span class="downloaded-rom-platform">${platform}</span>
                 </div>
                 <div class="downloaded-rom-actions">
-                    <button class="btn" onclick="mainPage.openDownloadLocation('${rom.filename}')" title="Open Location">
-                        <i class="fas fa-folder-open"></i> Open
+                    <button class="btn open-location-btn" title="Open Download Folder">
+                        <i class="fas fa-folder-open"></i> Open Folder
+                    </button>
+                    <button class="btn delete-file-btn" title="Delete File">
+                        <i class="fas fa-trash"></i> Delete
                     </button>
                 </div>
             </div>
         `;
+        
+        // Store file data in the card element
+        card.dataset.filePath = rom.path;
+        card.dataset.fileName = rom.filename;
+        
+        // Add event listeners
+        const openBtn = card.querySelector('.open-location-btn');
+        const deleteBtn = card.querySelector('.delete-file-btn');
+        
+        openBtn.addEventListener('click', () => {
+            this.openDownloadLocation();
+        });
+        
+        deleteBtn.addEventListener('click', () => {
+            this.deleteDownloadedFile(rom.filename);
+        });
         
         return card;
     }
@@ -2297,11 +2422,7 @@ class MainPage {
         }
     }
     
-    openDownloadLocation(filename) {
-        // This would open the file location in the file explorer
-        // For now, just show a notification
-        this.showNotification(`Opening location for ${filename}`, 'info');
-    }
+
     
     removeDownloadedRom(romId) {
         if (confirm('Are you sure you want to remove this ROM from the downloaded list?')) {
@@ -2324,6 +2445,118 @@ class MainPage {
         const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    getPlatformBadge(platform) {
+        const platformMap = {
+            'Nintendo DS': 'nds',
+            'Nintendo 3DS': '3ds',
+            'Game Boy Advance': 'gba',
+            'Game Boy Color': 'gbc',
+            'Game Boy': 'gb',
+            'Nintendo 64': 'n64',
+            'Super Nintendo': 'snes',
+            'Nintendo Entertainment System': 'nes',
+            'PlayStation': 'psx',
+            'PlayStation 2': 'ps2',
+            'PlayStation Portable': 'psp',
+            'Sega Genesis': 'genesis',
+            'Sega Dreamcast': 'dreamcast',
+            'Sega Saturn': 'saturn',
+            'Sega Game Gear': 'gamegear',
+            'Sega Master System': 'mastersystem',
+            'Sega CD': 'segacd',
+            'Sega 32X': 'sega32x',
+            'Neo Geo': 'neogeo',
+            'Neo Geo Pocket': 'ngp',
+            'Atari 2600': 'atari2600',
+            'Atari 7800': 'atari7800',
+            'Atari Lynx': 'atarilynx',
+            'TurboGrafx-16': 'turbografx',
+            'PC Engine': 'pcengine',
+            'WonderSwan': 'wonderswan',
+            'WonderSwan Color': 'wonderswancolor',
+            'Virtual Boy': 'virtualboy',
+            'GameCube': 'gamecube',
+            'Wii': 'wii',
+            'Wii U': 'wiiu',
+            'Switch': 'switch',
+            'Xbox': 'xbox',
+            'Xbox 360': 'xbox360',
+            'Xbox One': 'xboxone',
+            'PC': 'pc',
+            'Arcade': 'arcade',
+            'MSX': 'msx',
+            'Commodore 64': 'c64',
+            'Amiga': 'amiga',
+            'ZX Spectrum': 'zxspectrum',
+            'Amstrad CPC': 'amstrad',
+            'Atari ST': 'atarist',
+            'Apple II': 'apple2',
+            'Macintosh': 'macintosh',
+            'DOS': 'dos',
+            'Windows': 'windows',
+            'Linux': 'linux',
+            'Android': 'android',
+            'iOS': 'ios',
+            'Web': 'web',
+            'Other': 'other'
+        };
+        
+        const platformKey = platformMap[platform] || 'other';
+        return `<div class="platform-badge platform-${platformKey}">${platform}</div>`;
+    }
+    
+    async openDownloadLocation() {
+        try {
+            // Get the download path from settings or download manager
+            let downloadPath = '';
+            if (window.downloadManager) {
+                downloadPath = window.downloadManager.downloadPath;
+            } else if (this.currentSettings && this.currentSettings.download_path) {
+                downloadPath = this.currentSettings.download_path;
+            } else {
+                this.showNotification('Download path not available', 'error');
+                return;
+            }
+            
+            // Use Electron API to open the download directory
+            if (window.electronAPI && window.electronAPI.openFileLocation) {
+                await window.electronAPI.openFileLocation(downloadPath);
+            } else {
+                // Fallback: show download path in notification
+                this.showNotification(`Download directory: ${downloadPath}`, 'info');
+            }
+        } catch (error) {
+            console.error('Error opening download directory:', error);
+            this.showNotification('Failed to open download directory', 'error');
+        }
+    }
+    
+    async deleteDownloadedFile(filename) {
+        try {
+            console.log('🗑️ Attempting to delete file:', filename);
+            
+            // Show confirmation dialog
+            const confirmed = confirm(`Are you sure you want to delete this file?\n\n${filename}`);
+            if (!confirmed) return;
+            
+            // Delete the file using the backend API with just the filename
+            const response = await this.apiService.deleteDownloadedFile(filename);
+            if (response && response.success) {
+                this.showNotification('File deleted successfully', 'success');
+                // Refresh the downloaded ROMs list
+                await this.loadDownloadedRoms();
+                // Regenerate ROM cards to update download button states
+                this.regenerateRomCards();
+            } else {
+                this.showNotification('Failed to delete file', 'error');
+            }
+        } catch (error) {
+            console.error('Error deleting downloaded file:', error);
+            console.error('Filename that caused the error:', filename);
+            this.showNotification('Failed to delete file', 'error');
+        }
     }
     
 
