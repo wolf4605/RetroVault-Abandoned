@@ -1,18 +1,19 @@
 {
   "name": "RetroVault",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "slogan": "Unlock the Classics",
   "description": "A ROM downloader for multiple platforms using Electron and FastAPI",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
-    "build": "electron-builder",
+    "build": "npm run build:backend && electron-builder",
+    "build:backend": "cd backend && python build.py",
     "install-deps": "npm install && cd backend && pip install -r requirements.txt",
     "setup": "npm run install-deps",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder",
-    "backend-only": "cd backend && python -m uvicorn main:app --reload --port 8000"
+    "dist": "npm run build:backend && electron-builder",
+    "backend-only": "cd backend && python backend.py"
   },
   "keywords": [
     "rom",
@@ -31,8 +32,7 @@
     "aria2": "^2.0.1",
     "axios": "^1.6.0",
     "bootstrap": "5.3.7",
-    "bootstrap-icons": "^1.13.1",
-    "electron": "^27.0.0"
+    "bootstrap-icons": "^1.13.1"
   },
   "build": {
     "appId": "com.retrovault.app",
@@ -46,8 +46,14 @@
     ],
     "extraResources": [
       {
-        "from": "backend",
-        "to": "backend"
+        "from": "backend/dist",
+        "to": "bin",
+        "filter": ["backend.exe"]
+      },
+      {
+        "from": "src/bin",
+        "to": "bin",
+        "filter": ["aria2c.exe"]
       }
     ]
   }

@@ -40,30 +40,28 @@ class DownloadManager {
     
     async loadSettings() {
         try {
-            // Get the aria2 download path directly to ensure consistency
-            const aria2PathResult = await window.electronAPI.getAria2DownloadPath();
-            if (aria2PathResult.success) {
-                this.downloadPath = aria2PathResult.path;
-                console.log('DownloadManager: Using aria2 download path:', this.downloadPath);
-            } else {
-                // Fallback to settings if aria2 path not available
-                let settings = null;
-                if (window.mainPage && window.mainPage.currentSettings) {
-                    settings = window.mainPage.currentSettings;
-                } else if (window.settingsService) {
-                    settings = await window.settingsService.getSettings();
-                }
+            // Get the download path from settings to ensure consistency
+            let settings = null;
+            if (window.mainPage && window.mainPage.currentSettings) {
+                settings = window.mainPage.currentSettings;
+            } else if (window.settingsService) {
+                settings = await window.settingsService.getSettings();
+            }
+            
+            if (settings && settings.download_path) {
+                this.downloadPath = settings.download_path;
+                console.log('DownloadManager: Using download path from settings:', this.downloadPath);
                 
-                if (settings && settings.download_path) {
-                    this.downloadPath = settings.download_path;
+                // Ensure the directory exists
+                await window.electronAPI.ensureDirectoryExists(this.downloadPath);
+            } else {
+                // Fallback to aria2 path
+                const aria2PathResult = await window.electronAPI.getAria2DownloadPath();
+                if (aria2PathResult.success) {
+                    this.downloadPath = aria2PathResult.path;
+                    console.log('DownloadManager: Using aria2 download path:', this.downloadPath);
                 } else {
-                    // Use default downloads folder
-                    const defaultPathResult = await window.electronAPI.getDefaultDownloadPath();
-                    if (defaultPathResult.success) {
-                        this.downloadPath = defaultPathResult.path;
-                    } else {
-                        throw new Error('Failed to get default download path');
-                    }
+                    throw new Error('Failed to get download path');
                 }
             }
             
@@ -212,23 +210,28 @@ class DownloadManager {
      */
     async updateDownloadPath() {
         try {
-            // Get the aria2 download path directly to ensure consistency
-            const aria2PathResult = await window.electronAPI.getAria2DownloadPath();
-            if (aria2PathResult.success) {
-                this.downloadPath = aria2PathResult.path;
-                console.log('DownloadManager: Updated download path to aria2 path:', this.downloadPath);
-            } else {
-                // Fallback to settings if aria2 path not available
-                let settings = null;
-                if (window.mainPage && window.mainPage.currentSettings) {
-                    settings = window.mainPage.currentSettings;
-                } else if (window.settingsService) {
-                    settings = await window.settingsService.getSettings();
-                }
+            // Get the download path from settings to ensure consistency
+            let settings = null;
+            if (window.mainPage && window.mainPage.currentSettings) {
+                settings = window.mainPage.currentSettings;
+            } else if (window.settingsService) {
+                settings = await window.settingsService.getSettings();
+            }
+            
+            if (settings && settings.download_path) {
+                this.downloadPath = settings.download_path;
+                console.log('DownloadManager: Updated download path to settings path:', this.downloadPath);
                 
-                if (settings && settings.download_path) {
-                    this.downloadPath = settings.download_path;
-                    console.log('DownloadManager: Updated download path to settings path:', this.downloadPath);
+                // Ensure the directory exists
+                await window.electronAPI.ensureDirectoryExists(this.downloadPath);
+            } else {
+                // Fallback to aria2 path
+                const aria2PathResult = await window.electronAPI.getAria2DownloadPath();
+                if (aria2PathResult.success) {
+                    this.downloadPath = aria2PathResult.path;
+                    console.log('DownloadManager: Updated download path to aria2 path:', this.downloadPath);
+                } else {
+                    throw new Error('Failed to get download path');
                 }
             }
         } catch (error) {
@@ -1112,6 +1115,67 @@ class DownloadManager {
             const finalFilePath = `${this.downloadPath}/${download.filename}`;
             
             console.log(`Moving completed download: ${tempFilePath} -> ${finalFilePath}`);
+            
+            // First, check if the temp file exists at the expected location
+            const fileExistsResult = await window.electronAPI.checkFileExists(tempFilePath);
+            
+            if (!fileExistsResult.success) {
+                console.error('Failed to check if temp file exists:', fileExistsResult.error);
+                throw new Error(`Failed to check temp file: ${fileExistsResult.error}`);
+            }
+            
+            if (!fileExistsResult.exists) {
+                console.warn(`Temp file not found at expected location: ${tempFilePath}`);
+                console.log('This might be due to aria2 using a different download path. Attempting to find the file...');
+                
+                // Try to find the file in common download locations
+                const commonPaths = [
+                    `${this.downloadPath}/${download.filename}`,
+                    `${download.tempFolderPath}/${download.filename}`,
+                    `Downloads/ROMs/${download.filename}`,
+                    `Downloads/${download.filename}`
+                ];
+                
+                let foundPath = null;
+                for (const path of commonPaths) {
+                    const existsResult = await window.electronAPI.checkFileExists(path);
+                    if (existsResult.success && existsResult.exists) {
+                        foundPath = path;
+                        console.log(`Found file at: ${foundPath}`);
+                        break;
+                    }
+                }
+                
+                if (foundPath) {
+                    // If the file is already in the final location, just clean up
+                    if (foundPath === finalFilePath) {
+                        console.log('File is already in final location, cleaning up temp folder');
+                        await this.cleanupTempFolder(download);
+                        return;
+                    } else {
+                        // Move from found location to final location
+                        console.log(`Moving from found location: ${foundPath} -> ${finalFilePath}`);
+                        const moveResult = await window.electronAPI.apiRequest({
+                            method: 'POST',
+                            endpoint: '/api/move-file',
+                            data: {
+                                source: foundPath,
+                                destination: finalFilePath
+                            }
+                        });
+                        
+                        if (moveResult.success) {
+                            console.log(`Moved completed download: ${foundPath} -> ${finalFilePath}`);
+                            await this.cleanupTempFolder(download);
+                            return;
+                        } else {
+                            throw new Error(`Failed to move from found location: ${moveResult.error}`);
+                        }
+                    }
+                } else {
+                    throw new Error(`Could not find completed download file: ${download.filename}`);
+                }
+            }
             
             // Move the completed file from temp folder to final location
             const moveResult = await window.electronAPI.apiRequest({

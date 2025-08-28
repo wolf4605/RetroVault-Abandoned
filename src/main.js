@@ -20,6 +20,20 @@ let processes = new Map(); // Global processes map for aria2c
 let aria2Process = null; // aria2 background process
 let aria2Client = null; // aria2.js client
 let downloadThreads = 16; // Default thread count
+let aria2Restarting = false; // Flag to track aria2 restart state
+
+// Utility function to get the appropriate download path
+function getDownloadPath() {
+  // If the backend is packaged, use the user data directory
+  const backendExePath = path.join(process.resourcesPath, 'bin', 'backend.exe');
+  if (require('fs').existsSync(backendExePath)) {
+    const userDataDir = app.getPath('userData');
+    return path.join(userDataDir, 'downloads');
+  }
+  
+  // Otherwise, use the default downloads directory
+  return path.join(app.getPath('downloads'), 'ROMs');
+}
 
 // Settings are now handled by the renderer process
 
@@ -197,6 +211,37 @@ function forceReloadAppWithBackend() {
 }
 
 
+// Handle process termination signals
+process.on('SIGINT', () => {
+  console.log('Received SIGINT, cleaning up processes...');
+  cleanupAllProcesses().then(() => {
+    process.exit(0);
+  }).catch(error => {
+    console.error('Error during cleanup:', error);
+    process.exit(1);
+  });
+});
+
+process.on('SIGTERM', () => {
+  console.log('Received SIGTERM, cleaning up processes...');
+  cleanupAllProcesses().then(() => {
+    process.exit(0);
+  }).catch(error => {
+    console.error('Error during cleanup:', error);
+    process.exit(1);
+  });
+});
+
+process.on('SIGQUIT', () => {
+  console.log('Received SIGQUIT, cleaning up processes...');
+  cleanupAllProcesses().then(() => {
+    process.exit(0);
+  }).catch(error => {
+    console.error('Error during cleanup:', error);
+    process.exit(1);
+  });
+});
+
 app.whenReady().then(async () => {
   console.log('Electron app is ready');
   
@@ -254,11 +299,17 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => {
-  stopAria2Service();
-  
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+  console.log('All windows closed, cleaning up processes...');
+  cleanupAllProcesses().then(() => {
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  }).catch(error => {
+    console.error('Error during cleanup:', error);
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
 });
 
 app.on('activate', () => {
@@ -268,60 +319,194 @@ app.on('activate', () => {
 });
 
 app.on('before-quit', () => {
-  stopAria2Service();
-  if (backendProcess) {
-    backendProcess.kill();
-  }
+  console.log('App quitting, cleaning up all processes...');
+  cleanupAllProcesses().catch(error => {
+    console.error('Error during cleanup:', error);
+  });
 });
 
-// Backend server management
-function startBackendServer() {
-  const backendPath = path.join(__dirname, '..', 'backend');
-  const pythonPath = process.platform === 'win32' ? 'python' : 'python3';
+// Comprehensive cleanup function for all child processes
+async function cleanupAllProcesses() {
+  console.log('Starting comprehensive process cleanup...');
   
-  // Check if Python is available
-  try {
-    require('child_process').execSync(`${pythonPath} --version`, { stdio: 'pipe' });
-  } catch (error) {
-    console.error('Python not found. Please ensure Python is installed and in PATH.');
-    return false;
-  }
-  
-  // Check if backend directory exists
-  if (!require('fs').existsSync(backendPath)) {
-    console.error('Backend directory not found:', backendPath);
-    return false;
-  }
-  
-  // Check if requirements are installed
-  const requirementsPath = path.join(backendPath, 'requirements.txt');
-  if (require('fs').existsSync(requirementsPath)) {
+  // Save aria2 session before stopping
+  if (aria2Client) {
     try {
-      require('child_process').execSync(`${pythonPath} -c "import fastapi, uvicorn"`, { 
-        cwd: backendPath, 
-        stdio: 'pipe' 
-      });
-    } catch (error) {
-      console.warn('Backend dependencies not installed. Installing...');
+      console.log('Saving aria2 session...');
+      // Try different methods to save the session
       try {
-        require('child_process').execSync(`${pythonPath} -m pip install -r requirements.txt`, { 
-          cwd: backendPath, 
-          stdio: 'pipe' 
-        });
-      } catch (installError) {
-        console.error('Failed to install backend dependencies:', installError.message);
-        return false;
+        await aria2Client.call('saveSession');
+        console.log('aria2 session saved successfully using call method');
+      } catch (callError) {
+        console.warn('Call method failed, trying alternative:', callError.message);
+        // Try using the saveSession method directly if available
+        if (typeof aria2Client.saveSession === 'function') {
+          await aria2Client.saveSession();
+          console.log('aria2 session saved successfully using saveSession method');
+        } else {
+          console.warn('No saveSession method available, skipping session save');
+        }
       }
+    } catch (error) {
+      console.warn('Failed to save aria2 session:', error);
     }
   }
   
-  console.log('Starting backend server...');
+  // Stop aria2 service
+  if (aria2Process) {
+    console.log('Stopping aria2 service...');
+    try {
+      // Try graceful shutdown first
+      aria2Process.kill('SIGTERM');
+      
+      // Force kill after 3 seconds if still running
+      setTimeout(() => {
+        if (aria2Process && !aria2Process.killed) {
+          console.log('Force killing aria2 process...');
+          aria2Process.kill('SIGKILL');
+        }
+      }, 3000);
+      
+      aria2Process = null;
+      aria2Client = null;
+    } catch (error) {
+      console.error('Error stopping aria2 service:', error);
+    }
+  }
   
-  backendProcess = spawn(pythonPath, ['-m', 'uvicorn', 'main:app', '--host', '0.0.0.0', '--port', '8000'], {
-    cwd: backendPath,
-    stdio: 'pipe',
-    env: { ...process.env, PYTHONPATH: backendPath }
-  });
+  // Stop backend server
+  if (backendProcess) {
+    console.log('Stopping backend server...');
+    try {
+      // Try graceful shutdown first
+      backendProcess.kill('SIGTERM');
+      
+      // Force kill after 3 seconds if still running
+      setTimeout(() => {
+        if (backendProcess && !backendProcess.killed) {
+          console.log('Force killing backend process...');
+          backendProcess.kill('SIGKILL');
+        }
+      }, 3000);
+      
+      backendProcess = null;
+    } catch (error) {
+      console.error('Error stopping backend server:', error);
+    }
+  }
+  
+  // Clean up any remaining child processes from the processes map
+  if (processes && processes.size > 0) {
+    console.log(`Cleaning up ${processes.size} remaining child processes...`);
+    for (const [processId, childProcess] of processes) {
+      try {
+        if (childProcess && !childProcess.killed) {
+          console.log(`Killing child process ${processId}...`);
+          childProcess.kill('SIGTERM');
+          
+          // Force kill after 2 seconds
+          setTimeout(() => {
+            if (childProcess && !childProcess.killed) {
+              childProcess.kill('SIGKILL');
+            }
+          }, 2000);
+        }
+      } catch (error) {
+        console.error(`Error killing child process ${processId}:`, error);
+      }
+    }
+    processes.clear();
+  }
+  
+  console.log('Process cleanup completed');
+}
+
+// Backend server management
+function startBackendServer() {
+  // Use packaged backend executable if available, fallback to Python script
+  const backendExePath = path.join(process.resourcesPath, 'bin', 'backend.exe');
+  const localBackendExePath = path.join(__dirname, 'bin', 'backend.exe');
+  const backendScriptPath = path.join(__dirname, '..', 'backend', 'backend.py');
+  const pythonPath = process.platform === 'win32' ? 'python' : 'python3';
+  
+  let backendPath, args, options;
+  
+  // Get user data directory for backend
+  const userDataDir = app.getPath('userData');
+  const backendDataDir = path.join(userDataDir, 'backend');
+  
+  // Check if local executable exists first (for development)
+  if (require('fs').existsSync(localBackendExePath)) {
+    console.log('Using local backend executable');
+    backendPath = localBackendExePath;
+    args = ['--port', '8000', '--data-dir', backendDataDir];
+    options = {
+      stdio: 'pipe',
+      env: { ...process.env }
+    };
+  } else if (require('fs').existsSync(backendExePath)) {
+    console.log('Using packaged backend executable');
+    backendPath = backendExePath;
+    args = ['--port', '8000', '--data-dir', backendDataDir];
+    options = {
+      stdio: 'pipe',
+      env: { ...process.env }
+    };
+  } else {
+    console.log('Using Python backend script');
+    
+    // Check if Python is available
+    try {
+      require('child_process').execSync(`${pythonPath} --version`, { stdio: 'pipe' });
+    } catch (error) {
+      console.error('Python not found. Please ensure Python is installed and in PATH.');
+      return false;
+    }
+    
+    // Check if backend script exists
+    if (!require('fs').existsSync(backendScriptPath)) {
+      console.error('Backend script not found:', backendScriptPath);
+      return false;
+    }
+    
+    // Check if requirements are installed
+    const backendDir = path.join(__dirname, '..', 'backend');
+    const requirementsPath = path.join(backendDir, 'requirements.txt');
+    if (require('fs').existsSync(requirementsPath)) {
+      try {
+        require('child_process').execSync(`${pythonPath} -c "import fastapi, uvicorn"`, { 
+          cwd: backendDir, 
+          stdio: 'pipe' 
+        });
+      } catch (error) {
+        console.warn('Backend dependencies not installed. Installing...');
+        try {
+          require('child_process').execSync(`${pythonPath} -m pip install -r requirements.txt`, { 
+            cwd: backendDir, 
+            stdio: 'pipe' 
+          });
+        } catch (installError) {
+          console.error('Failed to install backend dependencies:', installError.message);
+          return false;
+        }
+      }
+    }
+    
+    backendPath = pythonPath;
+    args = [backendScriptPath, '--port', '8000'];
+    options = {
+      cwd: backendDir,
+      stdio: 'pipe',
+      env: { ...process.env, PYTHONPATH: backendDir }
+    };
+  }
+  
+  console.log('Starting backend server...');
+  console.log('Backend path:', backendPath);
+  console.log('Backend args:', args);
+  console.log('Backend data dir:', backendDataDir);
+  
+  backendProcess = spawn(backendPath, args, options);
 
   backendProcess.stdout.on('data', (data) => {
     const output = data.toString().trim();
@@ -510,12 +695,81 @@ ipcMain.handle('restart-full-app', () => {
 // Restart aria2 service with current settings
 ipcMain.handle('restart-aria2', async () => {
   console.log('aria2 restart requested via IPC');
+  
+  // Set restarting flag
+  aria2Restarting = true;
+  
   try {
+    // Save current session before restarting
+    if (aria2Client) {
+      try {
+        console.log('Saving aria2 session before restart...');
+        // Try different methods to save the session
+        try {
+          await aria2Client.call('saveSession');
+          console.log('aria2 session saved successfully using call method');
+        } catch (callError) {
+          console.warn('Call method failed, trying alternative:', callError.message);
+          // Try using the saveSession method directly if available
+          if (typeof aria2Client.saveSession === 'function') {
+            await aria2Client.saveSession();
+            console.log('aria2 session saved successfully using saveSession method');
+          } else {
+            console.warn('No saveSession method available, skipping session save');
+          }
+        }
+      } catch (error) {
+        console.warn('Failed to save aria2 session before restart:', error);
+      }
+    }
+    
+    // Stop current aria2 service
+    stopAria2Service();
+    
+    // Wait longer for the process to fully stop and port to be released
+    console.log('Waiting for aria2 process to fully stop...');
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    
+    // Double-check that port 6800 is available
+    try {
+      const net = require('net');
+      const testSocket = new net.Socket();
+      
+      await new Promise((resolve, reject) => {
+        testSocket.setTimeout(2000);
+        testSocket.on('connect', () => {
+          testSocket.destroy();
+          reject(new Error('Port 6800 is still in use after stopping aria2'));
+        });
+        testSocket.on('timeout', () => {
+          testSocket.destroy();
+          resolve();
+        });
+        testSocket.on('error', () => {
+          resolve(); // Port is available
+        });
+        testSocket.connect(6800, 'localhost');
+      });
+      
+      console.log('Port 6800 is available after stopping aria2');
+    } catch (error) {
+      console.warn('Port check after stop failed:', error.message);
+    }
+    
+    // Start aria2 service with new settings
     await startAria2Service();
     console.log('aria2 service restarted successfully');
+    
+    // Clear restarting flag
+    aria2Restarting = false;
+    
     return { success: true };
   } catch (error) {
     console.error('Failed to restart aria2 service:', error);
+    
+    // Clear restarting flag on error
+    aria2Restarting = false;
+    
     return { success: false, error: error.message };
   }
 });
@@ -793,8 +1047,34 @@ async function startAria2Service() {
       throw new Error(`aria2c.exe not found at: ${aria2cPath}`);
     }
     
+    // Check if port 6800 is already in use
+    try {
+      const net = require('net');
+      const testSocket = new net.Socket();
+      
+      await new Promise((resolve, reject) => {
+        testSocket.setTimeout(1000);
+        testSocket.on('connect', () => {
+          testSocket.destroy();
+          reject(new Error('Port 6800 is already in use by another aria2 process'));
+        });
+        testSocket.on('timeout', () => {
+          testSocket.destroy();
+          resolve();
+        });
+        testSocket.on('error', () => {
+          resolve(); // Port is not in use
+        });
+        testSocket.connect(6800, 'localhost');
+      });
+      
+      console.log('Port 6800 is available');
+    } catch (error) {
+      console.warn('Port check failed:', error.message);
+    }
+    
     // Create empty session file if it doesn't exist
-    const sessionFile = path.join(__dirname, '..', 'aria2.session');
+    const sessionFile = path.join(app.getPath('userData'), 'aria2.session');
     if (!fs.existsSync(sessionFile)) {
       fs.writeFileSync(sessionFile, '');
     }
@@ -802,7 +1082,7 @@ async function startAria2Service() {
     // Get current settings from backend for aria2 configuration
     let downloadThreads = 16; // Default value
     let parallelDownloads = 2; // Default value
-    let downloadPath = path.join(app.getPath('downloads'), 'ROMs'); // Default path
+    let downloadPath = getDownloadPath(); // Default path
     
     try {
       const response = await axios.get('http://localhost:8000/api/settings/user');
@@ -810,8 +1090,12 @@ async function startAria2Service() {
         const settings = response.data.data;
         downloadThreads = settings.download_threads || 16;
         parallelDownloads = settings.parallel_downloads || 2;
-        downloadPath = settings.download_path || path.join(app.getPath('downloads'), 'ROMs');
+        
+        // Use the download path from settings to ensure consistency between aria2 and backend
+        downloadPath = settings.download_path || getDownloadPath();
+        
         console.log(`aria2 starting with settings: threads=${downloadThreads}, parallel=${parallelDownloads}, path=${downloadPath}`);
+        console.log(`Using download path from settings: ${downloadPath}`);
       }
     } catch (error) {
       console.warn('Could not fetch settings for aria2, using defaults:', error.message);
@@ -823,8 +1107,8 @@ async function startAria2Service() {
       '--rpc-listen-all=false',  // only localhost
       '--rpc-listen-port=6800',  // default port
       '--rpc-allow-origin-all',  // allow frontend
-      '--save-session=aria2.session',
-      '--input-file=aria2.session',
+      `--save-session=${sessionFile}`,
+      `--input-file=${sessionFile}`,
       '--continue=true',         // resume downloads
       `--max-concurrent-downloads=${parallelDownloads}`,
       `--max-connection-per-server=${downloadThreads}`,
@@ -844,27 +1128,39 @@ async function startAria2Service() {
     aria2Process = spawn(aria2cPath, aria2Args, {
       stdio: ['pipe', 'pipe', 'pipe'],
       shell: false,
-      cwd: path.join(__dirname, '..') // Set working directory to app root
+      cwd: app.getPath('userData') // Set working directory to user data directory
     });
     
-            aria2Process.stdout.on('data', (data) => {
-          // aria2c output handled silently
-        });
-        
-        aria2Process.stderr.on('data', (data) => {
-          const output = data.toString().trim();
-          if (output) {
-            console.error(`aria2c error: ${output}`);
-          }
-        });
+    console.log(`aria2 process started with PID: ${aria2Process.pid}`);
+    
+    aria2Process.stdout.on('data', (data) => {
+      const output = data.toString().trim();
+      if (output) {
+        console.log(`aria2c stdout: ${output}`);
+      }
+    });
+    
+    aria2Process.stderr.on('data', (data) => {
+      const output = data.toString().trim();
+      if (output) {
+        console.error(`aria2c stderr: ${output}`);
+      }
+    });
     
     aria2Process.on('close', (code) => {
+      console.log(`aria2 process closed with code: ${code}`);
       aria2Process = null;
       aria2Client = null;
     });
     
     aria2Process.on('error', (error) => {
       console.error('aria2 process error:', error);
+      aria2Process = null;
+      aria2Client = null;
+    });
+    
+    aria2Process.on('exit', (code, signal) => {
+      console.log(`aria2 process exited with code: ${code}, signal: ${signal}`);
       aria2Process = null;
       aria2Client = null;
     });
@@ -880,6 +1176,7 @@ async function startAria2Service() {
 
     
     // Initialize aria2.js client
+    console.log('Initializing aria2 client...');
     aria2Client = new Aria2({
       host: 'localhost',
       port: 6800,
@@ -889,16 +1186,24 @@ async function startAria2Service() {
     });
     
     // Open websocket connection
+    console.log('Opening aria2 websocket connection...');
     await aria2Client.open();
+    
     // Test connection
+    console.log('Testing aria2 connection...');
     const version = await aria2Client.getVersion();
+    console.log(`aria2 version: ${version.version}`);
+    
+    // Wait a moment for aria2 to be fully ready
+    console.log('Waiting for aria2 to be fully ready...');
+    await new Promise(resolve => setTimeout(resolve, 2000));
     
     // Log aria2 startup configuration
     console.log('🚀 Aria2 started with configuration:');
     console.log(`   - Threads: ${downloadThreads}`);
     console.log(`   - Parallel downloads: 2`);
     console.log(`   - Version: ${version.version}`);
-    console.log(`   - Download path: ${path.join(app.getPath('downloads'), 'ROMs')}`);
+    console.log(`   - Download path: ${downloadPath}`);
     
     // Set up before-quit handler to save aria2 session
     app.on('before-quit', async (event) => {
@@ -906,7 +1211,20 @@ async function startAria2Service() {
 
       event.preventDefault(); // stop Electron from quitting immediately
       try {
-        await aria2Client.call('saveSession');
+        // Try different methods to save the session
+        try {
+          await aria2Client.call('saveSession');
+          console.log('aria2 session saved successfully using call method');
+        } catch (callError) {
+          console.warn('Call method failed, trying alternative:', callError.message);
+          // Try using the saveSession method directly if available
+          if (typeof aria2Client.saveSession === 'function') {
+            await aria2Client.saveSession();
+            console.log('aria2 session saved successfully using saveSession method');
+          } else {
+            console.warn('No saveSession method available, skipping session save');
+          }
+        }
       } catch (err) {
         console.error('⚠️ Failed to save aria2 session:', err);
       } finally {
@@ -928,10 +1246,24 @@ async function startAria2Service() {
 
 function stopAria2Service() {
   if (aria2Process) {
-
-    aria2Process.kill('SIGTERM');
-    aria2Process = null;
-    aria2Client = null;
+    console.log('Stopping aria2 service...');
+    try {
+      // Try graceful shutdown first
+      aria2Process.kill('SIGTERM');
+      
+      // Force kill after 3 seconds if still running
+      setTimeout(() => {
+        if (aria2Process && !aria2Process.killed) {
+          console.log('Force killing aria2 process...');
+          aria2Process.kill('SIGKILL');
+        }
+      }, 3000);
+      
+      aria2Process = null;
+      aria2Client = null;
+    } catch (error) {
+      console.error('Error stopping aria2 service:', error);
+    }
   }
 }
 
@@ -1065,7 +1397,8 @@ ipcMain.handle('delete-file', async (event, filePath) => {
     const path = require('path');
     
     // Ensure the path is safe (within the app's download directory)
-    const downloadPath = path.resolve(process.cwd(), 'downloads');
+    const downloadPath = getDownloadPath();
+    
     const targetPath = path.resolve(filePath);
     
     // Security check: ensure the file is within the download directory
@@ -1131,6 +1464,10 @@ ipcMain.handle('delete-file', async (event, filePath) => {
 
 ipcMain.handle('aria2-get-active-downloads', async () => {
   try {
+    if (aria2Restarting) {
+      return { success: false, error: 'aria2 service is restarting, please try again in a moment.' };
+    }
+    
     if (!aria2Client) {
       throw new Error('aria2 service is not available. Please restart the application.');
     }
@@ -1145,6 +1482,10 @@ ipcMain.handle('aria2-get-active-downloads', async () => {
 
 ipcMain.handle('aria2-get-waiting-downloads', async () => {
   try {
+    if (aria2Restarting) {
+      return { success: false, error: 'aria2 service is restarting, please try again in a moment.' };
+    }
+    
     if (!aria2Client) {
       throw new Error('aria2 service is not available. Please restart the application.');
     }
@@ -1196,13 +1537,13 @@ ipcMain.handle('aria2-test-connection', async () => {
 ipcMain.handle('get-aria2-download-path', async () => {
   try {
     // Get current settings from backend for aria2 configuration
-    let downloadPath = path.join(app.getPath('downloads'), 'ROMs'); // Default path
+    let downloadPath = getDownloadPath(); // Default path
     
     try {
       const response = await axios.get('http://localhost:8000/api/settings/user');
       if (response.data && response.data.success && response.data.data) {
         const settings = response.data.data;
-        downloadPath = settings.download_path || path.join(app.getPath('downloads'), 'ROMs');
+        downloadPath = settings.download_path || getDownloadPath();
       }
     } catch (error) {
       console.warn('Could not fetch settings for aria2 download path, using default:', error.message);
@@ -1215,10 +1556,24 @@ ipcMain.handle('get-aria2-download-path', async () => {
   }
 });
 
+// Get backend download directory
+ipcMain.handle('get-backend-download-dir', async () => {
+  try {
+    // Get the backend's download directory (same as used by aria2)
+    const backendDataDir = path.join(app.getPath('userData'), 'backend');
+    const backendDownloadsDir = path.join(backendDataDir, 'downloads');
+    
+    return { success: true, path: backendDownloadsDir };
+  } catch (error) {
+    console.error('Failed to get backend download directory:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 // Read aria2.session file to restore persistent downloads
 ipcMain.handle('read-aria2-session', async () => {
   try {
-    const sessionPath = path.join(process.cwd(), 'aria2.session');
+    const sessionPath = path.join(app.getPath('userData'), 'aria2.session');
     
     // Check if session file exists
     if (!fs.existsSync(sessionPath)) {

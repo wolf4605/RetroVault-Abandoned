@@ -45,8 +45,9 @@ async def lifespan(app: FastAPI):
         settings_manager = await get_settings_manager()
         await settings_manager._load_settings()
         
-        # Get database path from settings
-        db_path = await get_system_setting("database_path", "../data/roms.db")
+        # Get database path from environment or settings
+        db_dir = os.environ.get('RETROVAULT_DB_DIR', '../data')
+        db_path = await get_system_setting("database_path", f"{db_dir}/roms.db")
         
         # Initialize database
         db_manager = DatabaseManager(db_path)
@@ -57,6 +58,10 @@ async def lifespan(app: FastAPI):
         # Initialize services
         rom_service = ROMService(db_manager)
         scraper_service = ScraperService(rom_service)
+        
+        # Initialize download path
+        from api.downloads import initialize_download_path
+        await initialize_download_path()
         
         logger.info("Backend started successfully")
         

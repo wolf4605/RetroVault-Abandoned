@@ -3,6 +3,7 @@ Asynchronous Settings Manager for ROM Downloader
 Handles user and system settings with INI configuration and encoding protection
 """
 
+import os
 import configparser
 import logging
 from pathlib import Path
@@ -154,8 +155,11 @@ class AsyncSettingsManager:
         """Create default encoded settings file"""
         try:
             # Set up default configuration
+            # Get download path from environment or use default
+            downloads_dir = os.environ.get('RETROVAULT_DOWNLOADS_DIR', 'Downloads/ROMs')
+            
             self.config['User'] = {
-                'download_path': 'Downloads/ROMs',
+                'download_path': downloads_dir,
                 'theme': 'forest-dark',
                 'splash_theme': 'dark',
                 'view_preference': 'grid',
@@ -169,8 +173,12 @@ class AsyncSettingsManager:
                 'last_used': ''
             }
             
+            # Get database path from environment or use default
+            db_dir = os.environ.get('RETROVAULT_DB_DIR', '../data')
+            db_path = f"{db_dir}/roms.db"
+            
             self.config['System'] = {
-                'database_path': '../data/roms.db',
+                'database_path': db_path,
                 'backend_port': '8000',
                 'backend_host': 'localhost',
                 'app_name': 'RetroVault',

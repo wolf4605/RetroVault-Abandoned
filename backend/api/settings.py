@@ -68,6 +68,17 @@ async def update_user_settings_endpoint(request: UserSettingsRequest):
         if not success:
             raise HTTPException(status_code=500, detail="Failed to save settings")
         
+        # If download_path was updated, update the backend's download path
+        if "download_path" in settings_dict:
+            from api.downloads import update_backend_download_path
+            try:
+                await update_backend_download_path(settings_dict["download_path"])
+            except Exception as e:
+                # Log the error but don't fail the settings update
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.warning(f"Failed to update backend download path: {e}")
+        
         # Get updated settings
         all_settings = await get_all_user_settings()
         

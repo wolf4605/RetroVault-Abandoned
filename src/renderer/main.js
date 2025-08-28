@@ -1507,6 +1507,17 @@ class MainPage {
                             await window.downloadManager.updateDownloadPath();
                         }
                         
+                        // Restart aria2 to use the new download path
+                        if (window.electronAPI && window.electronAPI.restartAria2) {
+                            try {
+                                await window.electronAPI.restartAria2();
+                                console.log('aria2 restarted successfully with new download path');
+                            } catch (error) {
+                                console.warn('Failed to restart aria2 with new download path:', error);
+                                // Don't show error to user as this is not critical
+                            }
+                        }
+                        
                         this.showNotification('Download path updated', 'success');
                     } else {
                         this.showNotification('Failed to save download path', 'error');
@@ -1745,11 +1756,11 @@ class MainPage {
             'Reset Settings',
             'Are you sure you want to reset all settings to defaults?',
             async () => {
-                try {
-                    const response = await this.apiService.resetUserSettings();
-                    if (response && response.success) {
-                        await this.loadSettings();
-                        
+            try {
+                const response = await this.apiService.resetUserSettings();
+                if (response && response.success) {
+                    await this.loadSettings();
+                    
                         // Apply current theme if theme manager is available
                         if (this.currentSettings.theme && window.themeManager && window.themeManager.setTheme) {
                             await window.themeManager.setTheme(this.currentSettings.theme);
@@ -1779,16 +1790,16 @@ class MainPage {
                                 this.showNotification('Failed to restart aria2 with default settings', 'error');
                             }
                         }
-                        
-                        this.showNotification('Settings reset to defaults', 'success');
-                    } else {
-                        this.showNotification('Failed to reset settings', 'error');
-                    }
-                } catch (error) {
-                    console.error('Error resetting settings:', error);
+                    
+                    this.showNotification('Settings reset to defaults', 'success');
+                } else {
                     this.showNotification('Failed to reset settings', 'error');
                 }
+            } catch (error) {
+                console.error('Error resetting settings:', error);
+                this.showNotification('Failed to reset settings', 'error');
             }
+        }
         );
     }
     
@@ -1822,25 +1833,25 @@ class MainPage {
             'Rebuild Database',
             'This will rebuild the entire database. The app will become unresponsive during this process. Continue?',
             async () => {
-                this.isRebuilding = true;
-                this.showRebuildModal();
+            this.isRebuilding = true;
+            this.showRebuildModal();
+            
+            try {
+                // Start the rebuild process
+                const response = await this.apiService.rebuildDatabase();
                 
-                try {
-                    // Start the rebuild process
-                    const response = await this.apiService.rebuildDatabase();
-                    
-                    if (response && response.success) {
-                        this.showRebuildSuccess();
-                    } else {
-                        this.showRebuildError('Failed to rebuild database');
-                    }
-                } catch (error) {
-                    console.error('Error rebuilding database:', error);
-                    this.showRebuildError('Failed to rebuild database. Please try again later.');
-                } finally {
-                    this.isRebuilding = false;
+                if (response && response.success) {
+                    this.showRebuildSuccess();
+                } else {
+                    this.showRebuildError('Failed to rebuild database');
                 }
+            } catch (error) {
+                console.error('Error rebuilding database:', error);
+                this.showRebuildError('Failed to rebuild database. Please try again later.');
+            } finally {
+                this.isRebuilding = false;
             }
+        }
         );
     }
     
@@ -2303,9 +2314,9 @@ class MainPage {
         
         if (downloadedRoms.length === 0) {
             // Hide the downloaded ROMs section and show empty state
-            if (downloadedRomsSection) {
-                downloadedRomsSection.style.display = 'none';
-            }
+        if (downloadedRomsSection) {
+            downloadedRomsSection.style.display = 'none';
+        }
             downloadedGrid.style.display = 'none';
             if (noDownloaded) noDownloaded.style.display = 'block';
             return;
